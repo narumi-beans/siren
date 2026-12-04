@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>新規登録：MySQL 接続</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4a90d9}a:hover{color:#2f6fb7}
+button,input,select{font-family:inherit}
+.th-dark{--window:#232629;--base:#1b1e20;--panel:#2a2e32;--border:#3b4045;--input-border:#4b5157;--button:#31363b;--text:#e6e6e6;--sub:#a9adb2;--hl:#3d7ac7;--disabled:#7d8287}
+.th-light{--window:#efefef;--base:#ffffff;--panel:#f7f7f7;--border:#c4c4c4;--input-border:#a8a8a8;--button:#f7f7f7;--text:#1f1f1f;--sub:#5a5a5a;--hl:#2f6fb7;--disabled:#8a8a8a}
+input::placeholder{color:var(--sub)}
+input:disabled,select:disabled,button:disabled{opacity:.45;cursor:default}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 520px; height: 780px; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; background: var(--window); color: var(--text)">
+
+  <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <h1 style="margin: 0; font-size: 14px; font-weight: 700">MySQL 接続の新規登録</h1>
+
+    <!-- 基本 -->
+    <div style="border: 1px solid var(--border); border-radius: 4px; background: var(--panel); padding: 12px; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; row-gap: 10px; column-gap: 10px">
+      <label for="f-name" style="text-align: right; color: var(--sub)">名前</label>
+      <input id="f-name" type="text" placeholder="一覧に表示する名前" style="height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--hl); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+      <div style="text-align: right; color: var(--sub)">ラベル</div>
+      <div role="radiogroup" aria-label="ラベル" style="display: flex; gap: 6px; flex-wrap: wrap">
+        <sc-for list="{{labels}}" as="l" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{ l.on }}" onClick="{{ l.pick }}" style="height: 24px; padding: 0 10px; border-radius: 3px; font-size: 12px; font-weight: 500; cursor: pointer; border: {{l.border}}; background: {{l.bg}}; color: {{l.fg}}">{{l.name}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- 接続 -->
+    <div style="border: 1px solid var(--border); border-radius: 4px; background: var(--panel); padding: 12px; display: grid; grid-template-columns: 88px minmax(0, 1fr) 40px 76px; align-items: center; row-gap: 10px; column-gap: 10px">
+      <div style="position: relative">
+        <label for="f-hosttype" style="position: absolute; width: 1px; height: 1px; overflow: hidden">接続方式</label>
+        <select id="f-hosttype" style="width: 100%; height: 26px; padding: 0 18px 0 6px; appearance: none; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px">
+          <option>Host/IP</option>
+          <option>Socket</option>
+        </select>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true" style="position: absolute; right: 6px; top: 8px; pointer-events: none"><path d="M2.5 4L5 1.5 7.5 4M2.5 6L5 8.5 7.5 6"></path></svg>
+      </div>
+      <input type="text" aria-label="ホスト" placeholder="127.0.0.1" style="height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+      <label for="f-port" style="text-align: right; color: var(--sub)">ポート</label>
+      <input id="f-port" type="text" placeholder="3306" style="height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none; min-width: 0">
+
+      <label for="f-user" style="text-align: right; color: var(--sub)">ユーザー</label>
+      <input id="f-user" type="text" placeholder="ユーザー名" style="grid-column: span 3; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+
+      <label for="f-pass" style="text-align: right; color: var(--sub)">パスワード</label>
+      <input id="f-pass" type="password" placeholder="パスワード" style="grid-column: span 3; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+
+      <label for="f-db" style="text-align: right; color: var(--sub)">データベース</label>
+      <input id="f-db" type="text" placeholder="データベース名" style="grid-column: span 3; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+
+      <label for="f-ssl" style="text-align: right; color: var(--sub)">SSL モード</label>
+      <div style="grid-column: span 3; position: relative">
+        <select id="f-ssl" style="width: 100%; height: 26px; padding: 0 22px 0 8px; appearance: none; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 13px">
+          <option>PREFERRED</option>
+          <option>DISABLED</option>
+          <option>REQUIRED</option>
+          <option>VERIFY_CA</option>
+          <option>VERIFY_IDENTITY</option>
+        </select>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true" style="position: absolute; right: 8px; top: 8px; pointer-events: none"><path d="M2.5 4L5 1.5 7.5 4M2.5 6L5 8.5 7.5 6"></path></svg>
+      </div>
+
+      <div style="text-align: right; color: var(--sub)">SSL 鍵</div>
+      <div style="grid-column: span 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 28px; gap: 6px">
+        <button style="height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px; cursor: pointer">Key…</button>
+        <button style="height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px; cursor: pointer">Cert…</button>
+        <button style="height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px; cursor: pointer">CA Cert…</button>
+        <button aria-label="SSL 鍵をクリア" style="height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.5 5h7"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- SSH トンネル -->
+    <div style="display: flex; align-items: center; gap: 6px">
+      <button onClick="{{ toggleSsh }}" aria-pressed="{{ ssh }}" style="height: 26px; padding: 0 12px; border-radius: 3px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid {{sshBtnBorder}}; background: {{sshBtnBg}}; color: {{sshBtnFg}}">SSH 経由で接続</button>
+      <div style="position: relative">
+        <label for="f-sshver" style="position: absolute; width: 1px; height: 1px; overflow: hidden">SSH ライブラリのバージョン</label>
+        <select id="f-sshver" disabled="{{ noSsh }}" style="height: 26px; padding: 0 22px 0 8px; appearance: none; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px">
+          <option>SSH 0.11</option>
+          <option>SSH 0.12</option>
+          <option>SSH 0.9.5</option>
+        </select>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true" style="position: absolute; right: 8px; top: 8px; pointer-events: none"><path d="M2.5 4L5 1.5 7.5 4M2.5 6L5 8.5 7.5 6"></path></svg>
+      </div>
+    </div>
+    <div style="border: 1px solid var(--border); border-radius: 4px; background: var(--panel); padding: 12px; display: grid; grid-template-columns: 88px minmax(0, 1fr) 40px 76px; align-items: center; row-gap: 10px; column-gap: 10px">
+      <label for="f-sshhost" style="text-align: right; color: var(--sub)">サーバー</label>
+      <input id="f-sshhost" type="text" disabled="{{ noSsh }}" placeholder="bastion.example.com" style="height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none; min-width: 0">
+      <label for="f-sshport" style="text-align: right; color: var(--sub)">ポート</label>
+      <input id="f-sshport" type="text" disabled="{{ noSsh }}" placeholder="22" style="height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none; min-width: 0">
+
+      <label for="f-sshuser" style="text-align: right; color: var(--sub)">ユーザー</label>
+      <input id="f-sshuser" type="text" disabled="{{ noSsh }}" placeholder="ユーザー名" style="grid-column: span 3; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+
+      <label for="f-sshpass" style="text-align: right; color: var(--sub)">パスワード</label>
+      <input id="f-sshpass" type="password" disabled="{{ noSsh }}" placeholder="パスワード" style="grid-column: span 3; height: 26px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--base); color: var(--text); font-size: 13px; outline: none">
+
+      <div style="display: flex; justify-content: flex-end">
+        <input id="f-sshkey" type="checkbox" disabled="{{ noSsh }}" checked="{{ useKey }}" onChange="{{ toggleKey }}" style="margin: 0">
+      </div>
+      <div style="grid-column: span 3; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; align-items: center; gap: 6px">
+          <label for="f-sshkey" style="flex: 0 0 auto">SSH 鍵を使う</label>
+          <button disabled="{{ keyOff }}" style="flex: 1 1 auto; height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 12px; cursor: pointer">秘密鍵を読み込む…</button>
+          <button disabled="{{ keyOff }}" aria-label="秘密鍵をクリア" style="width: 28px; height: 26px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1.5 5h7"></path></svg>
+          </button>
+        </div>
+        <div style="font-size: 11px; color: var(--sub)">秘密鍵が空の場合は ~/.ssh/config の設定を使います</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- フッター -->
+  <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border)">
+    <button style="height: 28px; padding: 0 16px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 13px; cursor: pointer">テスト</button>
+    <button style="height: 28px; padding: 0 16px; border: 1px solid var(--input-border); border-radius: 3px; background: var(--button); color: var(--text); font-size: 13px; cursor: pointer">保存</button>
+    <button style="height: 28px; padding: 0 18px; border: 1px solid var(--hl); border-radius: 3px; background: var(--hl); color: #ffffff; font-size: 13px; font-weight: 500; cursor: pointer">接続</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":520,"height":780}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { label: 'local', ssh: true, useKey: false };
+  }
+  renderVals() {
+    const themeName = this.props.theme === 'light' ? 'light' : 'dark';
+    const tagSets = {
+      dark: {
+        local: { bg: '#1f3a27', fg: '#8fd6a2', border: '#2f5c3c' },
+        development: { bg: '#173b39', fg: '#7fd8cf', border: '#265e5a' },
+        staging: { bg: '#1c3150', fg: '#9cc2ff', border: '#2d4b78' },
+        production: { bg: '#4a1f1f', fg: '#ffa49e', border: '#733030' }
+      },
+      light: {
+        local: { bg: '#e6f4ea', fg: '#1e6b35', border: '#9fd0ad' },
+        development: { bg: '#e3f4f2', fg: '#11625b', border: '#93cfc8' },
+        staging: { bg: '#e6eefb', fg: '#1d4f96', border: '#a5c0ea' },
+        production: { bg: '#fdeceb', fg: '#a3221b', border: '#eeaaa5' }
+      }
+    };
+    const off = themeName === 'dark' ? { bg: '#31363b', fg: '#a9adb2', border: '#4b5157' } : { bg: '#f7f7f7', fg: '#5a5a5a', border: '#a8a8a8' };
+    const names = [['local', 'Local'], ['development', 'Development'], ['staging', 'Staging'], ['production', 'Production']];
+    const labels = names.map(([id, name]) => {
+      const on = this.state.label === id;
+      const c = on ? tagSets[themeName][id] : off;
+      return { name, on, bg: c.bg, fg: c.fg, border: (on ? '2px solid ' : '1px solid ') + c.border, pick: () => this.setState({ label: id }) };
+    });
+    const ssh = this.state.ssh;
+    const hl = themeName === 'dark' ? '#3d7ac7' : '#2f6fb7';
+    return {
+      themeClass: 'th-' + themeName,
+      labels,
+      ssh,
+      noSsh: !ssh,
+      useKey: this.state.useKey,
+      keyOff: !ssh || !this.state.useKey,
+      sshBtnBg: ssh ? hl : off.bg,
+      sshBtnFg: ssh ? '#ffffff' : off.fg,
+      sshBtnBorder: ssh ? hl : off.border,
+      toggleSsh: () => this.setState({ ssh: !ssh }),
+      toggleKey: () => this.setState({ useKey: !this.state.useKey })
+    };
+  }
+}
+</script>
+</body>
+</html>

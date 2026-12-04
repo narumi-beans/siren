@@ -1,0 +1,728 @@
+// The application shell: menu bar, edit commands, About, licences and settings.
+// SIREN_TEST_MYSQL=host:port:user:password (the workspace tests are skipped when unset).
+// SIREN_E2E_SHOTS=<dir> additionally saves screenshots there.
+#include "core/AppSettings.h"
+#include "core/ConnectionStore.h"
+#include "db/DbSession.h"
+#include "ui/AboutDialog.h"
+#include "ui/AppMenu.h"
+#include "ui/CodeEditor.h"
+#include "ui/ConnectionDialogs.h"
+#include "ui/EditCommands.h"
+#include "ui/Launcher.h"
+#include "ui/MainWindow.h"
+#include "ui/SettingsDialog.h"
+#include "ui/SqlEditorTab.h"
+#include "ui/TableTab.h"
+#include "ui/Theme.h"
+#include "ui/WorkTabs.h"
+#include "ui/WorkspaceContext.h"
+
+#include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QFile>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScrollBar>
+#include <QSettings>
+#include <QShortcut>
+#include <QSpinBox>
+#include <QTabWidget>
+#include <QTableView>
+#include <QTemporaryDir>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QtTest>
+
+namespace {
+
+template <typename T>
+T *child(QWidget *root, const char *name)
+{
+    T *w = root->findChild<T *>(QString::fromLatin1(name));
+    if (!w)
+        qFatal("missing widget %s", name);
+    return w;
+}
+
+QStringList menuTitles(const QMenuBar *bar)
+{
+    QStringList titles;
+    for (const QAction *action : bar->actions())
+        titles << action->text();
+    return titles;
+}
+
+QMenu *menu(const QMenuBar *bar, const QString &title)
+{
+    for (const QAction *action : bar->actions())
+        if (action->text() == title)
+            return action->menu();
+    return nullptr;
+}
+
+// Every key bound below `window` by something other than its menu bar, with the binder's name.
+QMultiHash<QKeySequence, QString> foreignBindings(QWidget *window, const QMenuBar *bar)
+{
+    QMultiHash<QKeySequence, QString> bindings;
+    for (const QShortcut *shortcut : window->findChildren<QShortcut *>())
+        if (shortcut->isEnabled())
+            bindings.insert(shortcut->key(), QStringLiteral("QShortcut in %1").arg(shortcut->parent()->objectName()));
+    for (const QAction *action : window->findChildren<QAction *>()) {
+        if (bar->isAncestorOf(qobject_cast<QWidget *>(action->parent())) || action->parent() == bar)
+            continue;
+        for (const QKeySequence &key : action->shortcuts())
+            bindings.insert(key, QStringLiteral("QAction \"%1\"").arg(action->text()));
+    }
+    return bindings;
+}
+
+// Answers the next modal message box and reports its text.
+void answerNextMessageBox(QObject *context, QString *text)
+{
+    QTimer::singleShot(0, context, [text] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        *text = box->text();
+        box->accept();
+    });
+}
+
+// A stand-in for a widget such as TableTab: its own undo, offered through invokable slots.
+class UndoHost : public QWidget {
+    Q_OBJECT
+public:
+    using QWidget::QWidget;
+    int undone = 0;
+    bool available = true;
+public slots:
+    void undo() { ++undone; }
+    bool canUndo() const { return available; }
+};
+
+}  // namespace
+
+class TestShell : public QObject {
+    Q_OBJECT
+private:
+    QStringList m_server;
+    QTemporaryDir m_dir;
+    DbSession *m_session = nullptr;
+    MainWindow *m_window = nullptr;
+    WorkspaceContext *m_ctx = nullptr;
+    QTabWidget *m_tabs = nullptr;
+
+    void shot(QWidget *w, const QString &name)
+    {
+        const QString dir = qEnvironmentVariable("SIREN_E2E_SHOTS");
+        if (dir.isEmpty())
+            return;
+        QTest::qWait(100);
+        w->grab().save(dir + '/' + name + ".png");
+    }
+
+    // A menu is grabbed without popping it up, which would take the keyboard from the next test.
+    void shotMenu(QMenu *menu, const QString &name)
+    {
+        menu->ensurePolished();
+        menu->resize(menu->sizeHint());
+        shot(menu, name);
+    }
+
+    QAction *action(Command command) const { return AppMenu::instance().action(m_window, command); }
+
+    void activate(QWidget *window)
+    {
+        window->show();
+        window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+    }
+
+    TableTab *openItems()
+    {
+        emit m_ctx->openTableRequested("items");
+        auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
+        if (tab && QTest::qWaitFor([&] { return child<QTableView>(tab, "dataTable")->model()->rowCount() == 3; }, 15000))
+            return tab;
+        return nullptr;
+    }
+
+    void closeAllTabs()
+    {
+        for (TableTab *tab : m_window->findChild<WorkTabs *>()->tableTabs())
+            tab->discardChanges();
+        while (m_tabs->count() > 0)
+            m_window->findChild<WorkTabs *>()->closeCurrentTab();
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName("SirenTest");
+        QCoreApplication::setApplicationName("SirenShellTest");
+        QCoreApplication::setApplicationVersion("9.8.7");
+        QSettings().clear();
+        QLocale::setDefault(QLocale(QLocale::Japanese, QLocale::Japan));
+        // One bar per window, as on Windows and Linux; the last test switches to the macOS layout.
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+        Theme::instance().apply(Theme::Mode::Dark);
+
+        m_server = qEnvironmentVariable("SIREN_TEST_MYSQL").split(':');
+        if (m_server.size() < 4)
+            return;
+        ConnectionConfig config;
+        config.id = "shell-test";
+        config.name = "Shell";
+        config.host = m_server[0];
+        config.port = m_server[1].toInt();
+        config.user = m_server[2];
+        config.password = m_server.mid(3).join(':');
+        m_session = new DbSession(config);
+        QString openError = "pending";
+        m_session->open(this, [&](const QString &e) { openError = e; });
+        QTRY_VERIFY_WITH_TIMEOUT(openError != "pending", 15000);
+        QVERIFY2(openError.isEmpty(), qPrintable(openError));
+        QList<QueryResult> fixture;
+        m_session->execBatch({"DROP DATABASE IF EXISTS siren_shell;", "CREATE DATABASE siren_shell;",
+                              "CREATE TABLE siren_shell.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));",
+                              "INSERT INTO siren_shell.items (name) VALUES ('a'), ('b'), ('c');"},
+                             false, this, [&](const QList<QueryResult> &r) { fixture = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
+        QVERIFY(fixture.last().ok());
+        bool used = false;
+        m_session->useDatabase("siren_shell", this, [&](const QueryResult &) { used = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
+
+        m_window = new MainWindow(m_session);
+        m_ctx = m_window->findChild<WorkspaceContext *>();
+        m_tabs = child<QTabWidget>(m_window, "workTabs");
+        activate(m_window);
+    }
+
+    void cleanupTestCase()
+    {
+        if (m_window) {
+            closeAllTabs();
+            m_session->exec("DROP DATABASE siren_shell;", this, {});
+            QTRY_VERIFY_WITH_TIMEOUT(!m_session->isBusy(), 15000);
+            delete m_window;
+        }
+        QSettings().clear();
+    }
+
+    void init()
+    {
+        if (!m_window && QByteArray(QTest::currentTestFunction()).startsWith("workspace"))
+            QSKIP("SIREN_TEST_MYSQL is not set");
+        if (m_window) {
+            closeAllTabs();
+            activate(m_window);
+        }
+    }
+
+    void workspaceBarIsBuiltFromTheTable()
+    {
+        QMenuBar *bar = AppMenu::instance().menuBar(m_window);
+        QCOMPARE(bar, m_window->menuBar());
+        QCOMPARE(menuTitles(bar), QStringList({"ファイル", "編集", "表示", "ウィンドウ", "ヘルプ"}));
+        QStringList file;
+        for (const QAction *a : menu(bar, "ファイル")->actions())
+            file << (a->isSeparator() ? QString("-") : a->text());
+        QCOMPARE(file, QStringList({"新規接続…", "新規クエリタブ", "データベースを開く…", "-", "変更をコミット", "-",
+                                    "タブを閉じる", "ウィンドウを閉じる", "-", "設定…", "-", "終了"}));
+        for (const MenuEntry &entry : AppMenu::table()) {
+#ifndef Q_OS_MACOS
+            if (entry.flags & MenuEntry::MacOnly)
+                continue;
+#endif
+            QVERIFY2(action(entry.command), entry.label);
+        }
+        QCOMPARE(action(Command::OpenDatabase)->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_K));
+        QCOMPARE(action(Command::Commit)->shortcut(), QKeySequence(QKeySequence::Save));
+        QCOMPARE(action(Command::Copy)->shortcut(), QKeySequence(QKeySequence::Copy));
+        QCOMPARE(action(Command::Preferences)->menuRole(), QAction::PreferencesRole);
+        QCOMPARE(action(Command::Quit)->menuRole(), QAction::QuitRole);
+        QCOMPARE(action(Command::About)->menuRole(), QAction::AboutRole);
+
+        // No Launcher in this test: its commands are disabled, the workspace's are live.
+        QVERIFY(!action(Command::NewConnection)->isEnabled());
+        QVERIFY(!action(Command::Preferences)->isEnabled());
+        QVERIFY(action(Command::NewQueryTab)->isEnabled());
+        QVERIFY(action(Command::OpenDatabase)->isEnabled());
+        QVERIFY(!action(Command::Commit)->isEnabled());
+        QVERIFY(action(Command::About)->isEnabled());
+
+        // ウィンドウ lists the open workspace and marks the one the bar belongs to.
+        const QAction *listed = menu(bar, "ウィンドウ")->actions().constLast();
+        QCOMPARE(listed->text(), QString("Shell — Siren"));
+        QVERIFY(listed->isChecked());
+        shot(m_window, "shell-menubar-dark");
+    }
+
+    void workspaceCtrlKOpensTheDatabaseDialog()
+    {
+        QString dialogClass;
+        QTimer::singleShot(200, this, [&] {
+            if (QWidget *dialog = QApplication::activeModalWidget()) {
+                dialogClass = dialog->metaObject()->className();
+                static_cast<QDialog *>(dialog)->reject();
+            }
+        });
+        QTest::keyClick(m_window, Qt::Key_K, Qt::ControlModifier);
+        QCOMPARE(dialogClass, QString("OpenDatabaseDialog"));
+    }
+
+    void workspaceSaveKeyCommitsTheCurrentTab()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QVERIFY(!action(Command::Commit)->isEnabled());
+        grid->model()->setData(grid->model()->index(0, 1), "saved", Qt::EditRole);
+        QVERIFY(action(Command::Commit)->isEnabled());
+        QVERIFY(m_window->hasUnsavedWork());
+        grid->setFocus();
+        QTest::keyClick(grid, Qt::Key_S, Qt::ControlModifier);
+        QTRY_VERIFY_WITH_TIMEOUT(!items->hasPendingChanges(), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(!m_window->hasUnsavedWork(), 15000);
+        QVERIFY(!action(Command::Commit)->isEnabled());
+        QueryResult stored;
+        m_session->exec("SELECT name FROM siren_shell.items WHERE id = 1", this,
+                        [&](const QueryResult &r) { stored = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(stored.hasResultSet, 15000);
+        QCOMPARE(stored.rows.first().first().toString(), QString("saved"));
+#ifdef Q_OS_MACOS
+        grid->model()->setData(grid->model()->index(0, 1), "a", Qt::EditRole);
+        QTest::keyClick(grid, Qt::Key_S, Qt::MetaModifier);
+        QTRY_VERIFY_WITH_TIMEOUT(!items->hasPendingChanges(), 15000);
+#endif
+    }
+
+    void workspaceMenuKeysHaveNoOtherOwner()
+    {
+        QVERIFY(openItems());
+        emit m_ctx->openSqlRequested("SELECT 1;");
+        QMenuBar *bar = AppMenu::instance().menuBar(m_window);
+        const auto clashes = [&] {
+            const auto foreign = foreignBindings(m_window, bar);
+            QStringList found;
+            for (const MenuEntry &entry : AppMenu::table())
+                for (const QKeySequence &key : entry.keys)
+                    for (const QString &owner : foreign.values(key))
+                        found << QStringLiteral("%1 (%2): %3").arg(entry.label, key.toString(), owner);
+            return found;
+        };
+        QCOMPARE(clashes(), QStringList());
+
+        // The check itself must notice a second owner.
+        auto *rival = new QShortcut(QKeySequence::Copy, m_tabs);
+        QCOMPARE(clashes().size(), 1);
+        QVERIFY(clashes().constFirst().startsWith("コピー"));
+        delete rival;
+    }
+
+    void workspaceCopyKeyCopiesTheGridSelection()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QApplication::clipboard()->setText("stale");
+        grid->setFocus();
+        grid->clearSelection();
+        QVERIFY(!action(Command::Copy)->isEnabled());
+        grid->selectRow(1);
+        QVERIFY(action(Command::Copy)->isEnabled());
+        QTest::keyClick(grid, Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QApplication::clipboard()->text(), QString("2\tb"));
+
+        emit m_ctx->openSqlRequested("SELECT 41 + 1 AS answer;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        query->runAll();
+        QTRY_COMPARE_WITH_TIMEOUT(query->resultTable()->model()->rowCount(), 1, 15000);
+        query->resultTable()->setFocus();
+        query->resultTable()->selectAll();
+        QTest::keyClick(query->resultTable(), Qt::Key_C, Qt::ControlModifier);
+        QCOMPARE(QApplication::clipboard()->text(), QString("42"));
+    }
+
+    void workspaceEditMenuActsOnTheSqlEditor()
+    {
+        emit m_ctx->openSqlRequested("SELECT 1;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        QPlainTextEdit *editor = query->editor();
+        editor->setFocus();
+        QTRY_COMPARE(QApplication::focusWidget(), editor);
+        QVERIFY(!action(Command::Undo)->isEnabled());
+        QVERIFY(!action(Command::Copy)->isEnabled());
+        QVERIFY(action(Command::SelectAll)->isEnabled());
+
+        QTest::keyClicks(editor, "xyz");
+        QVERIFY(action(Command::Undo)->isEnabled());
+        action(Command::Undo)->trigger();
+        QCOMPARE(editor->toPlainText(), QString("SELECT 1;"));
+        QVERIFY(action(Command::Redo)->isEnabled());
+        action(Command::Redo)->trigger();
+        QVERIFY(editor->toPlainText().contains("xyz"));
+
+        action(Command::SelectAll)->trigger();
+        QVERIFY(action(Command::Copy)->isEnabled());
+        action(Command::Cut)->trigger();
+        QCOMPARE(editor->toPlainText(), QString());
+        action(Command::Paste)->trigger();
+        QVERIFY(editor->toPlainText().contains("xyz"));
+
+        // A button takes none of them.
+        child<QToolButton>(m_window, "openDatabaseButton")->setFocus();
+        for (Command c : {Command::Undo, Command::Redo, Command::Cut, Command::Copy, Command::Paste, Command::SelectAll})
+            QVERIFY(!action(c)->isEnabled());
+    }
+
+    void workspaceViewMenuMirrorsThePaneButtons()
+    {
+        auto *button = child<QToolButton>(m_window, "toggleLeftPaneButton");
+        auto *pane = child<QWidget>(m_window, "leftPane");
+        QAction *item = action(Command::ToggleLeftPane);
+        QVERIFY(button->isChecked() && item->isChecked() && pane->isVisible());
+
+        item->trigger();
+        QVERIFY(!button->isChecked());
+        QVERIFY(!item->isChecked());
+        QVERIFY(!pane->isVisible());
+
+        button->click();
+        QVERIFY(item->isChecked());
+        QVERIFY(pane->isVisible());
+
+        QAction *console = action(Command::ToggleConsole);
+        console->trigger();
+        QCOMPARE(child<QWidget>(m_window, "consolePane")->isVisible(), console->isChecked());
+        console->trigger();
+        QCOMPARE(child<QToolButton>(m_window, "toggleBottomPaneButton")->isChecked(), console->isChecked());
+
+        action(Command::ThemeLight)->trigger();
+        QCOMPARE(Theme::instance().mode(), Theme::Mode::Light);
+        QVERIFY(action(Command::ThemeLight)->isChecked());
+        QVERIFY(!action(Command::ThemeDark)->isChecked());
+        QVERIFY(!AppSettings::darkTheme());
+        QMenuBar *bar = AppMenu::instance().menuBar(m_window);
+        shot(m_window, "shell-menubar-light");
+        shotMenu(menu(bar, "表示"), "shell-menu-view-light");
+        shotMenu(menu(bar, "ファイル"), "shell-menu-file-light");
+        action(Command::ThemeDark)->trigger();
+        QCOMPARE(Theme::instance().mode(), Theme::Mode::Dark);
+        shotMenu(menu(bar, "表示"), "shell-menu-view-dark");
+        shotMenu(menu(bar, "ファイル"), "shell-menu-file-dark");
+        shotMenu(menu(bar, "編集"), "shell-menu-edit-dark");
+    }
+
+    void workspaceCloseKeyClosesTheTabAndThenTheWindow()
+    {
+        const QKeySequence close(QKeySequence::Close);
+        QCOMPARE(action(Command::CloseWindow)->shortcut(), close);
+        QVERIFY(!action(Command::CloseTab)->isEnabled());
+        QCOMPARE(action(Command::CloseTab)->shortcut(), QKeySequence());
+
+        action(Command::NewQueryTab)->trigger();
+        QCOMPARE(m_tabs->count(), 1);
+        QCOMPARE(action(Command::CloseTab)->shortcut(), close);
+        QCOMPARE(action(Command::CloseWindow)->shortcut(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W));
+        QTest::keyClick(m_window, Qt::Key_W, Qt::ControlModifier);
+        QCOMPARE(m_tabs->count(), 0);
+        QVERIFY(m_window->isVisible());
+    }
+
+    void connectionListDisablesWorkspaceCommands()
+    {
+        ConnectionStore store(m_dir.filePath("list.json"));
+        ConnectionListWindow list(&store);
+        activate(&list);
+        AppMenu &menus = AppMenu::instance();
+        QMenuBar *bar = menus.menuBar(&list);
+        QVERIFY(bar && bar->window() == &list);
+        for (Command c : {Command::NewQueryTab, Command::OpenDatabase, Command::Commit, Command::CloseTab,
+                          Command::ToggleLeftPane, Command::ToggleRightPane, Command::ToggleConsole})
+            QVERIFY(!menus.action(&list, c)->isEnabled());
+        QVERIFY(menus.action(&list, Command::CloseWindow)->isEnabled());
+        QVERIFY(menus.action(&list, Command::Licenses)->isEnabled());
+
+        // The filter field is a text field like any other.
+        auto *filter = child<QLineEdit>(&list, "filterEdit");
+        filter->setFocus();
+        QTest::keyClicks(filter, "prod");
+        QVERIFY(menus.action(&list, Command::Undo)->isEnabled());
+        menus.action(&list, Command::SelectAll)->trigger();
+        QCOMPARE(filter->selectedText(), QString("prod"));
+        shot(&list, "shell-list-menubar-dark");
+
+        QSignalSpy settings(&list, &ConnectionListWindow::settingsRequested);
+        child<QToolButton>(&list, "settingsButton")->click();
+        QCOMPARE(settings.count(), 1);
+
+        QTest::keyClick(&list, Qt::Key_W, Qt::ControlModifier);
+        QVERIFY(!list.isVisible());
+    }
+
+    void editCommandsWalkUpFromTheFocusWidget()
+    {
+        UndoHost host;
+        auto *layout = new QVBoxLayout(&host);
+        auto *grid = new QTableView(&host);
+        auto *cell = new QLineEdit(&host);
+        layout->addWidget(grid);
+        layout->addWidget(cell);
+        activate(&host);
+        using EditCommands::Op;
+
+        // The grid has no undo of its own: its parent's slot answers.
+        grid->setFocus();
+        QVERIFY(EditCommands::canRun(grid, Op::Undo));
+        EditCommands::run(grid, Op::Undo);
+        QCOMPARE(host.undone, 1);
+        host.available = false;
+        QVERIFY(!EditCommands::canRun(grid, Op::Undo));
+        EditCommands::run(grid, Op::Undo);
+        QCOMPARE(host.undone, 1);
+        QVERIFY(!EditCommands::canRun(grid, Op::Redo));
+
+        // A text field keeps its own undo even though the parent offers one.
+        host.available = true;
+        cell->setFocus();
+        QVERIFY(!EditCommands::canRun(cell, Op::Undo));
+        QTest::keyClicks(cell, "abc");
+        QVERIFY(EditCommands::canRun(cell, Op::Undo));
+        EditCommands::run(cell, Op::Undo);
+        QCOMPARE(cell->text(), QString());
+        QCOMPARE(host.undone, 1);
+    }
+
+    void aboutShowsVersions()
+    {
+        for (Theme::Mode mode : {Theme::Mode::Light, Theme::Mode::Dark}) {
+            Theme::instance().apply(mode);
+            AboutDialog about;
+            about.show();
+            QCOMPARE(about.windowTitle(), QString("Siren について"));
+            QCOMPARE(child<QLabel>(&about, "aboutName")->text(), QString("Siren"));
+            QCOMPARE(child<QLabel>(&about, "aboutVersion")->text(), QString("バージョン 9.8.7"));
+            QCOMPARE(child<QLabel>(&about, "aboutQtVersion")->text(), QString("Qt %1").arg(qVersion()));
+            const QString client = child<QLabel>(&about, "aboutClientVersion")->text();
+            QVERIFY2(QRegularExpression("^(MariaDB Connector/C|libmysqlclient) \\d+\\.\\d+\\.\\d+").match(client).hasMatch(),
+                     qPrintable(client));
+            shot(&about, mode == Theme::Mode::Dark ? "shell-about-dark" : "shell-about-light");
+        }
+    }
+
+    void licensesShowEveryShippedComponent()
+    {
+        QStringList names;
+        for (const auto &c : LicensesDialog::components())
+            names << c.name + " / " + c.license;
+        QStringList expected{"Siren / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1",
+                             "QtKeychain / BSD-3-Clause"};
+#ifndef Q_OS_WIN
+        expected << "OpenSSL / Apache-2.0";
+#endif
+        expected << "zlib / Zlib";
+        QCOMPARE(names, expected);
+
+        const QHash<QString, QStringList> mustContain{
+            {"Siren", {"MIT License", "Permission is hereby granted"}},
+            {"Qt", {"linked dynamically", "https://download.qt.io/official_releases/qt/",
+                    "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "GNU GENERAL PUBLIC LICENSE"}},
+            {"MariaDB Connector/C", {"GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999"}},
+            {"QtKeychain", {"Redistribution and use in source and binary forms"}},
+            {"OpenSSL", {"Apache License", "Version 2.0, January 2004"}},
+            {"zlib", {"Jean-loup Gailly"}},
+        };
+        for (Theme::Mode mode : {Theme::Mode::Light, Theme::Mode::Dark}) {
+            Theme::instance().apply(mode);
+            LicensesDialog dialog;
+            dialog.show();
+            auto *list = child<QListWidget>(&dialog, "licenseList");
+            auto *text = child<QPlainTextEdit>(&dialog, "licenseText");
+            QCOMPARE(list->count(), int(expected.size()));
+            for (int row = 0; row < list->count(); ++row) {
+                list->setCurrentRow(row);
+                for (const QString &needle : mustContain.value(list->item(row)->text()))
+                    QVERIFY2(text->toPlainText().contains(needle), qPrintable(list->item(row)->text() + ": " + needle));
+            }
+            QVERIFY(text->isReadOnly());
+            list->setCurrentRow(1);
+            QVERIFY(text->verticalScrollBar()->maximum() > 0);
+            shot(&dialog, mode == Theme::Mode::Dark ? "shell-licenses-dark" : "shell-licenses-light");
+        }
+    }
+
+    void settingsApplyImmediately()
+    {
+        const QString path = m_dir.filePath("settings-connections.json");
+        MemorySecretStore os;
+        ConnectionStore store(path);
+        store.setCredentialStore(&os, SecretLocation::File);
+        ConnectionConfig c;
+        c.name = "Prod";
+        c.password = "db-pw";
+        c.ssh.password = "ssh-pw";
+        QVERIFY(store.upsert(c));
+        const QString id = store.connections().first().id;
+        const auto fileText = [&] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        };
+
+        QString blocker = "コミットしていない変更があります。";
+        int restarts = 0;
+        SettingsDialog::Hooks hooks;
+        hooks.startupLanguage = AppSettings::language();
+        hooks.restartBlocker = [&] { return blocker; };
+        hooks.restart = [&] { ++restarts; };
+        SettingsDialog dialog(&store, hooks);
+        activate(&dialog);
+
+        // Language: saved at once, takes effect after a restart that must not lose work.
+        auto *language = child<QComboBox>(&dialog, "languageCombo");
+        auto *restart = child<QPushButton>(&dialog, "restartButton");
+        QCOMPARE(language->itemText(0), QString("システムに合わせる"));
+        QCOMPARE(language->count(), 7);
+        QCOMPARE(language->currentIndex(), 0);
+        QVERIFY(!restart->isVisible());
+        language->setCurrentIndex(language->findText("English"));
+        QCOMPARE(AppSettings::language(), QString("en"));
+        QVERIFY(restart->isVisible());
+        QCOMPARE(child<QLabel>(&dialog, "restartHint")->text(), QString("言語の変更は再起動後に反映されます。"));
+        QString shown;
+        answerNextMessageBox(this, &shown);
+        restart->click();
+        QCOMPARE(shown, blocker);
+        QCOMPARE(restarts, 0);
+        blocker.clear();
+        restart->click();
+        QCOMPARE(restarts, 1);
+
+        // Theme: the same state as the toggle buttons and the menu.
+        auto *theme = child<QComboBox>(&dialog, "themeCombo");
+        Theme::instance().apply(Theme::Mode::Dark);
+        QCOMPARE(theme->currentText(), QString("ダーク"));
+        theme->setCurrentIndex(theme->findText("ライト"));
+        QCOMPARE(Theme::instance().mode(), Theme::Mode::Light);
+        Theme::instance().apply(Theme::Mode::Dark);
+        QCOMPARE(theme->currentText(), QString("ダーク"));
+
+        auto *rows = child<QSpinBox>(&dialog, "rowLimitSpin");
+        QCOMPARE(rows->value(), 10000);
+        QCOMPARE(rows->text(), QString("10,000 行"));
+        QCOMPARE(rows->minimum(), 1000);
+        QCOMPARE(rows->maximum(), 1000000);
+        rows->setValue(250000);
+        QCOMPARE(AppSettings::resultRowLimit(), 250000);
+        QCOMPARE(rows->text(), QString("250,000 行"));
+
+        // Password storage: unavailable store → nothing moves, the choice snaps back, the user is told why.
+        auto *secrets = child<QComboBox>(&dialog, "secretsCombo");
+        QCOMPARE(secrets->currentIndex(), 0);
+        os.unavailable = "Secret Service に接続できません";
+        shown.clear();
+        answerNextMessageBox(this, &shown);
+        secrets->setCurrentIndex(1);
+        QVERIFY2(shown.contains("保存先は変更していません") && shown.contains("Secret Service に接続できません"),
+                 qPrintable(shown));
+        QCOMPARE(secrets->currentIndex(), 0);
+        QVERIFY(!AppSettings::useKeychain());
+        QVERIFY(fileText().contains("db-pw"));
+        QCOMPARE(os.size(), 0);
+
+        os.unavailable.clear();
+        secrets->setCurrentIndex(1);
+        QVERIFY(AppSettings::useKeychain());
+        QCOMPARE(os.value(id).db, QString("db-pw"));
+        QCOMPARE(os.value(id).ssh, QString("ssh-pw"));
+        QVERIFY(!fileText().contains("db-pw") && !fileText().contains("ssh-pw"));
+        shot(&dialog, "shell-settings-dark");
+        Theme::instance().apply(Theme::Mode::Light);
+        shot(&dialog, "shell-settings-light");
+        Theme::instance().apply(Theme::Mode::Dark);
+
+        secrets->setCurrentIndex(0);
+        QVERIFY(!AppSettings::useKeychain());
+        QCOMPARE(os.size(), 0);
+        QVERIFY(fileText().contains("db-pw") && fileText().contains("ssh-pw"));
+
+        AppSettings::setLanguage(QString());
+    }
+
+    void launcherCarriesOutApplicationCommands()
+    {
+        Launcher launcher;
+        launcher.show();
+        ConnectionListWindow *list = nullptr;
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *found = qobject_cast<ConnectionListWindow *>(w))
+                list = found;
+        QVERIFY(list && list->isVisible());
+        AppMenu &menus = AppMenu::instance();
+        QVERIFY(menus.action(list, Command::Preferences)->isEnabled());
+        QVERIFY(menus.action(list, Command::NewConnection)->isEnabled());
+
+        const auto settingsDialog = [] {
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *found = qobject_cast<SettingsDialog *>(w))
+                    return found;
+            return static_cast<SettingsDialog *>(nullptr);
+        };
+        QVERIFY(!settingsDialog());
+        menus.action(list, Command::Preferences)->trigger();
+        QVERIFY(settingsDialog() && settingsDialog()->isVisible());
+        child<QToolButton>(list, "settingsButton")->click();
+        int dialogs = 0;
+        for (QWidget *w : QApplication::topLevelWidgets())
+            dialogs += qobject_cast<SettingsDialog *>(w) ? 1 : 0;
+        QCOMPARE(dialogs, 1);
+        delete settingsDialog();
+
+        list->hide();
+        menus.action(list, Command::ShowConnectionList)->trigger();
+        QVERIFY(list->isVisible());
+    }
+
+    // Last: the attribute decides the layout of every window attached afterwards.
+    void macLayoutSharesOneBar()
+    {
+#ifndef Q_OS_MACOS
+        QSKIP("the application-wide bar is macOS only");
+#else
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar, false);
+        ConnectionStore store(m_dir.filePath("mac.json"));
+        ConnectionListWindow first(&store);
+        ConnectionListWindow second(&store);
+        AppMenu &menus = AppMenu::instance();
+        QMenuBar *bar = menus.menuBar(&first);
+        QVERIFY(bar);
+        QCOMPARE(bar->parentWidget(), nullptr);
+        QCOMPARE(menus.menuBar(&second), bar);
+        QCOMPARE(menus.action(&first, Command::Copy), menus.action(&second, Command::Copy));
+
+        // The one bar follows the active window, and its keys work there.
+        activate(&first);
+        QVERIFY(!menus.action(&first, Command::Commit)->isEnabled());
+        QVERIFY(menus.action(&first, Command::CloseWindow)->isEnabled());
+        QTest::keyClick(&first, Qt::Key_W, Qt::ControlModifier);
+        QVERIFY(!first.isVisible());
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar, true);
+#endif
+    }
+};
+
+QTEST_MAIN(TestShell)
+#include "tst_shell.moc"

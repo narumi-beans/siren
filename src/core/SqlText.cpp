@@ -1,0 +1,359 @@
+#include "core/SqlText.h"
+
+#include <QHash>
+#include <QSet>
+
+namespace SqlText {
+
+namespace {
+
+using Tok = TokenKind;
+
+int scanQuoted(const QString &s, int i, QChar quote, bool *closed)
+{
+    const int n = s.size();
+    ++i;
+    while (i < n) {
+        const QChar c = s[i];
+        if (c == '\\' && quote != '`') {
+            i += 2;
+            continue;
+        }
+        if (c == quote) {
+            if (i + 1 < n && s[i + 1] == quote) {
+                i += 2;
+                continue;
+            }
+            *closed = true;
+            return i + 1;
+        }
+        ++i;
+    }
+    *closed = false;
+    return n;
+}
+
+enum class WordKind { Keyword, Function };
+
+struct WordInfo {
+    WordKind kind;
+    bool reserved;
+};
+
+const QHash<QString, WordInfo> &words()
+{
+    static const QHash<QString, WordInfo> table = [] {
+        // Reserved in MySQL 8.4: unusable as an identifier without backticks.
+        const char *reservedKeywords[] = {
+            "ADD", "ALL", "ALTER", "ANALYZE", "AND", "AS", "ASC", "BETWEEN", "BIGINT", "BINARY", "BLOB", "BOTH",
+            "BY", "CALL", "CASCADE", "CASE", "CHAR", "CHARACTER", "CHECK", "COLLATE", "COLUMN", "CONSTRAINT",
+            "CONVERT", "CREATE", "CROSS", "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP", "CURRENT_USER",
+            "DATABASE", "DATABASES", "DECIMAL", "DEFAULT", "DELETE", "DESC", "DESCRIBE", "DETERMINISTIC", "DISTINCT",
+            "DIV", "DOUBLE", "DROP", "DUAL", "ELSE", "EXCEPT", "EXISTS", "EXPLAIN", "FALSE", "FLOAT", "FOR", "FORCE",
+            "FOREIGN", "FROM", "FULLTEXT", "FUNCTION", "GENERATED", "GRANT", "GROUP", "HAVING", "IF", "IGNORE",
+            "IN", "INDEX", "INNER", "INSERT", "INT", "INTEGER", "INTERSECT", "INTERVAL", "INTO", "IS", "JOIN",
+            "KEY", "KEYS", "KILL", "LATERAL", "LEADING", "LEFT", "LIKE", "LIMIT", "LOCK", "LONGBLOB", "LONGTEXT",
+            "MEDIUMBLOB", "MEDIUMINT", "MEDIUMTEXT", "MOD", "NATURAL", "NOT", "NULL", "NUMERIC", "ON", "OPTIMIZE",
+            "OR", "ORDER", "OUTER", "OVER", "PARTITION", "PRIMARY", "PROCEDURE", "RANGE", "RECURSIVE",
+            "REFERENCES", "REGEXP", "RENAME", "REPLACE", "REVOKE", "RIGHT", "RLIKE", "ROW", "ROWS", "SCHEMA",
+            "SCHEMAS", "SELECT", "SEPARATOR", "SET", "SHOW", "SMALLINT", "SPATIAL", "STORED", "STRAIGHT_JOIN",
+            "TABLE", "THEN", "TINYBLOB", "TINYINT", "TINYTEXT", "TO", "TRAILING", "TRIGGER", "TRUE", "UNION",
+            "UNIQUE", "UNLOCK", "UNSIGNED", "UPDATE", "USE", "USING", "UTC_TIMESTAMP", "VALUES", "VARBINARY",
+            "VARCHAR", "VIRTUAL", "WHEN", "WHERE", "WINDOW", "WITH", "XOR", "ZEROFILL",
+        };
+        const char *plainKeywords[] = {
+            "AUTO_INCREMENT", "BEGIN", "BOOLEAN", "CHARSET", "COLUMNS", "COMMENT", "COMMIT", "DATE", "DATETIME",
+            "DUPLICATE", "END", "ENGINE", "ENUM", "FULL", "GRANTS", "INDEXES", "ISOLATION",
+            "JSON", "LOCAL", "MODIFY", "OFFSET", "PRIVILEGES", "PROCESSLIST", "RETURNS", "ROLLBACK", "SAVEPOINT",
+            "START", "STATUS", "TABLES", "TEMPORARY", "TEXT", "TIMESTAMP", "TRANSACTION", "TRUNCATE",
+            "VARIABLES", "VIEW", "WARNINGS",
+        };
+        const char *reservedFunctions[] = {
+            "CUME_DIST", "DENSE_RANK", "FIRST_VALUE", "LAG", "LAST_VALUE", "LEAD", "NTH_VALUE", "NTILE",
+            "PERCENT_RANK", "RANK", "ROW_NUMBER",
+        };
+        const char *plainFunctions[] = {
+            "ABS", "AVG", "CAST", "CEIL", "CHAR_LENGTH", "COALESCE", "CONCAT", "CONCAT_WS", "COUNT", "CURDATE",
+            "CURTIME", "DATEDIFF", "DATE_ADD", "DATE_FORMAT", "DATE_SUB", "DAY", "FLOOR", "FOUND_ROWS",
+            "FROM_UNIXTIME", "GREATEST", "GROUP_CONCAT", "HOUR", "IFNULL", "JSON_ARRAY", "JSON_EXTRACT",
+            "JSON_OBJECT", "JSON_UNQUOTE", "LAST_INSERT_ID", "LEAST", "LENGTH", "LOWER", "LPAD", "LTRIM", "MAX",
+            "MD5", "MIN", "MINUTE", "MONTH", "NOW", "NULLIF", "RAND", "ROUND", "RPAD", "RTRIM", "SECOND", "SHA2",
+            "STR_TO_DATE", "SUBSTRING", "SUBSTRING_INDEX", "SUM", "TIMESTAMPDIFF", "TRIM", "UNIX_TIMESTAMP",
+            "UPPER", "UUID", "VERSION", "YEAR",
+        };
+        QHash<QString, WordInfo> t;
+        for (const char *w : reservedKeywords)
+            t.insert(QString::fromLatin1(w), {WordKind::Keyword, true});
+        for (const char *w : plainKeywords)
+            t.insert(QString::fromLatin1(w), {WordKind::Keyword, false});
+        for (const char *w : reservedFunctions)
+            t.insert(QString::fromLatin1(w), {WordKind::Function, true});
+        for (const char *w : plainFunctions)
+            t.insert(QString::fromLatin1(w), {WordKind::Function, false});
+        return t;
+    }();
+    return table;
+}
+
+QStringList sortedWords(WordKind kind)
+{
+    QStringList out;
+    for (auto it = words().begin(); it != words().end(); ++it)
+        if (it.value().kind == kind)
+            out << it.key();
+    out.sort();
+    return out;
+}
+
+bool hasKind(const QString &word, WordKind kind)
+{
+    const auto it = words().constFind(word.toUpper());
+    return it != words().constEnd() && it.value().kind == kind;
+}
+
+bool isCall(const QString &sql, const QList<Token> &tokens, int index)
+{
+    int next = index + 1;
+    if (next < tokens.size() && tokens[next].kind == Tok::Space)
+        ++next;
+    return next < tokens.size() && tokens[next].kind == Tok::Symbol && sql[tokens[next].start] == '(';
+}
+
+} // namespace
+
+QList<Token> tokenize(const QString &s)
+{
+    QList<Token> out;
+    const int n = s.size();
+    int i = 0;
+    while (i < n) {
+        const QChar c = s[i];
+        const int start = i;
+        if (c.isSpace()) {
+            while (i < n && s[i].isSpace())
+                ++i;
+            out << Token{Tok::Space, start, i};
+        } else if (c == '\'' || c == '"' || c == '`') {
+            bool closed = false;
+            i = scanQuoted(s, i, c, &closed);
+            out << Token{c == '`' ? Tok::Ident : Tok::String, start, i, closed};
+        } else if (c == '#' || (c == '-' && i + 1 < n && s[i + 1] == '-' && (i + 2 >= n || s[i + 2].isSpace()))) {
+            while (i < n && s[i] != '\n')
+                ++i;
+            out << Token{Tok::Comment, start, i, false};
+        } else if (c == '/' && i + 1 < n && s[i + 1] == '*') {
+            const int close = s.indexOf(QLatin1String("*/"), i + 2);
+            i = close < 0 ? n : close + 2;
+            out << Token{Tok::Comment, start, i, close >= 0};
+        } else if (c == ';') {
+            ++i;
+            out << Token{Tok::Semicolon, start, i};
+        } else if (c.isDigit()) {
+            while (i < n && (s[i].isLetterOrNumber() || s[i] == '.'))
+                ++i;
+            out << Token{Tok::Number, start, i};
+        } else if (c.isLetter() || c == '_' || c == '@' || c == '$') {
+            while (i < n && (s[i].isLetterOrNumber() || s[i] == '_' || s[i] == '$' || s[i] == '@'))
+                ++i;
+            out << Token{Tok::Word, start, i};
+        } else {
+            ++i;
+            out << Token{Tok::Symbol, start, i};
+        }
+    }
+    return out;
+}
+
+const QStringList &keywords()
+{
+    static const QStringList list = sortedWords(WordKind::Keyword);
+    return list;
+}
+
+const QStringList &functions()
+{
+    static const QStringList list = sortedWords(WordKind::Function);
+    return list;
+}
+
+bool isKeyword(const QString &word)
+{
+    return hasKind(word, WordKind::Keyword);
+}
+
+bool isFunction(const QString &word)
+{
+    return hasKind(word, WordKind::Function);
+}
+
+bool isReserved(const QString &word)
+{
+    const auto it = words().constFind(word.toUpper());
+    return it != words().constEnd() && it.value().reserved;
+}
+
+bool needsQuoting(const QString &name)
+{
+    if (name.isEmpty() || name[0].isDigit() || isReserved(name))
+        return true;
+    for (const QChar c : name) {
+        const ushort u = c.unicode();
+        const bool plain = (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '_' || u == '$';
+        if (!plain)
+            return true;
+    }
+    return false;
+}
+
+QString quoteIdent(const QString &name)
+{
+    QString escaped = name;
+    escaped.replace('`', QLatin1String("``"));
+    return '`' + escaped + '`';
+}
+
+QString qualified(const QString &database, const QString &table)
+{
+    return database.isEmpty() ? quoteIdent(table) : quoteIdent(database) + '.' + quoteIdent(table);
+}
+
+QString literal(const QVariant &value)
+{
+    if (!value.isValid() || value.isNull())
+        return QStringLiteral("NULL");
+    if (value.typeId() == QMetaType::QByteArray)
+        return QStringLiteral("X'") + QString::fromLatin1(value.toByteArray().toHex()) + '\'';
+    const QString s = value.toString();
+    QString out;
+    out.reserve(s.size() + 2);
+    out += '\'';
+    for (const QChar c : s) {
+        switch (c.unicode()) {
+        case 0: out += QLatin1String("\\0"); break;
+        case '\n': out += QLatin1String("\\n"); break;
+        case '\r': out += QLatin1String("\\r"); break;
+        case 0x1a: out += QLatin1String("\\Z"); break;
+        case '\\': out += QLatin1String("\\\\"); break;
+        case '\'': out += QLatin1String("\\'"); break;
+        default: out += c;
+        }
+    }
+    out += '\'';
+    return out;
+}
+
+QString escapeLike(const QString &value)
+{
+    QString out;
+    for (const QChar c : value) {
+        if (c == '\\' || c == '%' || c == '_')
+            out += '\\';
+        out += c;
+    }
+    return out;
+}
+
+QList<Statement> splitStatements(const QString &sql)
+{
+    QList<Statement> out;
+    int start = 0;
+    auto flush = [&](int end) {
+        const QString text = sql.mid(start, end - start).trimmed();
+        bool onlyComments = true;
+        for (const Token &t : tokenize(text))
+            if (t.kind != Tok::Space && t.kind != Tok::Comment)
+                onlyComments = false;
+        if (!text.isEmpty() && !onlyComments)
+            out << Statement{start, end, text};
+    };
+    for (const Token &t : tokenize(sql)) {
+        if (t.kind == Tok::Semicolon) {
+            flush(t.start);
+            start = t.end;
+        }
+    }
+    flush(sql.size());
+    return out;
+}
+
+Statement statementAt(const QString &sql, int cursor)
+{
+    const QList<Statement> all = splitStatements(sql);
+    Statement best;
+    for (const Statement &s : all) {
+        if (s.start <= cursor)
+            best = s;
+        // cursor inside or right after the statement (before the next one starts)
+        if (cursor >= s.start && cursor <= s.end + 1)
+            return s;
+    }
+    return best;
+}
+
+bool changesSchema(const QString &statement)
+{
+    static const QSet<QString> ddl = {"CREATE", "ALTER", "DROP", "RENAME"};
+    for (const Token &t : tokenize(statement)) {
+        if (t.kind != Tok::Space && t.kind != Tok::Comment)
+            return t.kind == Tok::Word && ddl.contains(statement.mid(t.start, t.end - t.start).toUpper());
+    }
+    return false;
+}
+
+QString format(const QString &sql)
+{
+    static const QSet<QString> breakBefore = {
+        "SELECT", "FROM", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION", "VALUES", "SET",
+        "LEFT", "RIGHT", "INNER", "CROSS", "JOIN", "INSERT", "UPDATE", "DELETE",
+    };
+    static const QSet<QString> joinPrefixes = {"LEFT", "RIGHT", "INNER", "CROSS", "OUTER"};
+
+    QString out;
+    QString prevWord;
+    bool pendingSpace = false;
+    const QList<Token> tokens = tokenize(sql);
+    for (int index = 0; index < tokens.size(); ++index) {
+        const Token &t = tokens[index];
+        const QString text = sql.mid(t.start, t.end - t.start);
+        if (t.kind == Tok::Space) {
+            pendingSpace = !out.isEmpty();
+            continue;
+        }
+        if (t.kind == Tok::Word) {
+            const QString upper = text.toUpper();
+            const bool kw = isKeyword(upper) || (isFunction(upper) && isCall(sql, tokens, index));
+            const bool joinAfterPrefix = upper == QLatin1String("JOIN") && joinPrefixes.contains(prevWord);
+            if (kw && breakBefore.contains(upper) && !out.isEmpty() && !joinAfterPrefix
+                && !(upper == QLatin1String("SET") && prevWord == QLatin1String("CHARACTER"))) {
+                while (out.endsWith(' '))
+                    out.chop(1);
+                out += '\n';
+                pendingSpace = false;
+            } else if (pendingSpace) {
+                out += ' ';
+            }
+            out += kw ? upper : text;
+            prevWord = kw ? upper : QString();
+            pendingSpace = false;
+            continue;
+        }
+        if (t.kind == Tok::Semicolon) {
+            out += QLatin1String(";\n");
+            pendingSpace = false;
+            prevWord.clear();
+            continue;
+        }
+        if (pendingSpace && !(t.kind == Tok::Symbol && (text == "," || text == ")"))
+            && !out.endsWith('\n') && !out.endsWith('('))
+            out += ' ';
+        out += text;
+        pendingSpace = false;
+        if (t.kind == Tok::Comment && text.startsWith('#'))
+            out += '\n';
+        if (t.kind == Tok::Comment && text.startsWith(QLatin1String("--")))
+            out += '\n';
+    }
+    return out.trimmed();
+}
+
+} // namespace SqlText

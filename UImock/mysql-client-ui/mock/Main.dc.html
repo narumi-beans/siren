@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>起動画面（接続一覧）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4a90d9}a:hover{color:#2f6fb7}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 420px; height: 600px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; background: {{t.window}}; color: {{t.text}}">
+
+  <!-- ツールバー：検索＋追加＋テーマ切替 -->
+  <div style="display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid {{t.border}}">
+    <label for="conn-filter" style="position: absolute; width: 1px; height: 1px; overflow: hidden">接続を検索</label>
+    <div style="flex: 1 1 auto; min-width: 0; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 3px; border: 1px solid {{t.inputBorder}}; background: {{t.base}}">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="{{t.sub}}" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>
+      <input id="conn-filter" type="text" placeholder="フィルター（名前・ラベル）" value="{{q}}" onChange="{{ onSearch }}" style="flex: 1 1 auto; min-width: 0; border: 0; outline: none; background: transparent; color: {{t.text}}; font-size: 13px">
+    </div>
+    <a href="NewConnection.dc.html" title="新しい接続を追加" aria-label="新しい接続を追加" style="flex: 0 0 auto; width: 30px; height: 28px; box-sizing: border-box; border-radius: 3px; border: 1px solid {{t.inputBorder}}; background: {{t.button}}; color: {{t.text}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11"></path></svg>
+    </a>
+    <button onClick="{{ toggleTheme }}" title="{{themeLabel}}" aria-label="{{themeLabel}}" style="flex: 0 0 auto; width: 30px; height: 28px; border-radius: 3px; border: 1px solid {{t.inputBorder}}; background: {{t.button}}; color: {{t.text}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{ isDark }}" hint-placeholder-val="{{ true }}">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"></path></svg>
+      </sc-if>
+      <sc-if value="{{ isLight }}" hint-placeholder-val="{{ false }}">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"></path></svg>
+      </sc-if>
+    </button>
+  </div>
+
+  <!-- QTreeView 風：グループ＋DBリスト -->
+  <div style="flex: 1 1 auto; min-height: 0; margin: 10px; overflow-y: auto; border: 1px solid {{t.border}}; background: {{t.base}}">
+    <div style="padding: 4px 0">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <button onClick="{{ g.toggle }}" aria-expanded="{{ g.open }}" style="display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px; border: 0; background: transparent; color: {{t.text}}; cursor: pointer; text-align: left; font-size: 13px">
+          <span style="width: 12px; display: flex; justify-content: center; color: {{t.sub}}">
+            <sc-if value="{{ g.open }}" hint-placeholder-val="{{ true }}">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1 3h8L5 8z"></path></svg>
+            </sc-if>
+            <sc-if value="{{ g.closed }}" hint-placeholder-val="{{ false }}">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M3 1v8l5-4z"></path></svg>
+            </sc-if>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="{{t.folder}}" stroke-width="1.4" aria-hidden="true"><path d="M1.8 4.2a1 1 0 0 1 1-1h3.4l1.4 1.5h5.6a1 1 0 0 1 1 1v6.6a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z"></path></svg>
+          <span style="font-weight: 700">{{g.name}}</span>
+          <span style="color: {{t.sub}}; font-size: 12px">({{g.count}})</span>
+        </button>
+        <sc-if value="{{ g.open }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{g.items}}" as="c" hint-placeholder-count="3">
+            <button onClick="{{ c.pick }}" style="display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding: 0 10px 0 46px; border: 0; text-align: left; font-size: 13px; cursor: pointer; background: {{c.bg}}; color: {{c.fg}}">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><ellipse cx="8" cy="3.8" rx="5" ry="2"></ellipse><path d="M3 3.8v8.4c0 1.1 2.2 2 5 2s5-.9 5-2V3.8"></path><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>
+              <span style="flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.name}}</span>
+              <span style="flex: 0 0 auto; padding: 1px 8px; border-radius: 3px; font-size: 11px; font-weight: 500; border: 1px solid {{c.tagBorder}}; background: {{c.tagBg}}; color: {{c.tagFg}}">{{c.label}}</span>
+            </button>
+          </sc-for>
+        </sc-if>
+      </sc-for>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 16px 12px; color: {{t.sub}}; font-size: 12px">一致する接続はありません</div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":420,"height":600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', closed: {}, picked: null, theme: null };
+  }
+  renderVals() {
+    const themes = {
+      dark: { window: '#232629', base: '#1b1e20', header: '#2a2e32', border: '#3b4045', inputBorder: '#4b5157', button: '#31363b', text: '#e6e6e6', sub: '#a9adb2', folder: '#d9a441', hl: '#3d7ac7', hlText: '#ffffff' },
+      light: { window: '#efefef', base: '#ffffff', header: '#f3f3f3', border: '#c4c4c4', inputBorder: '#a8a8a8', button: '#f7f7f7', text: '#1f1f1f', sub: '#5a5a5a', folder: '#b07d12', hl: '#2f6fb7', hlText: '#ffffff' }
+    };
+    const themeName = this.state.theme ?? this.props.theme ?? 'dark';
+    const t = themes[themeName] || themes.dark;
+    const tagSets = {
+      dark: {
+        local: { bg: '#1f3a27', fg: '#8fd6a2', border: '#2f5c3c' },
+        development: { bg: '#173b39', fg: '#7fd8cf', border: '#265e5a' },
+        staging: { bg: '#1c3150', fg: '#9cc2ff', border: '#2d4b78' },
+        production: { bg: '#4a1f1f', fg: '#ffa49e', border: '#733030' }
+      },
+      light: {
+        local: { bg: '#e6f4ea', fg: '#1e6b35', border: '#9fd0ad' },
+        development: { bg: '#e3f4f2', fg: '#11625b', border: '#93cfc8' },
+        staging: { bg: '#e6eefb', fg: '#1d4f96', border: '#a5c0ea' },
+        production: { bg: '#fdeceb', fg: '#a3221b', border: '#eeaaa5' }
+      }
+    };
+    const labels = { local: 'Local', development: 'Development', staging: 'Staging', production: 'Production' };
+    const data = [
+      { name: 'Local', items: [
+        { id: 'l1', name: 'MySQL8', env: 'local', host: '127.0.0.1:3306' },
+        { id: 'l2', name: 'MySQL5', env: 'local', host: '127.0.0.1:3307' },
+        { id: 'l3', name: 'line-system', env: 'production', host: 'SSH トンネル経由' },
+        { id: 'l4', name: 'hitsugi', env: 'local', host: 'SSH トンネル経由' },
+        { id: 'l5', name: 'poston-rds', env: 'production', host: 'SSH トンネル経由' },
+        { id: 'l6', name: 'osulabo', env: 'production', host: 'SSH トンネル経由' }
+      ]},
+      { name: 'Spique', items: [
+        { id: 's1', name: 'Spique', env: 'production', host: 'spique.xxxx.ap-northeast-1.rds.amazonaws.com' }
+      ]},
+      { name: 'Sakiyomi', items: [
+        { id: 'k1', name: 'Develop', env: 'development', host: 'ins-dev-cluster.xxxx.ap-northeast-1.rds.amazonaws.com' },
+        { id: 'k2', name: 'Staging', env: 'staging', host: 'ins-stg-cluster.xxxx.ap-northeast-1.rds.amazonaws.com' },
+        { id: 'k3', name: 'StagingProTest', env: 'staging', host: 'ins-pro-test-cluster.xxxx.ap-northeast-1.rds.amazonaws.com' },
+        { id: 'k4', name: 'Production', env: 'production', host: 'ins-pro-cluster.xxxx.ap-northeast-1.rds.amazonaws.com' }
+      ]}
+    ];
+    const q = this.state.q.trim().toLowerCase();
+    const picked = this.state.picked;
+    const groups = data.map((g) => {
+      const items = g.items
+        .filter((c) => !q || (c.name + ' ' + c.env + ' ' + g.name).toLowerCase().includes(q))
+        .map((c) => {
+          const on = c.id === picked;
+          const tag = (tagSets[themeName] || tagSets.dark)[c.env];
+          return { ...c, label: labels[c.env], tagBg: tag.bg, tagFg: tag.fg, tagBorder: tag.border, bg: on ? t.hl : 'transparent', fg: on ? t.hlText : t.text, pick: () => this.setState({ picked: c.id }) };
+        });
+      const open = q ? true : !this.state.closed[g.name];
+      return { name: g.name, count: items.length, items, open, closed: !open, toggle: () => this.setState({ closed: { ...this.state.closed, [g.name]: open } }) };
+    }).filter((g) => g.items.length > 0);
+    const isDark = themeName !== 'light';
+    return {
+      t,
+      isDark,
+      isLight: !isDark,
+      themeLabel: isDark ? 'ライトモードに切り替え' : 'ダークモードに切り替え',
+      toggleTheme: () => this.setState({ theme: isDark ? 'light' : 'dark' }),
+      q: this.state.q,
+      onSearch: (e) => this.setState({ q: e.target.value }),
+      groups,
+      empty: groups.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

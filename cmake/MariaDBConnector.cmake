@@ -1,0 +1,48 @@
+# Builds MariaDB Connector/C (LGPL 2.1) as a shared library and exposes it as Siren::MySQLClient.
+# The authentication plugins are compiled into the library so that no plugin directory has to ship.
+
+include(FetchContent)
+
+set(SIREN_MARIADB_TAG v3.4.11 CACHE STRING "MariaDB Connector/C git tag")
+
+set(WITH_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(WITH_CURL OFF CACHE BOOL "" FORCE)
+set(WITH_EXTERNAL_ZLIB OFF CACHE BOOL "" FORCE)
+set(INSTALL_PLUGINDIR lib/siren/plugin CACHE STRING "" FORCE)
+foreach(plugin CACHING_SHA2_PASSWORD SHA256_PASSWORD CLIENT_ED25519 MYSQL_CLEAR_PASSWORD DIALOG PARSEC ZSTD)
+    set(CLIENT_PLUGIN_${plugin} STATIC CACHE STRING "" FORCE)
+endforeach()
+foreach(plugin AUTH_GSSAPI_CLIENT REMOTE_IO AURORA REPLICATION)
+    set(CLIENT_PLUGIN_${plugin} OFF CACHE STRING "" FORCE)
+endforeach()
+if(WIN32)
+    set(WITH_SSL SCHANNEL CACHE STRING "" FORCE)
+else()
+    set(WITH_SSL OPENSSL CACHE STRING "" FORCE)
+    if(APPLE AND NOT OPENSSL_ROOT_DIR)
+        foreach(prefix /opt/homebrew/opt/openssl@3 /usr/local/opt/openssl@3)
+            if(EXISTS ${prefix})
+                set(OPENSSL_ROOT_DIR ${prefix} CACHE PATH "OpenSSL prefix")
+                break()
+            endif()
+        endforeach()
+    endif()
+endif()
+
+# Connector/C still declares a CMake minimum that CMake 4 rejects.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+FetchContent_Declare(mariadb_connector_c
+    GIT_REPOSITORY https://github.com/mariadb-corporation/mariadb-connector-c.git
+    GIT_TAG ${SIREN_MARIADB_TAG}
+    GIT_SHALLOW TRUE
+    EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(mariadb_connector_c)
+unset(CMAKE_POLICY_VERSION_MINIMUM)
+
+add_library(siren_mysqlclient INTERFACE)
+target_link_libraries(siren_mysqlclient INTERFACE libmariadb)
+target_include_directories(siren_mysqlclient SYSTEM INTERFACE
+    ${mariadb_connector_c_SOURCE_DIR}/include
+    ${mariadb_connector_c_BINARY_DIR}/include)
+add_library(Siren::MySQLClient ALIAS siren_mysqlclient)
+message(STATUS "MySQL client: bundled MariaDB Connector/C ${SIREN_MARIADB_TAG}")

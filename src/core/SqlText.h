@@ -1,0 +1,61 @@
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <QVariant>
+
+// Pure text helpers for MySQL SQL. No connection required.
+namespace SqlText {
+
+QString quoteIdent(const QString &name);                          // `a``b`
+QString qualified(const QString &database, const QString &table);  // `db`.`t` (db may be empty)
+// NULL, X'..' for QByteArray, otherwise a single-quoted string with MySQL escapes.
+QString literal(const QVariant &value);
+// Escapes % _ and \ so the value matches literally inside a LIKE pattern.
+QString escapeLike(const QString &value);
+
+enum class TokenKind { Space, Word, Number, String, Ident, Comment, Semicolon, Symbol };
+
+struct Token {
+    TokenKind kind;
+    int start;
+    int end;  // exclusive
+    // False when more input could still extend the token: an unterminated quote or
+    // block comment, and any line comment (it runs to the end of its line).
+    bool closed = true;
+};
+
+// Every character of sql belongs to exactly one token.
+QList<Token> tokenize(const QString &sql);
+
+struct Statement {
+    int start = 0;  // offset into the source text
+    int end = 0;    // exclusive, before the terminating ';'
+    QString text;   // trimmed
+};
+
+// Splits on ';' outside quotes, backticks and comments. Empty statements are dropped.
+QList<Statement> splitStatements(const QString &sql);
+// The statement containing (or immediately before) cursor; nullopt-like empty text when none.
+Statement statementAt(const QString &sql, int cursor);
+
+// True for CREATE / ALTER / DROP / RENAME: afterwards a cached schema is out of date.
+bool changesSchema(const QString &statement);
+
+// Upper-cases keywords and breaks lines before major clauses. Leaves literals untouched.
+QString format(const QString &sql);
+
+// The one word list behind highlighting, formatting and completion. Upper case, sorted.
+const QStringList &keywords();
+const QStringList &functions();
+bool isKeyword(const QString &word);
+// Function names are only treated as such where they are called: COUNT(…), not a column named count.
+bool isFunction(const QString &word);
+// Reserved words cannot be used as identifiers without backticks.
+bool isReserved(const QString &word);
+// True when name has to be written in backticks: a reserved word, a leading digit,
+// or any character outside [A-Za-z0-9_$].
+bool needsQuoting(const QString &name);
+
+} // namespace SqlText

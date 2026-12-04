@@ -1,0 +1,2066 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="en" sourcelanguage="ja_JP">
+<context>
+    <name>AboutDialog</name>
+    <message>
+        <source>Siren について</source>
+        <translation>About Siren</translation>
+    </message>
+    <message>
+        <source>バージョン %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>MySQL と MariaDB のためのデスクトップクライアント</source>
+        <translation>A desktop client for MySQL and MariaDB</translation>
+    </message>
+    <message>
+        <source>Qt %1</source>
+        <translation>Qt %1</translation>
+    </message>
+    <message>
+        <source>ライセンス</source>
+        <translation>Licenses</translation>
+    </message>
+</context>
+<context>
+    <name>AppMenu</name>
+    <message>
+        <source>ファイル</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>編集</source>
+        <translation>Edit</translation>
+    </message>
+    <message>
+        <source>表示</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>ウィンドウ</source>
+        <translation>Window</translation>
+    </message>
+    <message>
+        <source>ヘルプ</source>
+        <translation>Help</translation>
+    </message>
+    <message>
+        <source>テーマ</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <source>新規接続…</source>
+        <translation>New Connection…</translation>
+    </message>
+    <message>
+        <source>新規クエリタブ</source>
+        <translation>New Query Tab</translation>
+    </message>
+    <message>
+        <source>データベースを開く…</source>
+        <translation>Open Database…</translation>
+    </message>
+    <message>
+        <source>変更をコミット</source>
+        <translation>Commit Changes</translation>
+    </message>
+    <message>
+        <source>タブを閉じる</source>
+        <translation>Close Tab</translation>
+    </message>
+    <message>
+        <source>ウィンドウを閉じる</source>
+        <translation>Close Window</translation>
+    </message>
+    <message>
+        <source>設定…</source>
+        <translation>Settings…</translation>
+    </message>
+    <message>
+        <source>終了</source>
+        <translation>Quit</translation>
+    </message>
+    <message>
+        <source>元に戻す</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <source>やり直す</source>
+        <translation>Redo</translation>
+    </message>
+    <message>
+        <source>切り取り</source>
+        <translation>Cut</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>貼り付け</source>
+        <translation>Paste</translation>
+    </message>
+    <message>
+        <source>すべて選択</source>
+        <translation>Select All</translation>
+    </message>
+    <message>
+        <source>ライト</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <source>ダーク</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>左ペイン</source>
+        <translation>Left Pane</translation>
+    </message>
+    <message>
+        <source>右ペイン</source>
+        <translation>Right Pane</translation>
+    </message>
+    <message>
+        <source>コンソール</source>
+        <translation>Console</translation>
+    </message>
+    <message>
+        <source>最小化</source>
+        <translation>Minimize</translation>
+    </message>
+    <message>
+        <source>拡大／縮小</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>接続一覧</source>
+        <translation>Connections</translation>
+    </message>
+    <message>
+        <source>Siren について</source>
+        <translation>About Siren</translation>
+    </message>
+    <message>
+        <source>Qt について</source>
+        <translation>About Qt</translation>
+    </message>
+    <message>
+        <source>ライセンス</source>
+        <translation>Licenses</translation>
+    </message>
+</context>
+<context>
+    <name>CompletionPopup</name>
+    <message>
+        <source>カラム</source>
+        <translation>Column</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>Table</translation>
+    </message>
+    <message>
+        <source>ビュー</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <source>データベース</source>
+        <translation>Database</translation>
+    </message>
+    <message>
+        <source>キーワード</source>
+        <translation>Keyword</translation>
+    </message>
+    <message>
+        <source>関数</source>
+        <translation>Function</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionListWindow</name>
+    <message>
+        <source>MySQL Client</source>
+        <translation>MySQL Client</translation>
+    </message>
+    <message>
+        <source>フィルター（名前・ラベル）</source>
+        <translation>Filter by name or label</translation>
+    </message>
+    <message>
+        <source>新しい接続を追加</source>
+        <translation>Add a new connection</translation>
+    </message>
+    <message>
+        <source>＋</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>ライトモードに切り替え</source>
+        <translation>Switch to light mode</translation>
+    </message>
+    <message>
+        <source>テーマを切り替え</source>
+        <translation>Toggle theme</translation>
+    </message>
+    <message>
+        <source>接続の移動</source>
+        <translation>Move Connection</translation>
+    </message>
+    <message>
+        <source>グループの移動</source>
+        <translation>Move Group</translation>
+    </message>
+    <message>
+        <source>一致する接続はありません</source>
+        <translation>No matching connections</translation>
+    </message>
+    <message>
+        <source>ダークモードに切り替え</source>
+        <translation>Switch to dark mode</translation>
+    </message>
+    <message>
+        <source>名前を変更…</source>
+        <translation>Rename…</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>編集…</source>
+        <translation>Edit…</translation>
+    </message>
+    <message>
+        <source>複製</source>
+        <translation>Duplicate</translation>
+    </message>
+    <message>
+        <source>接続の複製</source>
+        <translation>Duplicate Connection</translation>
+    </message>
+    <message>
+        <source>削除…</source>
+        <translation>Delete…</translation>
+    </message>
+    <message>
+        <source>接続の削除</source>
+        <translation>Delete Connection</translation>
+    </message>
+    <message>
+        <source>「%1」を削除しますか？</source>
+        <translation>Delete “%1”?</translation>
+    </message>
+    <message>
+        <source>グループ名の変更</source>
+        <translation>Rename Group</translation>
+    </message>
+    <message>
+        <source>グループ名</source>
+        <translation>Group name</translation>
+    </message>
+    <message>
+        <source>接続名の変更</source>
+        <translation>Rename Connection</translation>
+    </message>
+    <message>
+        <source>接続名</source>
+        <translation>Connection name</translation>
+    </message>
+    <message>
+        <source>接続名を入力してください。</source>
+        <translation>Enter a connection name.</translation>
+    </message>
+    <message>
+        <source>設定</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>接続の編集</source>
+        <translation>Edit Connection</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionStore</name>
+    <message>
+        <source>接続ファイルを読み込めません: %1</source>
+        <translation>Cannot read the connections file: %1</translation>
+    </message>
+    <message>
+        <source>グループ名を入力してください。</source>
+        <translation>Enter a group name.</translation>
+    </message>
+    <message>
+        <source>「%1」というグループはすでにあります。</source>
+        <translation>A group named “%1” already exists.</translation>
+    </message>
+    <message>
+        <source>接続が見つかりません。</source>
+        <translation>Connection not found.</translation>
+    </message>
+    <message>
+        <source>%1 (コピー)</source>
+        <translation>%1 (copy)</translation>
+    </message>
+    <message>
+        <source>%1 (コピー %2)</source>
+        <translation>%1 (copy %2)</translation>
+    </message>
+    <message>
+        <source>OS の資格情報ストアを利用できません。</source>
+        <translation>The system credential store is not available.</translation>
+    </message>
+    <message>
+        <source>「%1」のパスワードを移せません: %2</source>
+        <translation>Could not move the password for “%1”: %2</translation>
+    </message>
+    <message>
+        <source>書き込んだ値を読み戻せません。</source>
+        <translation>The saved value could not be read back.</translation>
+    </message>
+</context>
+<context>
+    <name>DataTransfer</name>
+    <message>
+        <source>%1: %L2 行</source>
+        <translation>%1: %L2 rows</translation>
+    </message>
+    <message>
+        <source>%1 の定義を読み取る権限がありません。</source>
+        <translation>You do not have the privilege to read the definition of %1.</translation>
+    </message>
+    <message>
+        <source>%1 が見つかりません。</source>
+        <translation>%1 was not found.</translation>
+    </message>
+    <message>
+        <source>%1（%2 / %3）: %L4 行</source>
+        <translation>%1 (%2 of %3): %L4 rows</translation>
+    </message>
+    <message>
+        <source>%L1 番目の文（%L2 行目）でエラーが発生しました。それより前の %L3 文は実行済みです。
+
+ERROR %4: %5
+
+%6</source>
+        <translation>Statement %L1 (line %L2) failed. Statements already executed before it: %L3.
+
+ERROR %4: %5
+
+%6</translation>
+    </message>
+    <message>
+        <source>%L1 文を実行しました</source>
+        <translation>Statements executed: %L1</translation>
+    </message>
+</context>
+<context>
+    <name>DbSession</name>
+    <message>
+        <source>SSH 経由ではソケット接続を使えません。接続方式を Host/IP にしてください。</source>
+        <translation>Socket connections cannot be used over SSH. Set the connection type to Host/IP.</translation>
+    </message>
+    <message>
+        <source>接続は閉じられています。</source>
+        <translation>The connection is closed.</translation>
+    </message>
+    <message>
+        <source>再接続できませんでした: %1</source>
+        <translation>Could not reconnect: %1</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れていたため、この文は実行されていません。</source>
+        <translation>The connection to the server had been lost, so this statement was not run.</translation>
+    </message>
+    <message>
+        <source>実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。</source>
+        <translation>The connection to the server was lost while the statement was running. Whether it ran is unknown.</translation>
+    </message>
+    <message>
+        <source>実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。これ以降の文は実行されていません。</source>
+        <translation>The connection to the server was lost while the statement was running. Whether it ran is unknown. The statements after it were not run.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れたため、この文とそれ以降の文は実行されていません。</source>
+        <translation>The connection to the server was lost, so this statement and the ones after it were not run.</translation>
+    </message>
+    <message>
+        <source>COMMIT の途中でサーバーとの接続が切れました。変更が確定したかどうかは分かりません。</source>
+        <translation>The connection to the server was lost during COMMIT. Whether the changes were committed is unknown.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れたため、トランザクションはロールバックされました。変更は適用されていません。</source>
+        <translation>The connection to the server was lost, so the transaction was rolled back. No changes were applied.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>The connection to the server has been lost.</translation>
+    </message>
+</context>
+<context>
+    <name>FilterRowWidget</name>
+    <message>
+        <source>この条件を使う</source>
+        <translation>Use this condition</translation>
+    </message>
+    <message>
+        <source>列</source>
+        <translation>Column</translation>
+    </message>
+    <message>
+        <source>条件</source>
+        <translation>Condition</translation>
+    </message>
+    <message>
+        <source>値</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>適用</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>−</source>
+        <translation>−</translation>
+    </message>
+    <message>
+        <source>この条件を削除</source>
+        <translation>Remove this condition</translation>
+    </message>
+    <message>
+        <source>＋</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>条件を追加</source>
+        <translation>Add condition</translation>
+    </message>
+    <message>
+        <source>任意の列</source>
+        <translation>Any column</translation>
+    </message>
+    <message>
+        <source>SQL を直接入力</source>
+        <translation>Raw SQL</translation>
+    </message>
+    <message>
+        <source>WHERE 句</source>
+        <translation>WHERE clause</translation>
+    </message>
+    <message>
+        <source>a, b, c</source>
+        <translation>a, b, c</translation>
+    </message>
+    <message>
+        <source>下限, 上限</source>
+        <translation>min, max</translation>
+    </message>
+</context>
+<context>
+    <name>FindBar</name>
+    <message>
+        <source>置換を表示</source>
+        <translation>Show replace</translation>
+    </message>
+    <message>
+        <source>検索</source>
+        <translation>Find</translation>
+    </message>
+    <message>
+        <source>置換</source>
+        <translation>Replace</translation>
+    </message>
+    <message>
+        <source>大文字と小文字を区別</source>
+        <translation>Match case</translation>
+    </message>
+    <message>
+        <source>単語単位で検索</source>
+        <translation>Whole word</translation>
+    </message>
+    <message>
+        <source>正規表現</source>
+        <translation>Regular expression</translation>
+    </message>
+    <message>
+        <source>前を検索（Shift+Enter）</source>
+        <translation>Find previous (Shift+Enter)</translation>
+    </message>
+    <message>
+        <source>次を検索（Enter）</source>
+        <translation>Find next (Enter)</translation>
+    </message>
+    <message>
+        <source>閉じる（Esc）</source>
+        <translation>Close (Esc)</translation>
+    </message>
+    <message>
+        <source>すべて置換</source>
+        <translation>Replace All</translation>
+    </message>
+    <message>
+        <source>正規表現エラー</source>
+        <translation>Invalid regular expression</translation>
+    </message>
+    <message>
+        <source>一致なし</source>
+        <translation>No matches</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>%1 件</source>
+        <translation>%1 found</translation>
+    </message>
+    <message>
+        <source>%1 件を置換しました</source>
+        <translation>Replaced: %1</translation>
+    </message>
+    <message>
+        <source>置換を隠す</source>
+        <translation>Hide replace</translation>
+    </message>
+</context>
+<context>
+    <name>IndexDialog</name>
+    <message>
+        <source>インデックスを追加</source>
+        <translation>Add Index</translation>
+    </message>
+    <message>
+        <source>インデックスを編集</source>
+        <translation>Edit Index</translation>
+    </message>
+    <message>
+        <source>列</source>
+        <translation>Column</translation>
+    </message>
+    <message>
+        <source>プレフィックス長</source>
+        <translation>Prefix Length</translation>
+    </message>
+    <message>
+        <source>上へ移動</source>
+        <translation>Move Up</translation>
+    </message>
+    <message>
+        <source>下へ移動</source>
+        <translation>Move Down</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>種類</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>チェックした列が上から順にキーになります。</source>
+        <translation>Checked columns make up the key, in order from top to bottom.</translation>
+    </message>
+</context>
+<context>
+    <name>KeychainSecretStore</name>
+    <message>
+        <source>OS の資格情報ストアにアクセスできません: %1</source>
+        <translation>Cannot access the system credential store: %1</translation>
+    </message>
+    <message>
+        <source>OS の資格情報ストアに書き込んだ値を読み戻せません。</source>
+        <translation>The value written to the system credential store could not be read back.</translation>
+    </message>
+</context>
+<context>
+    <name>Launcher</name>
+    <message>
+        <source>接続一覧</source>
+        <translation>Connections</translation>
+    </message>
+    <message>
+        <source>未対応</source>
+        <translation>Not Supported</translation>
+    </message>
+    <message>
+        <source>この種類のデータベースにはまだ対応していません。</source>
+        <translation>This database type is not supported yet.</translation>
+    </message>
+    <message>
+        <source>%1 に接続しています…</source>
+        <translation>Connecting to %1…</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>接続できません</source>
+        <translation>Cannot Connect</translation>
+    </message>
+    <message>
+        <source>%1 に接続できませんでした。
+
+%2</source>
+        <translation>Could not connect to %1.
+
+%2</translation>
+    </message>
+    <message>
+        <source>パスワードの保存先</source>
+        <translation>Password Storage</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更、または実行中のクエリがあるウィンドウがあります。コミットするか破棄し、クエリが終わってから再起動してください。</source>
+        <translation>Some windows have uncommitted changes or running queries. Commit or discard the changes, wait for the queries to finish, and then restart.</translation>
+    </message>
+</context>
+<context>
+    <name>LeftPane</name>
+    <message>
+        <source>新規作成</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <source>作成する種類を選ぶ</source>
+        <translation>Choose what to create</translation>
+    </message>
+    <message>
+        <source>テーブルを検索</source>
+        <translation>Search tables</translation>
+    </message>
+    <message>
+        <source>クエリを検索</source>
+        <translation>Search queries</translation>
+    </message>
+    <message>
+        <source>履歴を検索</source>
+        <translation>Search history</translation>
+    </message>
+    <message>
+        <source>新規テーブル…</source>
+        <translation>New Table…</translation>
+    </message>
+    <message>
+        <source>新規ビュー…</source>
+        <translation>New View…</translation>
+    </message>
+    <message>
+        <source>新規関数…</source>
+        <translation>New Function…</translation>
+    </message>
+    <message>
+        <source>関数</source>
+        <translation>Functions</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>Tables</translation>
+    </message>
+    <message>
+        <source>ビュー</source>
+        <translation>Views</translation>
+    </message>
+    <message>
+        <source>%1 個のテーブルを選択中</source>
+        <translation>%1 tables selected</translation>
+    </message>
+    <message>
+        <source>インポート…</source>
+        <translation>Import…</translation>
+    </message>
+    <message>
+        <source>エクスポート</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <source>SELECT 文を SQL エディタで開く</source>
+        <translation>Open SELECT in SQL Editor</translation>
+    </message>
+    <message>
+        <source>テーブル名をコピー</source>
+        <translation>Copy Table Name</translation>
+    </message>
+    <message>
+        <source>CREATE TABLE 文をコピー</source>
+        <translation>Copy CREATE TABLE Statement</translation>
+    </message>
+    <message>
+        <source>複製</source>
+        <translation>Duplicate</translation>
+    </message>
+    <message>
+        <source>名前を変更…</source>
+        <translation>Rename…</translation>
+    </message>
+    <message>
+        <source>データを空にする（TRUNCATE）</source>
+        <translation>Empty Table (TRUNCATE)</translation>
+    </message>
+    <message>
+        <source>削除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <source>%1 にインポート</source>
+        <translation>Import into %1</translation>
+    </message>
+    <message>
+        <source>インポートできません</source>
+        <translation>Cannot Import</translation>
+    </message>
+    <message>
+        <source>ヘッダー行とデータ行が必要です。</source>
+        <translation>The file needs a header row and at least one data row.</translation>
+    </message>
+    <message>
+        <source>インポートに失敗しました</source>
+        <translation>Import Failed</translation>
+    </message>
+    <message>
+        <source>%1 へのインポートを取り消しました。
+
+%2</source>
+        <translation>The import into %1 was rolled back.
+
+%2</translation>
+    </message>
+    <message>
+        <source>インポート</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>%1 に %2 行をインポートしました。</source>
+        <translation>Import into %1 finished. Rows imported: %2.</translation>
+    </message>
+    <message>
+        <source>%1 をエクスポート</source>
+        <translation>Export %1</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>書き出し先のフォルダ</source>
+        <translation>Destination Folder</translation>
+    </message>
+    <message>
+        <source>エクスポートに失敗しました</source>
+        <translation>Export Failed</translation>
+    </message>
+    <message>
+        <source>名前を変更</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>新しいテーブル名</source>
+        <translation>New table name</translation>
+    </message>
+    <message>
+        <source>テーブルを削除</source>
+        <translation>Delete Table</translation>
+    </message>
+    <message>
+        <source>データを空にする</source>
+        <translation>Empty Table</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」を削除しますか？</source>
+        <translation>Delete table “%1”?</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」のデータをすべて削除（TRUNCATE）しますか？</source>
+        <translation>Delete all data in table “%1” (TRUNCATE)?</translation>
+    </message>
+    <message>
+        <source>次の %1 個のテーブルを削除しますか？</source>
+        <translation>Delete the following %1 tables?</translation>
+    </message>
+    <message>
+        <source>次の %1 個のテーブルのデータをすべて削除（TRUNCATE）しますか？</source>
+        <translation>Delete all data in the following %1 tables (TRUNCATE)?</translation>
+    </message>
+    <message>
+        <source>この操作は元に戻せません。</source>
+        <translation>This action cannot be undone.</translation>
+    </message>
+    <message>
+        <source>空にする</source>
+        <translation>Empty</translation>
+    </message>
+    <message>
+        <source>実行できませんでした</source>
+        <translation>Operation Failed</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>削除…</source>
+        <translation>Delete…</translation>
+    </message>
+    <message>
+        <source>クエリを削除</source>
+        <translation>Delete Query</translation>
+    </message>
+    <message>
+        <source>保存したクエリ「%1」を削除しますか？</source>
+        <translation>Delete the saved query “%1”?</translation>
+    </message>
+    <message>
+        <source>%1（%2 個）</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>SQL ファイルをインポート…</source>
+        <translation>Import SQL File…</translation>
+    </message>
+    <message>
+        <source>データベース全体をエクスポート（SQL）…</source>
+        <translation>Export Database as SQL…</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv);;SQL (*.sql);;すべてのファイル (*)</source>
+        <translation>CSV (*.csv);;SQL (*.sql);;All Files (*)</translation>
+    </message>
+    <message>
+        <source>SQL ファイルをインポート</source>
+        <translation>Import SQL File</translation>
+    </message>
+    <message>
+        <source>SQL (*.sql);;すべてのファイル (*)</source>
+        <translation>SQL (*.sql);;All Files (*)</translation>
+    </message>
+    <message>
+        <source>データベース「%1」に対して「%2」の文を順に実行します。</source>
+        <translation>The statements in “%2” will run in order against the database “%1”.</translation>
+    </message>
+    <message>
+        <source>同じ名前のテーブルは置き換えられることがあります。途中でエラーになった場合、そこまでの変更は元に戻りません。</source>
+        <translation>Tables with the same name may be replaced. If an error stops the import partway, the changes made up to that point stay.</translation>
+    </message>
+    <message>
+        <source>実行</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <source>%L1 文を実行しました。</source>
+        <translation>Statements executed: %L1.</translation>
+    </message>
+</context>
+<context>
+    <name>LicensesDialog</name>
+    <message>
+        <source>ライセンス</source>
+        <translation>Licenses</translation>
+    </message>
+    <message>
+        <source>Siren と、Siren に含まれるソフトウェアのライセンスです。</source>
+        <translation>Licenses for Siren and the software it includes.</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>MySQL Client</source>
+        <translation>MySQL Client</translation>
+    </message>
+    <message>
+        <source>左ペインの表示切替</source>
+        <translation>Show or hide the left pane</translation>
+    </message>
+    <message>
+        <source>下ペインの表示切替</source>
+        <translation>Show or hide the bottom pane</translation>
+    </message>
+    <message>
+        <source>右ペインの表示切替</source>
+        <translation>Show or hide the right pane</translation>
+    </message>
+    <message>
+        <source>クエリを停止</source>
+        <translation>Stop query</translation>
+    </message>
+    <message>
+        <source>変更をコミット</source>
+        <translation>Commit changes</translation>
+    </message>
+    <message>
+        <source>変更をプレビュー</source>
+        <translation>Preview changes</translation>
+    </message>
+    <message>
+        <source>Prev</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>データベースを開く（Ctrl+K）</source>
+        <translation>Open database (Ctrl+K)</translation>
+    </message>
+    <message>
+        <source>SQL エディタ</source>
+        <translation>SQL Editor</translation>
+    </message>
+    <message>
+        <source>SQL</source>
+        <translation>SQL</translation>
+    </message>
+    <message>
+        <source>LOCAL | MySQL 8.4.3 : TLSv1.3 : MySQL8</source>
+        <translation>LOCAL | MySQL 8.4.3 : TLSv1.3 : MySQL8</translation>
+    </message>
+    <message>
+        <source>アイテム</source>
+        <translation>Items</translation>
+    </message>
+    <message>
+        <source>クエリ</source>
+        <translation>Queries</translation>
+    </message>
+    <message>
+        <source>履歴</source>
+        <translation>History</translation>
+    </message>
+    <message>
+        <source>テーブルを検索</source>
+        <translation>Search tables</translation>
+    </message>
+    <message>
+        <source>データベースが選択されていません。
+Ctrl + K で選択してください</source>
+        <translation>No database selected.
+Press Ctrl+K to choose one.</translation>
+    </message>
+    <message>
+        <source>新規作成</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <source>＋</source>
+        <translation>+</translation>
+    </message>
+    <message>
+        <source>作成する種類を選ぶ</source>
+        <translation>Choose what to create</translation>
+    </message>
+    <message>
+        <source>データベースが選択されていません</source>
+        <translation>No database selected</translation>
+    </message>
+    <message>
+        <source>データベースを開く…</source>
+        <translation>Open Database…</translation>
+    </message>
+    <message>
+        <source>実行</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行</source>
+        <translation>Run statement at cursor</translation>
+    </message>
+    <message>
+        <source>整形</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>保存…</source>
+        <translation>Save…</translation>
+    </message>
+    <message>
+        <source>4 行&#x3000;9 ms</source>
+        <translation>Rows: 4 · 9 ms</translation>
+    </message>
+    <message>
+        <source>エクスポート…</source>
+        <translation>Export…</translation>
+    </message>
+    <message>
+        <source>クエリ 1</source>
+        <translation>Query 1</translation>
+    </message>
+    <message>
+        <source>コンソールログ：クエリを実行するか、テーブルを選択するとログが表示されます</source>
+        <translation>Console log — run a query or select a table to see entries here</translation>
+    </message>
+    <message>
+        <source>ログを消去</source>
+        <translation>Clear Log</translation>
+    </message>
+    <message>
+        <source>シンタックスハイライト</source>
+        <translation>Syntax Highlighting</translation>
+    </message>
+    <message>
+        <source>詳細</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <source>アシスタント</source>
+        <translation>Assistant</translation>
+    </message>
+    <message>
+        <source>項目を検索</source>
+        <translation>Search items</translation>
+    </message>
+    <message>
+        <source>表示設定</source>
+        <translation>Display options</translation>
+    </message>
+    <message>
+        <source>行が選択されていません</source>
+        <translation>No row selected</translation>
+    </message>
+    <message>
+        <source>選択中のテーブルについて質問したり、
+SQL の作成を頼めます</source>
+        <translation>Ask about the selected table,
+or have it write SQL for you.</translation>
+    </message>
+    <message>
+        <source>質問を入力…</source>
+        <translation>Ask a question…</translation>
+    </message>
+    <message>
+        <source>送信</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <source>変更をコミット（%1）</source>
+        <translation>Commit Changes (%1)</translation>
+    </message>
+    <message>
+        <source>変更を取り消す</source>
+        <translation>Revert Changes</translation>
+    </message>
+    <message>
+        <source>TLS なし</source>
+        <translation>No TLS</translation>
+    </message>
+    <message>
+        <source>データベースを開けません</source>
+        <translation>Cannot Open Database</translation>
+    </message>
+    <message>
+        <source>変更のプレビュー</source>
+        <translation>Preview Changes</translation>
+    </message>
+    <message>
+        <source>コミット</source>
+        <translation>Commit</translation>
+    </message>
+    <message>
+        <source>変更を破棄</source>
+        <translation>Discard Changes</translation>
+    </message>
+    <message>
+        <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
+        <translation>Reconnected (user variables, temporary tables and session settings are not carried over)</translation>
+    </message>
+</context>
+<context>
+    <name>MySqlClient</name>
+    <message>
+        <source>VERIFY_IDENTITY は 127.0.0.1 や SSH トンネル経由の接続ではホスト名を照合できません。VERIFY_CA と CA 証明書を指定してください。</source>
+        <translation>VERIFY_IDENTITY cannot check the host name on connections to 127.0.0.1 or through an SSH tunnel. Use VERIFY_CA with a CA certificate.</translation>
+    </message>
+    <message>
+        <source>127.0.0.1 や SSH トンネル経由の接続で VERIFY_CA を使うには CA 証明書の指定が必要です。</source>
+        <translation>VERIFY_CA needs a CA certificate on connections to 127.0.0.1 or through an SSH tunnel.</translation>
+    </message>
+</context>
+<context>
+    <name>MySqlConnectionDialog</name>
+    <message>
+        <source>MySQL 接続</source>
+        <translation>MySQL Connection</translation>
+    </message>
+    <message>
+        <source>MySQL 接続の新規登録</source>
+        <translation>New MySQL Connection</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>一覧に表示する名前</source>
+        <translation>Name shown in the list</translation>
+    </message>
+    <message>
+        <source>ラベル</source>
+        <translation>Label</translation>
+    </message>
+    <message>
+        <source>Local</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <source>ラベル: Local</source>
+        <translation>Label: Local</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Development</translation>
+    </message>
+    <message>
+        <source>ラベル: Development</source>
+        <translation>Label: Development</translation>
+    </message>
+    <message>
+        <source>Staging</source>
+        <translation>Staging</translation>
+    </message>
+    <message>
+        <source>ラベル: Staging</source>
+        <translation>Label: Staging</translation>
+    </message>
+    <message>
+        <source>Production</source>
+        <translation>Production</translation>
+    </message>
+    <message>
+        <source>ラベル: Production</source>
+        <translation>Label: Production</translation>
+    </message>
+    <message>
+        <source>Host/IP</source>
+        <translation>Host/IP</translation>
+    </message>
+    <message>
+        <source>Socket</source>
+        <translation>Socket</translation>
+    </message>
+    <message>
+        <source>接続方式</source>
+        <translation>Connection type</translation>
+    </message>
+    <message>
+        <source>127.0.0.1</source>
+        <translation>127.0.0.1</translation>
+    </message>
+    <message>
+        <source>ポート</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>3306</source>
+        <translation>3306</translation>
+    </message>
+    <message>
+        <source>ユーザー</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <source>ユーザー名</source>
+        <translation>Username</translation>
+    </message>
+    <message>
+        <source>パスワード</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>データベース</source>
+        <translation>Database</translation>
+    </message>
+    <message>
+        <source>データベース名</source>
+        <translation>Database name</translation>
+    </message>
+    <message>
+        <source>SSL モード</source>
+        <translation>SSL mode</translation>
+    </message>
+    <message>
+        <source>PREFERRED</source>
+        <translation>PREFERRED</translation>
+    </message>
+    <message>
+        <source>DISABLED</source>
+        <translation>DISABLED</translation>
+    </message>
+    <message>
+        <source>REQUIRED</source>
+        <translation>REQUIRED</translation>
+    </message>
+    <message>
+        <source>VERIFY_CA</source>
+        <translation>VERIFY_CA</translation>
+    </message>
+    <message>
+        <source>VERIFY_IDENTITY</source>
+        <translation>VERIFY_IDENTITY</translation>
+    </message>
+    <message>
+        <source>SSL 鍵</source>
+        <translation>SSL keys</translation>
+    </message>
+    <message>
+        <source>Key…</source>
+        <translation>Key…</translation>
+    </message>
+    <message>
+        <source>Cert…</source>
+        <translation>Cert…</translation>
+    </message>
+    <message>
+        <source>CA Cert…</source>
+        <translation>CA Cert…</translation>
+    </message>
+    <message>
+        <source>−</source>
+        <translation>−</translation>
+    </message>
+    <message>
+        <source>SSL 鍵をクリア</source>
+        <translation>Clear SSL keys</translation>
+    </message>
+    <message>
+        <source>SSH 経由で接続</source>
+        <translation>Connect over SSH</translation>
+    </message>
+    <message>
+        <source>SSH 0.11</source>
+        <translation>SSH 0.11</translation>
+    </message>
+    <message>
+        <source>SSH 0.12</source>
+        <translation>SSH 0.12</translation>
+    </message>
+    <message>
+        <source>SSH 0.9.5</source>
+        <translation>SSH 0.9.5</translation>
+    </message>
+    <message>
+        <source>SSH ライブラリのバージョン</source>
+        <translation>SSH library version</translation>
+    </message>
+    <message>
+        <source>サーバー</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>bastion.example.com</source>
+        <translation>bastion.example.com</translation>
+    </message>
+    <message>
+        <source>22</source>
+        <translation>22</translation>
+    </message>
+    <message>
+        <source>SSH 鍵を使う</source>
+        <translation>Use SSH key</translation>
+    </message>
+    <message>
+        <source>秘密鍵を読み込む…</source>
+        <translation>Load Private Key…</translation>
+    </message>
+    <message>
+        <source>秘密鍵をクリア</source>
+        <translation>Clear private key</translation>
+    </message>
+    <message>
+        <source>秘密鍵が空の場合は ~/.ssh/config の設定を使います</source>
+        <translation>If no private key is set, the settings in ~/.ssh/config are used</translation>
+    </message>
+    <message>
+        <source>テスト</source>
+        <translation>Test</translation>
+    </message>
+    <message>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>MySQL 接続の編集</source>
+        <translation>Edit MySQL Connection</translation>
+    </message>
+    <message>
+        <source>SSL Key を選択</source>
+        <translation>Choose SSL Key</translation>
+    </message>
+    <message>
+        <source>SSL Cert を選択</source>
+        <translation>Choose SSL Cert</translation>
+    </message>
+    <message>
+        <source>SSL CA Cert を選択</source>
+        <translation>Choose SSL CA Cert</translation>
+    </message>
+    <message>
+        <source>秘密鍵を選択</source>
+        <translation>Choose Private Key</translation>
+    </message>
+    <message>
+        <source>接続テスト</source>
+        <translation>Connection Test</translation>
+    </message>
+    <message>
+        <source>接続できませんでした。
+
+%1</source>
+        <translation>Could not connect.
+
+%1</translation>
+    </message>
+    <message>
+        <source>暗号化なし</source>
+        <translation>Not encrypted</translation>
+    </message>
+    <message>
+        <source>接続に成功しました。
+
+サーバー: %1
+TLS: %2</source>
+        <translation>Connected successfully.
+
+Server: %1
+TLS: %2</translation>
+    </message>
+    <message>
+        <source>入力エラー</source>
+        <translation>Invalid Input</translation>
+    </message>
+    <message>
+        <source>接続名を入力してください。</source>
+        <translation>Enter a connection name.</translation>
+    </message>
+    <message>
+        <source>ソケットのパスを入力してください。</source>
+        <translation>Enter the socket path.</translation>
+    </message>
+    <message>
+        <source>保存できません</source>
+        <translation>Cannot Save</translation>
+    </message>
+</context>
+<context>
+    <name>NewConnectionDialog</name>
+    <message>
+        <source>新しい接続</source>
+        <translation>New Connection</translation>
+    </message>
+    <message>
+        <source>データベースの種類を選択</source>
+        <translation>Choose a database type</translation>
+    </message>
+    <message>
+        <source>MySQL</source>
+        <translation>MySQL</translation>
+    </message>
+    <message>
+        <source>PostgreSQL</source>
+        <translation>PostgreSQL</translation>
+    </message>
+    <message>
+        <source>SQLite</source>
+        <translation>SQLite</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>グループ追加</source>
+        <translation>Add Group</translation>
+    </message>
+    <message>
+        <source>作成</source>
+        <translation>Create</translation>
+    </message>
+    <message>
+        <source>この種類の登録画面はまだありません（SPEC §9-1）</source>
+        <translation>There is no connection form for this type yet (SPEC §9-1)</translation>
+    </message>
+    <message>
+        <source>グループ名</source>
+        <translation>Group name</translation>
+    </message>
+</context>
+<context>
+    <name>OpenDatabaseDialog</name>
+    <message>
+        <source>データベースを開く</source>
+        <translation>Open Database</translation>
+    </message>
+    <message>
+        <source>データベースを検索…</source>
+        <translation>Search databases…</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>新規…</source>
+        <translation>New…</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <source>新しいデータベース</source>
+        <translation>New Database</translation>
+    </message>
+    <message>
+        <source>データベース名</source>
+        <translation>Database name</translation>
+    </message>
+    <message>
+        <source>データベースを作成できません</source>
+        <translation>Cannot Create Database</translation>
+    </message>
+    <message>
+        <source>データベース一覧を取得できません</source>
+        <translation>Cannot Load Database List</translation>
+    </message>
+</context>
+<context>
+    <name>QPlatformTheme</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>RightPane</name>
+    <message>
+        <source>（なし）</source>
+        <translation>(none)</translation>
+    </message>
+    <message>
+        <source>あなた: %1</source>
+        <translation>You: %1</translation>
+    </message>
+    <message>
+        <source>アシスタント: %1
+</source>
+        <translation>Assistant: %1
+</translation>
+    </message>
+    <message>
+        <source>アシスタントの接続先はまだ決まっていません（SPEC §9-6）。</source>
+        <translation>The assistant backend has not been decided yet (SPEC §9-6).</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsDialog</name>
+    <message>
+        <source>設定</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>システムに合わせる</source>
+        <translation>Use System Setting</translation>
+    </message>
+    <message>
+        <source>今すぐ再起動</source>
+        <translation>Restart Now</translation>
+    </message>
+    <message>
+        <source>言語</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>ライト</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <source>ダーク</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>テーマ</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <source> 行</source>
+        <translation> rows</translation>
+    </message>
+    <message>
+        <source>クエリ結果の最大行数</source>
+        <translation>Maximum rows in query results</translation>
+    </message>
+    <message>
+        <source>クエリタブは、これを超える行を読み込みません。</source>
+        <translation>Query tabs do not load rows beyond this limit.</translation>
+    </message>
+    <message>
+        <source>connections.json（既定）</source>
+        <translation>connections.json (default)</translation>
+    </message>
+    <message>
+        <source>OS の資格情報ストア</source>
+        <translation>System credential store</translation>
+    </message>
+    <message>
+        <source>パスワードの保存先</source>
+        <translation>Password storage</translation>
+    </message>
+    <message>
+        <source>connections.json には平文で保存します（読み書きできるのは所有者だけです）。資格情報ストアは macOS のキーチェーン、Windows の資格情報マネージャー、Linux の Secret Service です。切り替えると、保存済みのパスワードをすべて移します。署名のないビルドでは、macOS がキーチェーンへのアクセス許可を求めることがあります。</source>
+        <translation>connections.json stores passwords in plain text (only the file&apos;s owner can read or write it). The credential store is the Keychain on macOS, Credential Manager on Windows, and Secret Service on Linux. Switching moves all saved passwords. With unsigned builds, macOS may ask for permission to access the Keychain.</translation>
+    </message>
+    <message>
+        <source>再起動できません</source>
+        <translation>Cannot Restart</translation>
+    </message>
+    <message>
+        <source>言語の変更は再起動後に反映されます。</source>
+        <translation>Language changes take effect after a restart.</translation>
+    </message>
+    <message>
+        <source>言語は再起動後に切り替わります。</source>
+        <translation>The language will change after a restart.</translation>
+    </message>
+    <message>
+        <source>保存先を変更できません</source>
+        <translation>Cannot Change Password Storage</translation>
+    </message>
+    <message>
+        <source>パスワードはこれまでの場所に残したままです。保存先は変更していません。
+
+%1</source>
+        <translation>Your passwords were left where they were. The storage location was not changed.
+
+%1</translation>
+    </message>
+    <message>
+        <source>保存先は変更しましたが、古い場所のパスワードを消せませんでした。
+
+%1</source>
+        <translation>The storage location was changed, but the passwords in the old location could not be removed.
+
+%1</translation>
+    </message>
+</context>
+<context>
+    <name>SqlEditorTab</name>
+    <message>
+        <source>実行</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <source>すべて実行（Ctrl+Enter）</source>
+        <translation>Run all (Ctrl+Enter)</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行</source>
+        <translation>Run statement at cursor</translation>
+    </message>
+    <message>
+        <source>整形</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>保存…</source>
+        <translation>Save…</translation>
+    </message>
+    <message>
+        <source>エクスポート…</source>
+        <translation>Export…</translation>
+    </message>
+    <message>
+        <source>「実行」を押すと結果がここに表示されます</source>
+        <translation>Click Run to see the results here</translation>
+    </message>
+    <message>
+        <source>実行中…</source>
+        <translation>Running…</translation>
+    </message>
+    <message>
+        <source>%1 文目でエラーが発生しました</source>
+        <translation>Error in statement %1</translation>
+    </message>
+    <message>
+        <source>エラー&#x3000;%1 ms</source>
+        <translation>Error · %1 ms</translation>
+    </message>
+    <message>
+        <source>%1 行&#x3000;%2 ms</source>
+        <translation>Rows: %1 · %2 ms</translation>
+    </message>
+    <message>
+        <source>%1 行に影響しました</source>
+        <translation>Rows affected: %1</translation>
+    </message>
+    <message>
+        <source>%1&#x3000;%2 ms</source>
+        <translation>%1 · %2 ms</translation>
+    </message>
+    <message>
+        <source>クエリを保存</source>
+        <translation>Save Query</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>結果をエクスポート</source>
+        <translation>Export Results</translation>
+    </message>
+    <message>
+        <source>エクスポートできません</source>
+        <translation>Cannot Export</translation>
+    </message>
+    <message>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
+        <translation>Showing the first %L1 rows (the result has more) · %2 ms</translation>
+    </message>
+    <message>
+        <source>表示しているのは結果の先頭 %L1 行だけです。
+すべての行を書き出すには、次の文をもう一度実行します。</source>
+        <translation>Only the first %L1 rows of the result are shown.
+To export every row, Siren runs this statement again.</translation>
+    </message>
+    <message>
+        <source>再実行してすべて書き出す</source>
+        <translation>Run Again and Export All</translation>
+    </message>
+    <message>
+        <source>表示中の行だけ書き出す</source>
+        <translation>Export Shown Rows Only</translation>
+    </message>
+    <message>
+        <source>結果</source>
+        <translation>Result</translation>
+    </message>
+</context>
+<context>
+    <name>SshTunnel</name>
+    <message>
+        <source>ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。</source>
+        <translation>The ssh command was not found. Install the OpenSSH client.</translation>
+    </message>
+    <message>
+        <source>トンネル用のローカルポートを確保できません。</source>
+        <translation>Could not reserve a local port for the tunnel.</translation>
+    </message>
+    <message>
+        <source>SSH トンネルが終了しました（終了コード %1）: %2</source>
+        <translation>The SSH tunnel exited (exit code %1): %2</translation>
+    </message>
+    <message>
+        <source>ssh を起動できません: %1</source>
+        <translation>Could not start ssh: %1</translation>
+    </message>
+    <message>
+        <source>SSH トンネルの確立がタイムアウトしました。</source>
+        <translation>Timed out while establishing the SSH tunnel.</translation>
+    </message>
+</context>
+<context>
+    <name>StructureEditor</name>
+    <message>
+        <source>列: %1</source>
+        <translation>Columns: %1</translation>
+    </message>
+    <message>
+        <source>インデックス: %1</source>
+        <translation>Indexes: %1</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」から次を削除します。列のデータも失われます。</source>
+        <translation>The following will be deleted from table “%1”. Data in these columns will also be lost.</translation>
+    </message>
+    <message>
+        <source>この操作は元に戻せません。</source>
+        <translation>This action cannot be undone.</translation>
+    </message>
+    <message>
+        <source>列・インデックスを削除</source>
+        <translation>Delete Columns and Indexes</translation>
+    </message>
+    <message>
+        <source>削除して適用</source>
+        <translation>Delete and Apply</translation>
+    </message>
+    <message>
+        <source>構造を変更できません</source>
+        <translation>Cannot Change Structure</translation>
+    </message>
+    <message>
+        <source>サーバーがエラーを返しました。変更は保留されたままです。
+
+%1</source>
+        <translation>The server returned an error. Your changes are still pending.
+
+%1</translation>
+    </message>
+    <message>
+        <source>%1 列を選択中</source>
+        <translation>%1 columns selected</translation>
+    </message>
+    <message>
+        <source>列を追加</source>
+        <translation>Add Column</translation>
+    </message>
+    <message>
+        <source>NULL にする</source>
+        <translation>Set to NULL</translation>
+    </message>
+    <message>
+        <source>空文字にする</source>
+        <translation>Set to Empty String</translation>
+    </message>
+    <message>
+        <source>デフォルトなしにする</source>
+        <translation>Set to No Default</translation>
+    </message>
+    <message>
+        <source>上へ移動</source>
+        <translation>Move Up</translation>
+    </message>
+    <message>
+        <source>下へ移動</source>
+        <translation>Move Down</translation>
+    </message>
+    <message>
+        <source>インデックスを追加…</source>
+        <translation>Add Index…</translation>
+    </message>
+    <message>
+        <source>編集…</source>
+        <translation>Edit…</translation>
+    </message>
+    <message>
+        <source>削除を取り消す</source>
+        <translation>Undo Delete</translation>
+    </message>
+    <message>
+        <source>列を削除</source>
+        <translation>Delete Column</translation>
+    </message>
+    <message>
+        <source>インデックスを削除</source>
+        <translation>Delete Index</translation>
+    </message>
+</context>
+<context>
+    <name>TableTab</name>
+    <message>
+        <source>orders</source>
+        <translation>orders</translation>
+    </message>
+    <message>
+        <source>画面を分割</source>
+        <translation>Split view</translation>
+    </message>
+    <message>
+        <source>フィルターの設定</source>
+        <translation>Filter settings</translation>
+    </message>
+    <message>
+        <source>エクスポート</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <source>SQL</source>
+        <translation>SQL</translation>
+    </message>
+    <message>
+        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
+        <translation>Show: Ctrl+F · Add: Ctrl+I · Remove: Ctrl+Shift+I · Apply all: Ctrl+Enter · Up: Ctrl+↑ · Down: Ctrl+↓</translation>
+    </message>
+    <message>
+        <source>クリア</source>
+        <translation>Clear</translation>
+    </message>
+    <message>
+        <source>すべて適用</source>
+        <translation>Apply All</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>主キー</source>
+        <translation>Primary Key</translation>
+    </message>
+    <message>
+        <source>列を検索</source>
+        <translation>Search columns</translation>
+    </message>
+    <message>
+        <source>インデックスを検索</source>
+        <translation>Search indexes</translation>
+    </message>
+    <message>
+        <source>データ</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <source>構造</source>
+        <translation>Structure</translation>
+    </message>
+    <message>
+        <source>インデックス</source>
+        <translation>Indexes</translation>
+    </message>
+    <message>
+        <source>＋ 行</source>
+        <translation>+ Row</translation>
+    </message>
+    <message>
+        <source>1–10 / 10 行</source>
+        <translation>Rows 1–10 of 10</translation>
+    </message>
+    <message>
+        <source>フィルター（Ctrl+F）</source>
+        <translation>Filter (Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>列</source>
+        <translation>Columns</translation>
+    </message>
+    <message>
+        <source>前のページ</source>
+        <translation>Previous page</translation>
+    </message>
+    <message>
+        <source>絞り込み</source>
+        <translation>Filter rows</translation>
+    </message>
+    <message>
+        <source>次のページ</source>
+        <translation>Next page</translation>
+    </message>
+    <message>
+        <source>トリガー</source>
+        <translation>Triggers</translation>
+    </message>
+    <message>
+        <source>DDL</source>
+        <translation>DDL</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>行を複製</source>
+        <translation>Duplicate Row</translation>
+    </message>
+    <message>
+        <source>行を削除…</source>
+        <translation>Delete Row…</translation>
+    </message>
+    <message>
+        <source>未確定の変更</source>
+        <translation>Uncommitted Changes</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更があります。破棄して続けますか？</source>
+        <translation>You have uncommitted changes. Discard them and continue?</translation>
+    </message>
+    <message>
+        <source>＋ 列</source>
+        <translation>+ Column</translation>
+    </message>
+    <message>
+        <source>＋ インデックス</source>
+        <translation>+ Index</translation>
+    </message>
+    <message>
+        <source>データを読み込めません</source>
+        <translation>Cannot Load Data</translation>
+    </message>
+    <message>
+        <source>%1 / %2 行</source>
+        <translation>Rows %1 of %2</translation>
+    </message>
+    <message>
+        <source>%1 / %2 行（絞り込み中）</source>
+        <translation>Rows %1 of %2 (filtered)</translation>
+    </message>
+    <message>
+        <source>すべて表示</source>
+        <translation>Show All</translation>
+    </message>
+    <message>
+        <source>コミットに失敗しました</source>
+        <translation>Commit Failed</translation>
+    </message>
+    <message>
+        <source>次の文でエラーが発生しました。変更は保留されたままです。
+
+%1
+
+%2</source>
+        <translation>An error occurred in the following statement. Your changes are still pending.
+
+%1
+
+%2</translation>
+    </message>
+    <message>
+        <source>%1 行目</source>
+        <translation>Row %1</translation>
+    </message>
+    <message>
+        <source>%1 行</source>
+        <translation>%1 rows</translation>
+    </message>
+    <message>
+        <source>行を削除</source>
+        <translation>Delete Rows</translation>
+    </message>
+    <message>
+        <source>%1を削除しますか？
+コミットするまでデータベースには反映されません。</source>
+        <translation>Delete %1?
+Nothing changes in the database until you commit.</translation>
+    </message>
+    <message>
+        <source>%1 行を選択中</source>
+        <translation>%1 rows selected</translation>
+    </message>
+    <message>
+        <source>列名付きでコピー</source>
+        <translation>Copy with Column Names</translation>
+    </message>
+    <message>
+        <source>形式を指定してコピー</source>
+        <translation>Copy As</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Markdown 表</source>
+        <translation>Markdown Table</translation>
+    </message>
+    <message>
+        <source>INSERT 文</source>
+        <translation>INSERT Statements</translation>
+    </message>
+    <message>
+        <source>UPDATE 文</source>
+        <translation>UPDATE Statements</translation>
+    </message>
+    <message>
+        <source>セルの値をコピー</source>
+        <translation>Copy Cell Value</translation>
+    </message>
+    <message>
+        <source>NULL にする</source>
+        <translation>Set to NULL</translation>
+    </message>
+    <message>
+        <source>デフォルト値にする</source>
+        <translation>Set to Default</translation>
+    </message>
+    <message>
+        <source>新しい行を追加</source>
+        <translation>Add New Row</translation>
+    </message>
+    <message>
+        <source>詳細を表示</source>
+        <translation>Show Details</translation>
+    </message>
+    <message>
+        <source>トリガー — %1</source>
+        <translation>Triggers — %1</translation>
+    </message>
+    <message>
+        <source>トリガーはありません</source>
+        <translation>No triggers</translation>
+    </message>
+    <message>
+        <source>DDL — %1</source>
+        <translation>DDL — %1</translation>
+    </message>
+    <message>
+        <source>現在のフィルター</source>
+        <translation>Current filter</translation>
+    </message>
+    <message>
+        <source>エクスポートに失敗しました</source>
+        <translation>Export Failed</translation>
+    </message>
+    <message>
+        <source>列を上へ移動</source>
+        <translation>Move Column Up</translation>
+    </message>
+    <message>
+        <source>列を下へ移動</source>
+        <translation>Move Column Down</translation>
+    </message>
+    <message>
+        <source>%1（変更 %2 件）</source>
+        <translation>%1 (pending changes: %2)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln 列</source>
+        <translation>
+            <numerusform>%Ln column</numerusform>
+            <numerusform>%Ln columns</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln 件</source>
+        <translation>
+            <numerusform>%Ln index</numerusform>
+            <numerusform>%Ln indexes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1（%2 行）</source>
+        <translation>%1 (%2 rows)</translation>
+    </message>
+</context>
+<context>
+    <name>TransferUi</name>
+    <message>
+        <source>キャンセル</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>WorkTabs</name>
+    <message>
+        <source>新しいクエリタブ</source>
+        <translation>New Query Tab</translation>
+    </message>
+    <message>
+        <source>タブを閉じる</source>
+        <translation>Close Tab</translation>
+    </message>
+    <message>
+        <source>クエリ %1</source>
+        <translation>Query %1</translation>
+    </message>
+    <message>
+        <source>未確定の変更があります。破棄して閉じますか？</source>
+        <translation>There are uncommitted changes. Discard them and close?</translation>
+    </message>
+    <message>
+        <source>未確定の変更</source>
+        <translation>Uncommitted Changes</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更があります。破棄してテーブルのタブを閉じますか？</source>
+        <translation>You have uncommitted changes. Discard them and close the table tab?</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更があります。破棄して閉じますか？</source>
+        <translation>You have uncommitted changes. Discard them and close?</translation>
+    </message>
+</context>
+</TS>
