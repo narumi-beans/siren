@@ -274,12 +274,27 @@ QList<Statement> splitStatements(const QString &sql, DbType type)
 {
     QList<Statement> out;
     int start = 0;
+    // Invisible characters a paste can bring along (NUL, zero-width space, BOM) are trimmed
+    // like spaces: a statement of nothing else is not sent.
+    const auto blank = [](QChar c) {
+        return c.isSpace() || c.category() == QChar::Other_Control || c.category() == QChar::Other_Format;
+    };
     auto flush = [&](int end) {
-        const QString text = sql.mid(start, end - start).trimmed();
+        QString text = sql.mid(start, end - start);
+        qsizetype from = 0, to = text.size();
+        while (from < to && blank(text.at(from)))
+            ++from;
+        while (to > from && blank(text.at(to - 1)))
+            --to;
+        text = text.mid(from, to - from);
         bool onlyComments = true;
-        for (const Token &t : tokenize(text, type))
-            if (t.kind != Tok::Space && t.kind != Tok::Comment)
-                onlyComments = false;
+        for (const Token &t : tokenize(text, type)) {
+            if (t.kind == Tok::Space || t.kind == Tok::Comment)
+                continue;
+            for (qsizetype i = t.start; i < t.end && onlyComments; ++i)
+                if (!blank(text.at(i)))
+                    onlyComments = false;
+        }
         if (!text.isEmpty() && !onlyComments)
             out << Statement{start, end, text};
     };

@@ -285,6 +285,19 @@ private slots:
         QCOMPARE(parts[2].text, QString("SELECT 2"));
     }
 
+    // A paste can bring invisible characters along; alone they are not a statement.
+    void splitStatementsIgnoresInvisibleCharacters()
+    {
+        for (DbType type : {DbType::MySql, DbType::PostgreSql, DbType::Sqlite}) {
+            const QString sql = QString("SELECT 1;\n") + QChar(0) + QString("SELECT 2;") + QChar(0x200B) + "\n"
+                                + QChar(0) + QChar(0xFEFF);
+            const auto parts = SqlText::splitStatements(sql, type);
+            QCOMPARE(parts.size(), 2);
+            QCOMPARE(parts[0].text, QString("SELECT 1"));
+            QCOMPARE(parts[1].text, QString("SELECT 2"));
+        }
+    }
+
     void statementAtCursor()
     {
         const QString sql = "SELECT 1;\nSELECT 2;\n";
