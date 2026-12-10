@@ -231,6 +231,9 @@ void TableTab::setupDataTable()
 
 void TableTab::setupFooter()
 {
+    // The structure buttons make the footer wider than the data ones, longer still in some languages;
+    // let it clip instead of widening the whole window when the tab is switched.
+    ui->tableFooter->setSizePolicy(QSizePolicy::Ignored, ui->tableFooter->sizePolicy().verticalPolicy());
     ui->dataTabButton->setChecked(true);
     // toggled, not clicked: VoiceOver and other accessibility clients press a checkable
     // button by toggling it, which emits no clicked signal.

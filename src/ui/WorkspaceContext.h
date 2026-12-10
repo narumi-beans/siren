@@ -32,6 +32,7 @@ signals:
     void tableRenamed(const QString &table, const QString &name, QWidget *origin);  // the server has renamed it
     void showDetailsRequested();                  // open right pane on 詳細
     void tableDataChanged(const QString &table);  // rows were emptied behind the open tabs's back (TRUNCATE)
+    void tableDropped(const QString &table);      // the server has dropped it; its tab has nothing left to show
     void tablesChanged();                         // a table was created/renamed/dropped; LeftPane reloads
 
     // State notifications.

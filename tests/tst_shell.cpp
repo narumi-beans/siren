@@ -1748,6 +1748,14 @@ private slots:
         QVERIFY(tab);
         auto *grid = child<QTableView>(tab, "dataTable");
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
+        auto *form = child<QWidget>(m_window, "detailForm");
+        auto estimate = [&] {
+            for (const QLineEdit *edit : form->findChildren<QLineEdit *>())
+                if (edit->accessibleName() == "rows")
+                    return edit->text();
+            return QString();
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(estimate(), QString("3"), 15000);
 
         emit m_ctx->tablesChanged();
         QTRY_VERIFY_WITH_TIMEOUT(sidebarTables().contains("trn_t"), 15000);
@@ -1759,6 +1767,50 @@ private slots:
         tableMenu("trn_t", "データを空にする（TRUNCATE）…");
         QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM siren_shell.trn_t"), QString("0"), 15000);
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 0, 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(estimate(), QString("0"), 15000);
+    }
+
+    void workspaceStructureTabDoesNotWidenTheWindow()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        QApplication::processEvents();
+        const int dataMin = m_window->minimumSizeHint().width(), dataTab = items->minimumSizeHint().width();
+        child<QToolButton>(items, "structureTabButton")->click();
+        QApplication::processEvents();
+        QVERIFY2(items->minimumSizeHint().width() < 400, qPrintable(QString("%1 -> %2").arg(dataTab).arg(items->minimumSizeHint().width())));
+        QCOMPARE(m_window->minimumSizeHint().width(), dataMin);
+    }
+
+    void workspaceDropClosesTheTableTab()
+    {
+        execOk("CREATE TABLE siren_shell.drp_t (id INT PRIMARY KEY);");
+        const auto cleanup = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.drp_t;"); });
+        emit m_ctx->openTableRequested("drp_t");
+        auto *tabs = m_window->findChild<WorkTabs *>();
+        QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 1, 15000);
+        emit m_ctx->tablesChanged();
+        QTRY_VERIFY_WITH_TIMEOUT(sidebarTables().contains("drp_t"), 15000);
+        auto confirm = onModal([](QWidget *w) {
+            for (QAbstractButton *b : qobject_cast<QMessageBox *>(w)->buttons())
+                if (b->text() == "削除")
+                    b->click();
+        });
+        tableMenu("drp_t", "削除…");
+        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'drp_t'"),
+                                  QString("0"), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 0, 15000);
+    }
+
+    void tableRowEstimateFollowsTruncate()
+    {
+        execOk("CREATE TABLE siren_shell.est_t (id INT PRIMARY KEY);");
+        execOk("INSERT INTO siren_shell.est_t VALUES (1),(2),(3),(4);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.est_t;"); });
+        const QString rows = "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'est_t'";
+        QCOMPARE(scalar(rows), QString("4"));
+        execOk("TRUNCATE TABLE siren_shell.est_t;");
+        QCOMPARE(scalar(rows), QString("0"));
     }
 
     void workspaceEditorDdlReachesTheSidebar()

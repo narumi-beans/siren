@@ -207,6 +207,9 @@ MYSQL *openHandle(const ConnectTarget &t, QString *error, unsigned int *errorCod
         mysql_close(m);
         return nullptr;
     }
+    // MySQL 8 caches table statistics for a day; the row estimate shown must follow TRUNCATE and bulk changes.
+    // Servers without the variable refuse the statement, which does no harm.
+    mysql_query(connected, "SET SESSION information_schema_stats_expiry = 0");
     return m;
 }
 

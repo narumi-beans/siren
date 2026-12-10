@@ -46,6 +46,11 @@ WorkTabs::WorkTabs(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent) :
 
     connect(ui->workTabs, &QTabWidget::tabCloseRequested, this, &WorkTabs::closeTab);
     connect(m_ctx, &WorkspaceContext::tableRenamed, this, &WorkTabs::onTableRenamed);
+    connect(m_ctx, &WorkspaceContext::tableDropped, this, [this](const QString &table) {
+        for (TableTab *tab : tableTabs())
+            if (tab->database() == m_ctx->database() && tab->table() == table && !tab->hasPendingChanges())
+                removePage(tab);
+    });
     connect(ui->workTabs, &QTabWidget::currentChanged, this, &WorkTabs::onCurrentChanged);
     connect(m_tabBar, &QTabBar::tabMoved, this, &WorkTabs::placeAddButton);
     placeAddButton();

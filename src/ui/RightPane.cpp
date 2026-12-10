@@ -47,6 +47,10 @@ RightPane::RightPane(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent)
         else
             showTableInfo(table);
     });
+    connect(m_ctx, &WorkspaceContext::tableDataChanged, this, [this](const QString &table) {
+        if (table == m_table && !m_rowSelected)
+            showTableInfo(table);
+    });
     connect(m_ctx, &WorkspaceContext::rowSelected, this, &RightPane::showRow);
     connect(m_ctx, &WorkspaceContext::selectionCleared, this, [this] {
         const bool wasRow = m_rowSelected;

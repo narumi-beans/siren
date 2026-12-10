@@ -987,9 +987,12 @@ void LeftPane::runDestructive(const QString &action, const QStringList &tables)
     for (const QString &t : tables)
         statements << scriptLine(action, t, views.contains(t));
     runChange(statements, drop ? QStringList() : tables, [this, drop, tables] {
-        if (!drop)
-            for (const QString &t : tables)
+        for (const QString &t : tables) {
+            if (drop)
+                emit m_ctx->tableDropped(t);
+            else
                 emit m_ctx->tableDataChanged(t);
+        }
     });
 }
 
