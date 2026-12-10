@@ -1,5 +1,7 @@
 #include "core/SqlText.h"
 
+#include "core/SqlDialect.h"
+
 #include <QDateTime>
 #include <QHash>
 #include <QSet>
@@ -10,13 +12,13 @@ namespace {
 
 using Tok = TokenKind;
 
-int scanQuoted(const QString &s, int i, QChar quote, bool *closed)
+int scanQuoted(const QString &s, int i, QChar quote, bool *closed, bool backslashEscapes)
 {
     const int n = s.size();
     ++i;
     while (i < n) {
         const QChar c = s[i];
-        if (c == '\\' && quote != '`') {
+        if (c == '\\' && backslashEscapes) {
             i += 2;
             continue;
         }
@@ -122,23 +124,52 @@ bool isCall(const QString &sql, const QList<Token> &tokens, int index)
 
 } // namespace
 
-QList<Token> tokenize(const QString &s)
+namespace {
+
+// The length of the $tag$ opening a PostgreSQL dollar-quoted string at i, or 0.
+int dollarTag(const QString &s, int i)
 {
+    if (i > 0 && (s[i - 1].isLetterOrNumber() || s[i - 1] == '_' || s[i - 1] == '$'))
+        return 0;
+    int j = i + 1;
+    if (j < s.size() && s[j].isDigit())
+        return 0;  // $1: a parameter
+    while (j < s.size() && (s[j].isLetterOrNumber() || s[j] == '_'))
+        ++j;
+    return j < s.size() && s[j] == '$' ? j + 1 - i : 0;
+}
+
+} // namespace
+
+QList<Token> tokenize(const QString &s, DbType type)
+{
+    const bool mysql = type == DbType::MySql;
     QList<Token> out;
     const int n = s.size();
     int i = 0;
     while (i < n) {
         const QChar c = s[i];
         const int start = i;
+        int tag = 0;
         if (c.isSpace()) {
             while (i < n && s[i].isSpace())
                 ++i;
             out << Token{Tok::Space, start, i};
         } else if (c == '\'' || c == '"' || c == '`') {
             bool closed = false;
-            i = scanQuoted(s, i, c, &closed);
-            out << Token{c == '`' ? Tok::Ident : Tok::String, start, i, closed};
-        } else if (c == '#' || (c == '-' && i + 1 < n && s[i + 1] == '-' && (i + 2 >= n || s[i + 2].isSpace()))) {
+            i = scanQuoted(s, i, c, &closed, mysql && c != '`');
+            const bool ident = c == '`' || (c == '"' && !mysql);
+            out << Token{ident ? Tok::Ident : Tok::String, start, i, closed};
+        } else if (c == '[' && type == DbType::Sqlite) {
+            const int close = s.indexOf(']', i + 1);
+            i = close < 0 ? n : close + 1;
+            out << Token{Tok::Ident, start, i, close >= 0};
+        } else if (c == '$' && type == DbType::PostgreSql && (tag = dollarTag(s, i)) > 0) {
+            const int close = s.indexOf(s.mid(i, tag), i + tag);
+            i = close < 0 ? n : close + tag;
+            out << Token{Tok::String, start, i, close >= 0};
+        } else if ((c == '#' && mysql)
+                   || (c == '-' && i + 1 < n && s[i + 1] == '-' && (!mysql || i + 2 >= n || s[i + 2].isSpace()))) {
             while (i < n && s[i] != '\n')
                 ++i;
             out << Token{Tok::Comment, start, i, false};
@@ -206,16 +237,14 @@ bool needsQuoting(const QString &name)
     return false;
 }
 
-QString quoteIdent(const QString &name)
+QString quoteIdent(const QString &name, DbType type)
 {
-    QString escaped = name;
-    escaped.replace('`', QLatin1String("``"));
-    return '`' + escaped + '`';
+    return SqlDialect::quoteIdent(type, name);
 }
 
-QString qualified(const QString &database, const QString &table)
+QString qualified(const QString &database, const QString &table, DbType type)
 {
-    return database.isEmpty() ? quoteIdent(table) : quoteIdent(database) + '.' + quoteIdent(table);
+    return SqlDialect::qualified(type, database, table);
 }
 
 QString localDateTime(const QVariant &epochSeconds)
@@ -225,29 +254,9 @@ QString localDateTime(const QVariant &epochSeconds)
     return QDateTime::fromSecsSinceEpoch(epochSeconds.toLongLong()).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
 }
 
-QString literal(const QVariant &value)
+QString literal(const QVariant &value, DbType type)
 {
-    if (!value.isValid() || value.isNull())
-        return QStringLiteral("NULL");
-    if (value.typeId() == QMetaType::QByteArray)
-        return QStringLiteral("X'") + QString::fromLatin1(value.toByteArray().toHex()) + '\'';
-    const QString s = value.toString();
-    QString out;
-    out.reserve(s.size() + 2);
-    out += '\'';
-    for (const QChar c : s) {
-        switch (c.unicode()) {
-        case 0: out += QLatin1String("\\0"); break;
-        case '\n': out += QLatin1String("\\n"); break;
-        case '\r': out += QLatin1String("\\r"); break;
-        case 0x1a: out += QLatin1String("\\Z"); break;
-        case '\\': out += QLatin1String("\\\\"); break;
-        case '\'': out += QLatin1String("\\'"); break;
-        default: out += c;
-        }
-    }
-    out += '\'';
-    return out;
+    return SqlDialect::literal(type, value);
 }
 
 QString escapeLike(const QString &value)
@@ -261,32 +270,50 @@ QString escapeLike(const QString &value)
     return out;
 }
 
-QList<Statement> splitStatements(const QString &sql)
+QList<Statement> splitStatements(const QString &sql, DbType type)
 {
     QList<Statement> out;
     int start = 0;
     auto flush = [&](int end) {
         const QString text = sql.mid(start, end - start).trimmed();
         bool onlyComments = true;
-        for (const Token &t : tokenize(text))
+        for (const Token &t : tokenize(text, type))
             if (t.kind != Tok::Space && t.kind != Tok::Comment)
                 onlyComments = false;
         if (!text.isEmpty() && !onlyComments)
             out << Statement{start, end, text};
     };
-    for (const Token &t : tokenize(sql)) {
-        if (t.kind == Tok::Semicolon) {
+    // A ; inside BEGIN ... END of an SQLite trigger belongs to the trigger.
+    int blockDepth = 0;
+    bool trigger = false;
+    bool first = true;
+    for (const Token &t : tokenize(sql, type)) {
+        if (type == DbType::Sqlite && t.kind == Tok::Word) {
+            const QString word = sql.mid(t.start, t.end - t.start).toUpper();
+            if (first)
+                trigger = false;
+            if (word == QLatin1String("TRIGGER"))
+                trigger = true;
+            else if (trigger && (word == QLatin1String("BEGIN") || word == QLatin1String("CASE")))
+                ++blockDepth;
+            else if (trigger && word == QLatin1String("END") && blockDepth > 0)
+                --blockDepth;
+            first = false;
+        }
+        if (t.kind == Tok::Semicolon && blockDepth == 0) {
             flush(t.start);
             start = t.end;
+            trigger = false;
+            first = true;
         }
     }
     flush(sql.size());
     return out;
 }
 
-Statement statementAt(const QString &sql, int cursor)
+Statement statementAt(const QString &sql, int cursor, DbType type)
 {
-    const QList<Statement> all = splitStatements(sql);
+    const QList<Statement> all = splitStatements(sql, type);
     Statement best;
     for (const Statement &s : all) {
         if (s.start <= cursor)

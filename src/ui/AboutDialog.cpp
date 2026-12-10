@@ -1,6 +1,7 @@
 #include "ui/AboutDialog.h"
 
 #include "db/MySqlClient.h"
+#include "db/SqliteClient.h"
 #include "ui/Theme.h"
 
 #include <QApplication>
@@ -67,7 +68,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
     version->setObjectName(QStringLiteral("aboutVersion"));
     layout->addWidget(version);
     layout->addSpacing(6);
-    auto *tagline = centered(tr("MySQL と MariaDB のためのデスクトップクライアント"), nullptr, this);
+    auto *tagline = centered(tr("MySQL・MariaDB・PostgreSQL・SQLite のためのデスクトップクライアント"), nullptr, this);
     layout->addWidget(tagline);
     layout->addSpacing(10);
 
@@ -77,6 +78,9 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
     auto *client = centered(MySqlClient::clientLibrary(), "hint", this);
     client->setObjectName(QStringLiteral("aboutClientVersion"));
     layout->addWidget(client);
+    auto *sqlite = centered(SqliteClient::clientLibrary(), "hint", this);
+    sqlite->setObjectName(QStringLiteral("aboutSqliteVersion"));
+    layout->addWidget(sqlite);
     layout->addSpacing(14);
 
     auto *buttons = new QDialogButtonBox(this);

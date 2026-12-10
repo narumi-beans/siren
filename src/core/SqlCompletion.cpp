@@ -41,7 +41,10 @@ struct Statement {
         if (t.kind != TokenKind::Ident)
             return text.mid(t.start, t.end - t.start);
         QString inner = text.mid(t.start + 1, t.end - t.start - (t.closed ? 2 : 1));
-        inner.replace(QLatin1String("``"), QLatin1String("`"));
+        // A quote inside is doubled: `a``b`, "a""b". SQLite's [a] has no escape.
+        const QChar quote = text[t.start];
+        if (quote != QLatin1Char('['))
+            inner.replace(QString(2, quote), QString(quote));
         return inner;
     }
 };
@@ -292,6 +295,7 @@ Scope qualifiedScope(const QStringList &qualifier, const QList<TableRef> &refs, 
 
 struct Collector {
     QString prefix;
+    DbType type = DbType::MySql;
     bool quoted;  // typed inside backticks: only identifiers fit, and they keep their backticks
     QList<Candidate> prefixMatches;
     QList<Candidate> substringMatches;
@@ -301,7 +305,7 @@ struct Collector {
         const bool starts = name.startsWith(prefix, Qt::CaseInsensitive);
         if (!starts && !name.contains(prefix, Qt::CaseInsensitive))
             return;
-        const QString insert = quoted || SqlText::needsQuoting(name) ? SqlText::quoteIdent(name) : name;
+        const QString insert = quoted || SqlText::needsQuoting(name) ? SqlText::quoteIdent(name, type) : name;
         (starts ? prefixMatches : substringMatches) << Candidate{name, kind, detail, insert};
     }
 
@@ -353,7 +357,7 @@ Completion complete(const QString &text, int cursor, const SchemaSnapshot &snaps
     Statement st{text, {}};
     int target = -1;  // the name being typed, as an index into st.tokens
     int before = 0;   // tokens that end at or before the cursor
-    for (const Token &t : SqlText::tokenize(text)) {
+    for (const Token &t : SqlText::tokenize(text, snapshot.type)) {
         if (t.kind == TokenKind::Semicolon) {
             if (t.end > cursor)
                 break;
@@ -380,11 +384,15 @@ Completion complete(const QString &text, int cursor, const SchemaSnapshot &snaps
 
     Collector collector;
     collector.quoted = false;
+    collector.type = snapshot.type;
     if (target >= 0) {
         const Token &t = st.tokens[target];
         collector.quoted = t.kind == TokenKind::Ident;
         if (collector.quoted) {
-            collector.prefix = text.mid(t.start + 1, cursor - t.start - 1).replace(QLatin1String("``"), QLatin1String("`"));
+            const QChar quote = text[t.start];
+            collector.prefix = text.mid(t.start + 1, cursor - t.start - 1);
+            if (quote != QLatin1Char('['))
+                collector.prefix.replace(QString(2, quote), QString(quote));
             out.replaceEnd = t.closed ? t.end : cursor;
         } else {
             collector.prefix = text.mid(t.start, cursor - t.start);

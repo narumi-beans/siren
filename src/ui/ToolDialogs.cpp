@@ -1,5 +1,6 @@
 #include "ui/ToolDialogs.h"
 
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "db/DbSession.h"
 #include "ui/Theme.h"
@@ -103,7 +104,7 @@ void ProcessListDialog::refresh()
         return;
     m_loading = true;
     m_session->exec(
-        QStringLiteral("SHOW FULL PROCESSLIST;"), this,
+        SqlDialect::processList(m_session->config().dbType), this,
         [this](const QueryResult &r) {
             m_loading = false;
             if (!r.ok()) {
@@ -145,7 +146,7 @@ void ProcessListDialog::killSelected()
                               QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel)
         != QMessageBox::Yes)
         return;
-    m_session->exec(QStringLiteral("KILL %1;").arg(id), this, [this](const QueryResult &r) {
+    m_session->exec(SqlDialect::killProcess(m_session->config().dbType, id), this, [this](const QueryResult &r) {
         if (!r.ok())
             QMessageBox::warning(this, tr("プロセスを終了できません"), r.error);
         refresh();
@@ -217,12 +218,7 @@ void DatabaseSearchDialog::start()
     setRunning(true);
     m_status->setText(tr("カラムを調べています…"));
     m_session->exec(
-        QStringLiteral("SELECT c.TABLE_NAME, c.COLUMN_NAME FROM information_schema.COLUMNS c "
-                       "JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME "
-                       "WHERE c.TABLE_SCHEMA = %1 AND t.TABLE_TYPE = 'BASE TABLE' "
-                       "AND c.DATA_TYPE IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') "
-                       "ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION;")
-            .arg(SqlText::literal(m_database)),
+        SqlDialect::textColumns(m_session->config().dbType, m_database),
         this,
         [this, run](const QueryResult &r) {
             if (run != m_run)
@@ -246,13 +242,17 @@ void DatabaseSearchDialog::step(quint64 run)
     m_status->setText(tr("検索中… %1 / %2 カラム").arg(m_next).arg(m_columns.size()));
     const QString table = m_columns.at(m_next).first;
     const QString column = m_columns.at(m_next).second;
-    const QString test = m_exact ? QStringLiteral("%1 = %2").arg(SqlText::quoteIdent(column), SqlText::literal(m_text))
-                                 : QStringLiteral("%1 LIKE %2")
-                                       .arg(SqlText::quoteIdent(column),
-                                            SqlText::literal(QLatin1Char('%') + SqlText::escapeLike(m_text) + QLatin1Char('%')));
+    const DbType type = m_session->config().dbType;
+    // MySQL's LIKE ignores case under the usual collations; PostgreSQL needs ILIKE for the same.
+    const QString like = type == DbType::PostgreSql ? QStringLiteral("ILIKE") : QStringLiteral("LIKE");
+    const QString test = m_exact ? QStringLiteral("%1 = %2").arg(SqlDialect::quoteIdent(type, column), SqlDialect::literal(type, m_text))
+                                 : QStringLiteral("%1 %2 %3%4")
+                                       .arg(SqlDialect::quoteIdent(type, column), like,
+                                            SqlDialect::literal(type, QLatin1Char('%') + SqlText::escapeLike(m_text) + QLatin1Char('%')),
+                                            SqlDialect::likeEscape(type));
     m_session->exec(
         QStringLiteral("SELECT COUNT(*) FROM (SELECT 1 FROM %1 WHERE %2 LIMIT %3) AS hits;")
-            .arg(SqlText::qualified(m_database, table), test)
+            .arg(SqlDialect::qualified(type, m_database, table), test)
             .arg(kHitCap),
         this,
         [this, run, table, column](const QueryResult &r) {

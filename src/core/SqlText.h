@@ -1,17 +1,20 @@
 #pragma once
 
+#include "core/DbType.h"
+
 #include <QList>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
 
-// Pure text helpers for MySQL SQL. No connection required.
+// Pure text helpers for SQL. No connection required. Without a DbType they write MySQL.
 namespace SqlText {
 
-QString quoteIdent(const QString &name);                          // `a``b`
-QString qualified(const QString &database, const QString &table);  // `db`.`t` (db may be empty)
-// NULL, X'..' for QByteArray, otherwise a single-quoted string with MySQL escapes.
-QString literal(const QVariant &value);
+QString quoteIdent(const QString &name, DbType type = DbType::MySql);  // `a``b`, "a""b"
+// `db`.`t` (db may be empty)
+QString qualified(const QString &database, const QString &table, DbType type = DbType::MySql);
+// NULL, X'..' for QByteArray, otherwise a single-quoted string with the type's escapes.
+QString literal(const QVariant &value, DbType type = DbType::MySql);
 // UNIX_TIMESTAMP() of a server DATETIME (read in the session's time zone) as local "yyyy-MM-dd HH:mm:ss"; "-" for NULL.
 QString localDateTime(const QVariant &epochSeconds);
 // Escapes % _ and \ so the value matches literally inside a LIKE pattern.
@@ -28,8 +31,10 @@ struct Token {
     bool closed = true;
 };
 
-// Every character of sql belongs to exactly one token.
-QList<Token> tokenize(const QString &sql);
+// Every character of sql belongs to exactly one token. The type decides the quote
+// characters, comments and escapes: PostgreSQL has $tag$ strings, " quotes identifiers
+// outside MySQL, and only MySQL escapes with a backslash or starts a comment with #.
+QList<Token> tokenize(const QString &sql, DbType type = DbType::MySql);
 
 struct Statement {
     int start = 0;  // offset into the source text
@@ -38,9 +43,9 @@ struct Statement {
 };
 
 // Splits on ';' outside quotes, backticks and comments. Empty statements are dropped.
-QList<Statement> splitStatements(const QString &sql);
+QList<Statement> splitStatements(const QString &sql, DbType type = DbType::MySql);
 // The statement containing (or immediately before) cursor; nullopt-like empty text when none.
-Statement statementAt(const QString &sql, int cursor);
+Statement statementAt(const QString &sql, int cursor, DbType type = DbType::MySql);
 
 // True for CREATE / ALTER / DROP / RENAME: afterwards a cached schema is out of date.
 bool changesSchema(const QString &statement);

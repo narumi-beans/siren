@@ -57,6 +57,7 @@ QJsonObject ConnectionConfig::toJson() const
         {"user", user},
         {"password", password},
         {"database", database},
+        {"file", filePath},
         {"ssl", QJsonObject{{"mode", sslModeKey(ssl.mode)},
                             {"key", ssl.keyPath},
                             {"cert", ssl.certPath},
@@ -98,11 +99,12 @@ std::optional<ConnectionConfig> ConnectionConfig::fromJson(const QJsonObject &js
     c.group = json.value("group").toString();
     c.hostType = json.value("hostType").toString() == QLatin1String("socket") ? HostType::Socket : HostType::Tcp;
     c.host = json.value("host").toString();
-    c.port = json.value("port").toInt(3306);
+    c.port = json.value("port").toInt(ConnectionConfig::defaultPort(c.dbType));
     c.socketPath = json.value("socket").toString();
     c.user = json.value("user").toString();
     c.password = json.value("password").toString();
     c.database = json.value("database").toString();
+    c.filePath = json.value("file").toString();
 
     const QJsonObject ssl = json.value("ssl").toObject();
     c.ssl.mode = sslModeFromKey(ssl.value("mode").toString()).value_or(SslMode::Preferred);

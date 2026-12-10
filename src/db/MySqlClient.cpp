@@ -17,6 +17,9 @@ namespace {
 std::once_flag g_libraryInit;
 
 constexpr int kDrainBeforeKillMs = 20;
+constexpr unsigned int kErrBadDatabase = 1049;   // ER_BAD_DB_ERROR
+constexpr unsigned int kErrEmptyQuery = 1065;    // ER_EMPTY_QUERY
+constexpr unsigned int kErrBadField = 1054;      // ER_BAD_FIELD_ERROR
 
 MYSQL *handle(void *h)
 {
@@ -243,16 +246,6 @@ bool isBinaryType(const MYSQL_FIELD &f)
 
 } // namespace
 
-ConnectTarget ConnectTarget::direct(const ConnectionConfig &c)
-{
-    return ConnectTarget{c.hostType, c.effectiveHost(), c.port, c.socketPath, c.user, c.password, c.database, c.ssl};
-}
-
-ConnectTarget ConnectTarget::viaTunnel(const ConnectionConfig &c, int localPort)
-{
-    return ConnectTarget{HostType::Tcp, QStringLiteral("127.0.0.1"), localPort, {}, c.user, c.password, c.database, c.ssl};
-}
-
 MySqlClient::MySqlClient() = default;
 
 MySqlClient::~MySqlClient()
@@ -260,12 +253,46 @@ MySqlClient::~MySqlClient()
     close();
 }
 
-bool MySqlClient::connect(const ConnectTarget &target, QString *error, unsigned int *errorCode)
+bool MySqlClient::connect(const ConnectTarget &target, QString *error, ErrorKind *errorKind)
 {
     close();
     m_target = target;
-    m_handle = openHandle(target, error, errorCode);
+    unsigned int code = 0;
+    m_handle = openHandle(target, error, &code);
+    if (errorKind)
+        *errorKind = code == kErrBadDatabase ? ErrorKind::UnknownDatabase : ErrorKind::Other;
     return m_handle != nullptr;
+}
+
+QString MySqlClient::tlsVersion() const
+{
+    if (!handle(m_handle))
+        return {};
+    const char *cipher = mysql_get_ssl_cipher(handle(m_handle));
+    if (!cipher)
+        return {};
+    // The protocol version is only reported as a status variable.
+    MYSQL *m = handle(m_handle);
+    if (mysql_query(m, "SHOW SESSION STATUS LIKE 'Ssl_version'") != 0)
+        return {};
+    QString version;
+    if (MYSQL_RES *res = mysql_store_result(m)) {
+        if (MYSQL_ROW row = mysql_fetch_row(res))
+            version = QString::fromUtf8(row[1]);
+        mysql_free_result(res);
+    }
+    return version;
+}
+
+QString MySqlClient::currentDatabase()
+{
+    const QueryResult r = query(QStringLiteral("SELECT DATABASE()"));
+    return r.ok() ? r.rows.value(0).value(0).toString() : QString();
+}
+
+Canceller MySqlClient::canceller() const
+{
+    return [target = m_target, id = threadId()] { return id ? killQuery(target, id) : QString(); };
 }
 
 bool MySqlClient::isAlive() const
@@ -295,13 +322,6 @@ void MySqlClient::close()
     }
 }
 
-QueryResult MySqlClient::query(const QString &sql, const Fetch &fetch)
-{
-    QueryResult result = queryBytes(sql.toUtf8(), fetch);
-    result.sql = sql;
-    return result;
-}
-
 QueryResult MySqlClient::queryBytes(const QByteArray &bytes, const Fetch &fetch)
 {
     QueryResult result;
@@ -317,6 +337,12 @@ QueryResult MySqlClient::queryBytes(const QByteArray &bytes, const Fetch &fetch)
     const auto fail = [&] {
         result.error = QString::fromUtf8(mysql_error(handle(m_handle)));
         result.errorCode = mysql_errno(handle(m_handle));
+        if (result.errorCode == kErrBadField)
+            result.errorKind = ErrorKind::UnknownColumn;
+        else if (result.errorCode == kErrBadDatabase)
+            result.errorKind = ErrorKind::UnknownDatabase;
+        else if (result.errorCode == kErrEmptyQuery)
+            result.errorKind = ErrorKind::EmptyQuery;
         result.elapsedMs = timer.elapsed();
         // The library closes its socket on any broken read or write. A failed write is
         // reported as CR_SERVER_GONE_ERROR: the command never left complete, so the

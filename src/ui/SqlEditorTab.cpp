@@ -377,14 +377,14 @@ void SqlEditorTab::runCurrent()
         run(cursor.selectedText().replace(QChar::ParagraphSeparator, QLatin1Char('\n')));
         return;
     }
-    run(SqlText::statementAt(m_editor->toPlainText(), cursor.position()).text);
+    run(SqlText::statementAt(m_editor->toPlainText(), cursor.position(), m_ctx->dbType()).text);
 }
 
 void SqlEditorTab::run(const QString &sql)
 {
     if (m_running)
         return;
-    const QList<SqlText::Statement> statements = SqlText::splitStatements(sql);
+    const QList<SqlText::Statement> statements = SqlText::splitStatements(sql, m_ctx->dbType());
     if (statements.isEmpty())
         return;
     QStringList list;
@@ -471,7 +471,7 @@ void SqlEditorTab::showResult(const QueryResult &result)
     if (!result.ok()) {
         m_model->clear();
         m_exportButton->setEnabled(false);
-        showOverlay(result.errorCode ? QStringLiteral("ERROR %1: %2").arg(result.errorCode).arg(result.error) : result.error, true);
+        showOverlay(result.errorLabel().isEmpty() ? result.error : result.errorLabel() + QStringLiteral(": ") + result.error, true);
         m_info->setText(tr("エラー　%1 ms").arg(result.elapsedMs));
         return;
     }
@@ -638,7 +638,7 @@ void SqlEditorTab::exportResult()
         return;
     const QueryResult &result = m_model->result();
     const auto request = TransferUi::askExport(this, tr("結果をエクスポート"), QStringLiteral("result"),
-                                               result.columnNames(), {{}, result.sourceTable()});
+                                               result.columnNames(), {{}, result.sourceTable(), m_ctx->dbType()});
     if (request)
         exportResultTo(request->path, request->format, request->options);
 }
@@ -649,7 +649,7 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format, ExportO
     if (!result.hasResultSet)
         return;
     if (options.table.table.isEmpty())
-        options.table = {{}, result.sourceTable()};
+        options.table = {{}, result.sourceTable(), m_ctx->dbType()};
     if (result.truncated) {
         QMessageBox box(QMessageBox::Question, tr("結果をエクスポート"),
                         tr("表示しているのは結果の先頭 %L1 行だけです。\n"
@@ -667,7 +667,7 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format, ExportO
         if (box.clickedButton() == all) {
             const QList<DataTransfer::RowExport> items{{tr("結果"), result.sql, path}};
             DbTask *task = m_ctx->session()->runTask(
-                [format, items, options](MySqlClient &client, DbTask &t) {
+                [format, items, options](DbClient &client, DbTask &t) {
                     return DataTransfer::exportRows(client, t, format, items, options);
                 });
             TransferUi::track(this, tr("結果をエクスポート"), tr("エクスポートできません"), task);
@@ -771,5 +771,5 @@ void SqlEditorTab::copySelection(RowFormat format)
             row << result.rows.value(r).value(c);
         out << row;
     }
-    QApplication::clipboard()->setText(RowFormatter::format(format, names, out, {{}, result.sourceTable()}, {}, numeric));
+    QApplication::clipboard()->setText(RowFormatter::format(format, names, out, {{}, result.sourceTable(), m_ctx->dbType()}, {}, numeric));
 }

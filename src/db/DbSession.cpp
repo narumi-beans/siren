@@ -1,30 +1,34 @@
 #include "db/DbSession.h"
 
-#include "core/SqlText.h"
+#include "core/SqlDialect.h"
 #include "db/SshTunnel.h"
 
 #include <QElapsedTimer>
+#include <QRegularExpression>
 #include <QThreadPool>
 
 namespace {
 
-constexpr unsigned int kErrBadDatabase = 1049;  // ER_BAD_DB_ERROR
-
-bool isUseStatement(const QString &sql)
+// USE db (MySQL); SET search_path / SET SCHEMA (PostgreSQL).
+bool selectsDatabase(DbType type, const QString &sql)
 {
-    const QString s = sql.trimmed();
-    return s.size() > 4 && s.startsWith(QLatin1String("use"), Qt::CaseInsensitive) && s[3].isSpace();
+    static const QRegularExpression use(QStringLiteral("^\\s*use\\s"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression path(QStringLiteral("^\\s*set\\s+(session\\s+|local\\s+)?(search_path|schema)\\b"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    switch (type) {
+    case DbType::MySql: return use.match(sql).hasMatch();
+    case DbType::PostgreSql: return path.match(sql).hasMatch();
+    case DbType::Sqlite: return false;
+    }
+    return false;
 }
 
 // The server-side current database is the source of truth; re-read it after any USE.
-std::optional<QString> databaseAfter(MySqlClient &client, const QueryResult &result)
+std::optional<QString> databaseAfter(DbClient &client, const QueryResult &result)
 {
-    if (!result.ok() || !isUseStatement(result.sql))
+    if (!result.ok() || !selectsDatabase(client.type(), result.sql))
         return std::nullopt;
-    const QueryResult r = client.query(QStringLiteral("SELECT DATABASE()"));
-    if (!r.ok() || r.rows.isEmpty())
-        return std::nullopt;
-    return r.rows.first().value(0).toString();
+    return client.currentDatabase();
 }
 
 bool lost(const QueryResult &r)
@@ -41,10 +45,21 @@ void DbTask::cancel()
     m_cancelled = true;
     if (!m_running)
         return;
-    if (const quint64 own = m_connectionId)
-        m_session->killQuery(own);
+    Canceller own;
+    {
+        std::lock_guard<std::mutex> lock(m_cancellerMutex);
+        own = m_canceller;
+    }
+    if (own)
+        DbSession::runCanceller(own);
     else
         m_session->cancel();
+}
+
+void DbTask::setCanceller(Canceller canceller)
+{
+    std::lock_guard<std::mutex> lock(m_cancellerMutex);
+    m_canceller = std::move(canceller);
 }
 
 bool DbTask::reportDue()
@@ -67,7 +82,7 @@ void DbTask::report(qint64 done, qint64 total, const QString &detail)
 }
 
 DbSession::DbSession(ConnectionConfig config, QObject *parent)
-    : QObject(parent), m_config(std::move(config)), m_client(std::make_unique<MySqlClient>())
+    : QObject(parent), m_config(std::move(config)), m_client(DbClient::create(m_config.dbType))
 {
     m_thread.setObjectName(QStringLiteral("siren-db-") + m_config.name);
     m_worker = new QObject;
@@ -150,25 +165,34 @@ void DbSession::connectWorker(const ConnectTarget &target, std::function<void(co
     const bool restoreDatabase = m_state == State::Reconnecting;
     QMetaObject::invokeMethod(m_worker, [this, target, restoreDatabase, done = std::move(done)]() mutable {
         ConnectTarget t = target;
-        if (restoreDatabase)
+        const DbType type = t.type;
+        // MySQL selects the database while connecting; PostgreSQL's connection database is
+        // fixed, and its schema is selected with a statement afterwards.
+        if (restoreDatabase && type == DbType::MySql)
             t.database = m_workerDatabase;
         Connected c;
-        unsigned int code = 0;
-        bool ok = m_client->connect(t, &c.error, &code);
-        if (!ok && restoreDatabase && code == kErrBadDatabase) {
+        ErrorKind kind = ErrorKind::Other;
+        bool ok = m_client->connect(t, &c.error, &kind);
+        if (!ok && restoreDatabase && type == DbType::MySql && kind == ErrorKind::UnknownDatabase) {
             // The database was dropped meanwhile: better connected without one than not at all.
             t.database.clear();
             c.error.clear();
             ok = m_client->connect(t, &c.error);
         }
         if (ok) {
-            m_workerDatabase = t.database;
-            c.database = t.database;
+            if (type == DbType::MySql) {
+                c.database = t.database;
+            } else {
+                const QString use = restoreDatabase ? SqlDialect::use(type, m_workerDatabase) : QString();
+                if (!use.isEmpty() && !m_workerDatabase.isEmpty())
+                    m_client->query(use);
+                c.database = m_client->currentDatabase();
+            }
+            m_workerDatabase = c.database;
             c.info.version = m_client->serverVersion();
-            const QueryResult tls = m_client->query(QStringLiteral("SHOW SESSION STATUS LIKE 'Ssl_version'"));
-            if (tls.ok() && !tls.rows.isEmpty())
-                c.info.tlsVersion = tls.rows.first().value(1).toString();
-            c.threadId = m_client->threadId();
+            c.info.tlsVersion = m_client->tlsVersion();
+            c.threadId = m_client->connectionId();
+            c.canceller = m_client->canceller();
         }
         QMetaObject::invokeMethod(this, [c, done = std::move(done)] { done(c); });
     });
@@ -185,7 +209,8 @@ void DbSession::open(QObject *context, OpenCallback done)
     }
     const quint64 epoch = ++m_epoch;
     m_state = State::Opening;
-    m_database = m_config.database;
+    // Other types learn theirs from the server once connected.
+    m_database = m_config.dbType == DbType::MySql ? m_config.database : QString();
     resolveTarget(false, [this, epoch, ctx, done = std::move(done)](const ConnectTarget &target, const QString &error) {
         if (epoch != m_epoch)
             return;
@@ -208,6 +233,9 @@ void DbSession::open(QObject *context, OpenCallback done)
             m_state = c.error.isEmpty() ? State::Open : State::Closed;
             m_serverInfo = c.info;
             m_threadId = c.threadId;
+            m_canceller = c.canceller;
+            if (c.error.isEmpty())
+                setDatabase(c.database);
             pump();
             if (ctx)
                 done(c.error);
@@ -244,6 +272,7 @@ void DbSession::reconnect(Loss loss, bool reuseTunnel)
             m_state = State::Open;
             m_serverInfo = c.info;
             m_threadId = c.threadId;
+            m_canceller = c.canceller;
             setDatabase(c.database);
             emit reconnected();
             Job &front = m_queue.front();
@@ -287,7 +316,7 @@ void DbSession::exec(const QString &sql, QObject *context, ResultCallback done, 
     auto run = std::make_shared<Run>();
     QPointer<QObject> ctx(context);
     Job job;
-    job.run = [this, sql, run](MySqlClient &client) {
+    job.run = [this, sql, run](DbClient &client) {
         run->result = client.query(sql);
         run->at = QDateTime::currentDateTime();
         run->database = databaseAfter(client, run->result);
@@ -330,7 +359,7 @@ void DbSession::execBatch(const QStringList &statements, bool transaction, QObje
     auto run = std::make_shared<Run>();
     QPointer<QObject> ctx(context);
     Job job;
-    job.run = [this, statements, transaction, rowLimit, run](MySqlClient &client) {
+    job.run = [this, statements, transaction, rowLimit, run](DbClient &client) {
         *run = Run{};
         Fetch fetch;
         fetch.rowLimit = rowLimit;
@@ -346,7 +375,7 @@ void DbSession::execBatch(const QStringList &statements, bool transaction, QObje
         };
         bool ok = true;
         if (transaction)
-            ok = step(Step::Begin, QStringLiteral("START TRANSACTION;"));
+            ok = step(Step::Begin, SqlDialect::begin(client.type()));
         for (int i = 0; ok && i < statements.size(); ++i)
             ok = step(Step::Body, statements[i]);
         // A dead connection has rolled back by itself; there is nothing left to end.
@@ -392,7 +421,7 @@ DbTask *DbSession::runTask(TaskWork work)
     auto run = std::make_shared<Run>();
     auto *task = new DbTask(this);
     Job job;
-    job.run = [task, run, work = std::move(work)](MySqlClient &client) {
+    job.run = [task, run, work = std::move(work)](DbClient &client) {
         // Not started on a dead connection, so that the session can replace it first.
         if (!client.isAlive())
             return Loss::BeforeFirstStatement;
@@ -415,7 +444,18 @@ DbTask *DbSession::runTask(TaskWork work)
 
 void DbSession::useDatabase(const QString &database, QObject *context, ResultCallback done)
 {
-    exec(QStringLiteral("USE %1;").arg(SqlText::quoteIdent(database)), context, std::move(done));
+    const QString sql = SqlDialect::use(m_config.dbType, database);
+    if (!sql.isEmpty()) {
+        exec(sql, context, std::move(done));
+        return;
+    }
+    // SQLite names an attached database in each statement; nothing has to be selected.
+    QPointer<QObject> ctx(context);
+    QMetaObject::invokeMethod(this, [this, database, ctx, done = std::move(done)] {
+        setDatabase(database);
+        if (ctx && done)
+            done(QueryResult{});
+    }, Qt::QueuedConnection);
 }
 
 void DbSession::setDatabase(const QString &database)
@@ -428,11 +468,12 @@ void DbSession::setDatabase(const QString &database)
 
 void DbSession::cancel()
 {
-    if (isBusy() && m_threadId != 0)
-        killQuery(m_threadId);
+    if (isBusy() && m_canceller)
+        runCanceller(m_canceller);
 }
 
-void DbSession::killQuery(quint64 connectionId)
+void DbSession::runCanceller(const Canceller &canceller)
 {
-    QThreadPool::globalInstance()->start([target = m_target, connectionId] { MySqlClient::killQuery(target, connectionId); });
+    // A cancel opens a connection of its own; the caller must not wait for it.
+    QThreadPool::globalInstance()->start([canceller] { canceller(); });
 }

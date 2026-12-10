@@ -19,6 +19,7 @@ public:
     DbSession *session() const { return m_session; }
     QueryStore *queries() const { return m_queries; }
     QString database() const { return m_session->database(); }
+    DbType dbType() const { return m_session->config().dbType; }
 
 signals:
     // Requests, handled by MainWindow.

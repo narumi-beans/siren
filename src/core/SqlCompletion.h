@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/DbType.h"
 #include "core/QueryResult.h"
 
 #include <QHash>
@@ -26,6 +27,7 @@ struct Table {
 struct SchemaSnapshot {
     QStringList databases;                // every database on the server
     QHash<QString, QList<Table>> tables;  // loaded databases only; each list sorted by name
+    DbType type = DbType::MySql;          // how names are quoted and the text is tokenized
 };
 
 // tables: (TABLE_NAME, TABLE_TYPE) ordered by name.

@@ -1,5 +1,6 @@
 #include "core/TableEditModel.h"
 
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 
 #include <QRegularExpression>
@@ -198,7 +199,7 @@ QString TableEditModel::valueLiteral(int column, const QVariant &value) const
     if (m_columns.value(column).numeric && value.typeId() == QMetaType::QString
         && number.match(value.toString()).hasMatch())
         return value.toString();
-    return SqlText::literal(value);
+    return SqlText::literal(value, m_table.type);
 }
 
 QString TableEditModel::sqlValue(int column, const Cell &cell) const
@@ -219,7 +220,7 @@ QString TableEditModel::whereForOriginal(const EditRow &row) const
         if (!m_keys.isEmpty() && !m_keys.contains(name))
             continue;
         const QVariant v = row.original.value(c);
-        parts << SqlText::quoteIdent(name)
+        parts << SqlText::quoteIdent(name, m_table.type)
                      + ((!v.isValid() || v.isNull()) ? QStringLiteral(" IS NULL") : " = " + valueLiteral(c, v));
     }
     return parts.join(QLatin1String(" AND "));
@@ -227,25 +228,36 @@ QString TableEditModel::whereForOriginal(const EditRow &row) const
 
 QStringList TableEditModel::pendingStatements() const
 {
-    const QString target = SqlText::qualified(m_table.database, m_table.table);
-    // A primary key matches one row. Without one every column is compared, and LIMIT 1
-    // keeps an edit to one of several identical rows from touching the others.
-    const QString limit = m_keys.isEmpty() ? QStringLiteral(" LIMIT 1") : QString();
+    const DbType type = m_table.type;
+    const QString target = SqlText::qualified(m_table.database, m_table.table, type);
+    // A primary key matches one row. Without one every column is compared, and the condition
+    // is narrowed to one row so that an edit to one of several identical rows leaves the others.
+    const auto where = [&](const EditRow &r, QString *suffix) {
+        const QString condition = whereForOriginal(r);
+        if (!m_keys.isEmpty()) {
+            suffix->clear();
+            return condition;
+        }
+        return SqlDialect::oneRowWhere(type, target, condition, suffix);
+    };
     QStringList deletes, updates, inserts;
     for (const EditRow &r : m_rows) {
+        QString suffix;
         switch (r.state) {
         case RowState::Clean:
             break;
-        case RowState::Deleted:
-            deletes << QStringLiteral("DELETE FROM %1 WHERE %2%3;").arg(target, whereForOriginal(r), limit);
+        case RowState::Deleted: {
+            const QString condition = where(r, &suffix);
+            deletes << QStringLiteral("DELETE FROM %1 WHERE %2%3;").arg(target, condition, suffix);
             break;
+        }
         case RowState::Modified: {
             QStringList sets;
             for (int c = 0; c < m_columns.size(); ++c)
                 if (r.dirty.testBit(c))
-                    sets << SqlText::quoteIdent(m_columns[c].name) + " = " + sqlValue(c, r.cells[c]);
-            updates << QStringLiteral("UPDATE %1 SET %2 WHERE %3%4;")
-                           .arg(target, sets.join(", "), whereForOriginal(r), limit);
+                    sets << SqlText::quoteIdent(m_columns[c].name, type) + " = " + sqlValue(c, r.cells[c]);
+            const QString condition = where(r, &suffix);
+            updates << QStringLiteral("UPDATE %1 SET %2 WHERE %3%4;").arg(target, sets.join(", "), condition, suffix);
             break;
         }
         case RowState::Inserted: {
@@ -253,8 +265,14 @@ QStringList TableEditModel::pendingStatements() const
             for (int c = 0; c < m_columns.size(); ++c) {
                 if (r.cells[c].kind == Cell::Kind::Default)
                     continue;
-                cols << SqlText::quoteIdent(m_columns[c].name);
+                cols << SqlText::quoteIdent(m_columns[c].name, type);
                 vals << sqlValue(c, r.cells[c]);
+            }
+            // A row of nothing but defaults.
+            if (cols.isEmpty()) {
+                inserts << (type == DbType::MySql ? QStringLiteral("INSERT INTO %1 () VALUES ();").arg(target)
+                                                  : QStringLiteral("INSERT INTO %1 DEFAULT VALUES;").arg(target));
+                break;
             }
             inserts << QStringLiteral("INSERT INTO %1 (%2) VALUES (%3);").arg(target, cols.join(", "), vals.join(", "));
             break;

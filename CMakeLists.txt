@@ -20,11 +20,13 @@ else()
     include(cmake/FindMySQLClient.cmake)
 endif()
 include(cmake/QtKeychain.cmake)
+include(cmake/SQLite.cmake)
 
 file(GLOB SIREN_CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp src/core/*.h src/db/*.cpp src/db/*.h)
 add_library(siren_core STATIC ${SIREN_CORE_SOURCES})
 target_include_directories(siren_core PUBLIC src)
 target_link_libraries(siren_core PUBLIC Qt6::Core Qt6::Network Siren::MySQLClient)
+target_link_libraries(siren_core PRIVATE Siren::SQLite)
 target_link_libraries(siren_core PRIVATE Siren::QtKeychain)
 
 file(GLOB SIREN_UI_SOURCES CONFIGURE_DEPENDS src/ui/*.cpp src/ui/*.h)

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/DbType.h"
+
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -41,9 +43,10 @@ struct FilterCondition {
 namespace FilterSql {
 
 // One condition to SQL; empty when it cannot produce a predicate (e.g. empty RawSql).
-QString predicate(const FilterCondition &condition, const QStringList &allColumns);
+QString predicate(const FilterCondition &condition, const QStringList &allColumns, DbType type = DbType::MySql);
 // Enabled conditions joined with AND. Empty when nothing applies.
-QString whereClause(const QList<FilterCondition> &conditions, const QStringList &allColumns);
+QString whereClause(const QList<FilterCondition> &conditions, const QStringList &allColumns,
+                    DbType type = DbType::MySql);
 
 struct SelectSpec {
     QString database;
@@ -54,6 +57,7 @@ struct SelectSpec {
     int offset = 0;
     bool descending = false;  // for orderBy
     QString thenBy;    // tie-break column (the key) so that paging stays stable; empty for none
+    DbType type = DbType::MySql;
 };
 QString select(const SelectSpec &spec);
 QString count(const SelectSpec &spec);

@@ -1,6 +1,7 @@
 #include "ui/StructureEditor.h"
 
 #include "core/RowFormat.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "core/StructureEditModel.h"
 #include "core/TableEditModel.h"
@@ -75,6 +76,10 @@ bool StructureEditor::showsColumns() const
 void StructureEditor::load()
 {
     const quint64 id = ++m_request;
+    if (!SqlDialect::supports(m_ctx->dbType(), SqlDialect::Feature::StructureEditing)) {
+        loadReadOnlyColumns(id);
+        return;
+    }
     loadCharsetLists();
     const QString sql = QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::qualified(m_database, m_table));
     m_ctx->session()->exec(
@@ -95,7 +100,7 @@ void StructureEditor::load()
                     if (id != m_request || m_model->hasChanges())
                         return;
                     TableStructureSql::applyColumnCharsets(&structure, charsets.rows);
-                    m_model->setStructure({m_database, m_table}, structure);
+                    m_model->setStructure({m_database, m_table, m_ctx->dbType()}, structure);
                     if (m_view->model() == m_columns || m_view->model() == m_indexes)
                         m_view->resizeColumnsToContents();
                 },
@@ -104,37 +109,60 @@ void StructureEditor::load()
         false);
 }
 
-// Views have no CREATE TABLE to parse; their columns are shown without editing.
+// Views have no CREATE TABLE to parse, and only MySQL tables are edited through ALTER TABLE:
+// their columns, and the indexes of the other types, are shown without editing.
 void StructureEditor::loadReadOnlyColumns(quint64 request)
 {
-    const QString sql =
-        QStringLiteral("SELECT COLUMN_NAME, COLUMN_TYPE, CHARACTER_SET_NAME, COLLATION_NAME, IS_NULLABLE, "
-                       "COLUMN_DEFAULT, COLUMN_COMMENT FROM information_schema.COLUMNS "
-                       "WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2 ORDER BY ORDINAL_POSITION;")
-            .arg(SqlText::literal(m_database), SqlText::literal(m_table));
-    m_ctx->session()->exec(
-        sql, this,
-        [this, request](const QueryResult &r) {
-            if (request != m_request || m_model->hasChanges())
-                return;
-            TableStructure structure;
-            for (const Row &row : r.rows) {
-                ColumnDef c;
-                c.name = row.value(0).toString();
-                c.type = row.value(1).toString();
-                c.charset = row.value(2).toString();
-                c.collation = row.value(3).toString();
-                c.nullable = row.value(4).toString() == QLatin1String("YES");
-                if (!row.value(5).isNull())
-                    c.defaultValue = {ColumnDefault::Kind::Literal, row.value(5).toString()};
-                c.comment = row.value(6).toString();
-                structure.columns << TableStructureSql::normalized(c);
+    const DbType type = m_ctx->dbType();
+    QStringList statements{SqlDialect::columnDetails(type, m_database, m_table)};
+    if (type != DbType::MySql)
+        statements << SqlDialect::indexes(type, m_database, m_table);
+    m_ctx->session()->execBatch(statements, false, this, [this, request, type](const QList<QueryResult> &results) {
+        if (request != m_request || m_model->hasChanges())
+            return;
+        const QueryResult r = results.value(0);
+        TableStructure structure;
+        for (const Row &row : r.rows) {
+            ColumnDef c;
+            c.name = row.value(0).toString();
+            c.type = row.value(1).toString();
+            c.charset = row.value(2).toString();
+            c.collation = row.value(3).toString();
+            c.nullable = row.value(4).toString() == QLatin1String("YES");
+            // MySQL reports the value of a literal default; the others report an SQL expression.
+            if (!row.value(5).isNull())
+                c.defaultValue = {type == DbType::MySql ? ColumnDefault::Kind::Literal : ColumnDefault::Kind::Expression,
+                                  row.value(5).toString()};
+            c.comment = row.value(6).toString();
+            structure.columns << (type == DbType::MySql ? TableStructureSql::normalized(c) : c);
+        }
+        if (results.size() > 1) {
+            const auto flag = [](const QVariant &v) {
+                const QString s = v.toString().toLower();
+                return s == QLatin1String("1") || s == QLatin1String("t") || s == QLatin1String("true");
+            };
+            for (const Row &row : results.at(1).rows) {
+                const QString name = row.value(0).toString();
+                if (structure.indexes.isEmpty() || structure.indexes.last().name != name) {
+                    IndexDef index;
+                    index.name = name;
+                    index.kind = flag(row.value(2))   ? IndexDef::Kind::Primary
+                                 : flag(row.value(1)) ? IndexDef::Kind::Unique
+                                                      : IndexDef::Kind::Index;
+                    structure.indexes << index;
+                }
+                IndexColumn column;
+                if (row.value(3).isNull())
+                    column.expression = tr("（式）");
+                else
+                    column.name = row.value(3).toString();
+                structure.indexes.last().columns << column;
             }
-            m_model->setStructure({m_database, m_table}, structure, false);
-            if (m_view->model() == m_columns || m_view->model() == m_indexes)
-                m_view->resizeColumnsToContents();
-        },
-        false);
+        }
+        m_model->setStructure({m_database, m_table, type}, structure, false);
+        if (m_view->model() == m_columns || m_view->model() == m_indexes)
+            m_view->resizeColumnsToContents();
+    });
 }
 
 void StructureEditor::loadCharsetLists()

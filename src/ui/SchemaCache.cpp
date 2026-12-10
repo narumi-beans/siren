@@ -1,6 +1,6 @@
 #include "ui/SchemaCache.h"
 
-#include "core/SqlText.h"
+#include "core/SqlDialect.h"
 #include "ui/WorkspaceContext.h"
 
 SchemaCache *SchemaCache::of(WorkspaceContext *ctx)
@@ -12,6 +12,7 @@ SchemaCache *SchemaCache::of(WorkspaceContext *ctx)
 
 SchemaCache::SchemaCache(WorkspaceContext *ctx) : QObject(ctx), m_ctx(ctx)
 {
+    m_snapshot.type = ctx->dbType();
     connect(ctx, &WorkspaceContext::tablesChanged, this, &SchemaCache::refresh);
     connect(ctx->session(), &DbSession::databaseChanged, this, &SchemaCache::refresh);
 }
@@ -44,7 +45,7 @@ void SchemaCache::loadDatabaseNames()
     m_namesRequested = true;
     const int generation = m_generation;
     m_ctx->session()->exec(
-        QStringLiteral("SHOW DATABASES;"), this,
+        SqlDialect::databases(m_ctx->dbType()), this,
         [this, generation](const QueryResult &r) {
             if (generation != m_generation || !r.ok())
                 return;
@@ -63,11 +64,9 @@ void SchemaCache::load(const QString &database)
 {
     m_loading.insert(database);
     const int generation = m_generation;
-    const QString schema = SqlText::literal(database);
+    const DbType type = m_ctx->dbType();
     m_ctx->session()->exec(
-        QStringLiteral("SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES "
-                       "WHERE TABLE_SCHEMA = %1 ORDER BY TABLE_NAME;")
-            .arg(schema),
+        SqlDialect::tables(type, database),
         this,
         [this, generation, database](const QueryResult &r) {
             if (generation == m_generation)
@@ -75,9 +74,7 @@ void SchemaCache::load(const QString &database)
         },
         false);
     m_ctx->session()->exec(
-        QStringLiteral("SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS "
-                       "WHERE TABLE_SCHEMA = %1 ORDER BY TABLE_NAME, ORDINAL_POSITION;")
-            .arg(schema),
+        SqlDialect::columns(type, database),
         this,
         [this, generation, database](const QueryResult &r) {
             // Statements run in submission order, so the table rows have arrived by now.

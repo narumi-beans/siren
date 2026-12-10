@@ -123,10 +123,6 @@ void Launcher::connectTo(const ConnectionConfig &requested)
         return;
     }
     const ConnectionConfig config = *stored;
-    if (config.dbType != DbType::MySql) {
-        QMessageBox::information(m_list, tr("未対応"), tr("この種類のデータベースにはまだ対応していません。"));
-        return;
-    }
     auto *session = new DbSession(config);
     auto *progress = new QProgressDialog(tr("%1 に接続しています…").arg(config.name), tr("キャンセル"), 0, 0, m_list);
     progress->setWindowModality(Qt::WindowModal);

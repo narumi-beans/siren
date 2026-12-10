@@ -30,9 +30,6 @@ NewConnectionDialog::NewConnectionDialog(ConnectionStore *store, QWidget *parent
         group->addButton(tile.button);
     }
 
-    // Only MySQL / MariaDB connections exist so far (SPEC §9-1).
-    ui->typePostgresButton->hide();
-    ui->typeSqliteButton->hide();
     ui->createButton->setEnabled(false);
     connect(group, &QButtonGroup::buttonToggled, this, [this] {
         ui->createButton->setEnabled(ui->typeMySqlButton->isChecked() || ui->typePostgresButton->isChecked()
@@ -40,13 +37,7 @@ NewConnectionDialog::NewConnectionDialog(ConnectionStore *store, QWidget *parent
     });
 
     connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
-    connect(ui->createButton, &QPushButton::clicked, this, [this] {
-        if (selectedType() != DbType::MySql) {
-            QMessageBox::information(this, tr("新しい接続"), tr("この種類の登録画面はまだありません（SPEC §9-1）"));
-            return;
-        }
-        accept();
-    });
+    connect(ui->createButton, &QPushButton::clicked, this, &QDialog::accept);
     connect(ui->addGroupButton, &QPushButton::clicked, this, [this] {
         bool ok = false;
         const QString name = QInputDialog::getText(this, tr("グループ追加"), tr("グループ名"), QLineEdit::Normal, QString(), &ok).trimmed();

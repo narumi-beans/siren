@@ -2,6 +2,7 @@
 
 #include "core/AppSettings.h"
 #include "core/QueryStore.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "db/DbSession.h"
 #include "ui/ConnectionDialogs.h"
@@ -117,12 +118,14 @@ bool MainWindow::canRun(Command command) const
     case Command::NewQueryTab:
     case Command::OpenDatabase:
     case Command::OpenSqlFile:
-    case Command::ProcessList:
         return true;
+    case Command::ProcessList:
+        return SqlDialect::supports(m_session->config().dbType, SqlDialect::Feature::ProcessList);
     case Command::SaveSqlAs:
         return m_work->currentQuery() != nullptr;
-    case Command::ImportSqlFile:
     case Command::ExportDatabase:
+        return SqlDialect::supports(m_session->config().dbType, SqlDialect::Feature::SqlDump) && !m_session->database().isEmpty();
+    case Command::ImportSqlFile:
     case Command::SearchDatabase:
     case Command::QuickOpen:
         return !m_session->database().isEmpty();
@@ -289,7 +292,8 @@ void MainWindow::setupConsole()
                 if (!entry.trimmed().endsWith(';'))
                     entry += ';';
                 if (!result.ok())
-                    entry += QStringLiteral("\n-- ERROR %1: %2").arg(result.errorCode).arg(result.error);
+                    entry += QStringLiteral("\n-- %1: %2").arg(result.errorLabel().isEmpty() ? QStringLiteral("ERROR") : result.errorLabel(),
+                                                                result.error);
                 ui->consoleLog->appendPlainText(entry + '\n');
                 ui->consoleLog->verticalScrollBar()->setValue(ui->consoleLog->verticalScrollBar()->maximum());
             });
@@ -343,7 +347,7 @@ void MainWindow::updateStatus()
         parts << m_session->database();
     if (const TableTab *table = m_work->currentTable())
         parts << (table->database() == m_session->database() ? table->table()
-                                                             : SqlText::qualified(table->database(), table->table()));
+                                                             : SqlDialect::qualified(config.dbType, table->database(), table->table()));
     else if (m_work->currentQuery())
         parts << QStringLiteral("SQL");
     ui->statusLabel->setText(QString::fromLatin1(envLabelInfo(config.label).display).toUpper() + QStringLiteral(" | ")

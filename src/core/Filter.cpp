@@ -1,5 +1,6 @@
 #include "core/Filter.h"
 
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 
 using SqlText::escapeLike;
@@ -52,41 +53,87 @@ QStringList splitList(const QString &value)
     return items;
 }
 
-QString listLiteral(const QString &value)
+QString listLiteral(const QString &value, DbType type)
 {
     QStringList quoted;
     for (const QString &item : splitList(value))
-        quoted << literal(item);
+        quoted << literal(item, type);
     return '(' + quoted.join(QLatin1String(", ")) + ')';
 }
 
-QString columnPredicate(const QString &column, FilterOp op, const QString &value)
+// SQLite's GLOB is its case-sensitive LIKE; * ? and [ match literally inside brackets.
+QString globEscape(const QString &value)
 {
-    const QString c = quoteIdent(column);
+    QString out;
+    for (const QChar c : value) {
+        if (c == '*' || c == '?' || c == '[')
+            out += '[' + QString(c) + ']';
+        else
+            out += c;
+    }
+    return out;
+}
+
+// asText: compare the column's text. PostgreSQL has no LIKE for numbers and dates, and
+// refuses to compare them with text that is not one, which matters when one value is
+// tested against every column.
+QString columnPredicate(const QString &column, FilterOp op, const QString &value, DbType type, bool asText)
+{
+    const QString name = quoteIdent(column, type);
+    const bool postgres = type == DbType::PostgreSql;
+    const QString c = postgres && asText ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
+    const QString text = postgres ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
     auto like = [&](const QString &pattern, bool negate, bool caseSensitive) {
-        return c + (negate ? QLatin1String(" NOT LIKE ") : QLatin1String(" LIKE "))
-               + (caseSensitive ? QLatin1String("BINARY ") : QLatin1String("")) + literal(pattern);
+        const QString no = negate ? QStringLiteral("NOT ") : QString();
+        switch (type) {
+        case DbType::MySql:
+            return c + QLatin1Char(' ') + no + QStringLiteral("LIKE ") + (caseSensitive ? QLatin1String("BINARY ") : QLatin1String(""))
+                   + literal(pattern, type);
+        case DbType::PostgreSql:
+            return text + QLatin1Char(' ') + no + (caseSensitive ? QStringLiteral("LIKE ") : QStringLiteral("ILIKE "))
+                   + literal(pattern, type);
+        case DbType::Sqlite:
+            break;
+        }
+        if (!caseSensitive)
+            return c + QLatin1Char(' ') + no + QStringLiteral("LIKE ") + literal(pattern, type) + SqlDialect::likeEscape(type);
+        // The pattern was written for LIKE: turn its wildcards and escapes into GLOB's.
+        QString glob;
+        for (int i = 0; i < pattern.size(); ++i) {
+            const QChar ch = pattern[i];
+            if (ch == '\\' && i + 1 < pattern.size())
+                glob += globEscape(QString(pattern[++i]));
+            else if (ch == '%')
+                glob += '*';
+            else if (ch == '_')
+                glob += '?';
+            else
+                glob += globEscape(QString(ch));
+        }
+        return c + QLatin1Char(' ') + no + QStringLiteral("GLOB ") + literal(glob, type);
     };
     const QString v = escapeLike(value);
     switch (op) {
-    case FilterOp::Eq: return c + " = " + literal(value);
-    case FilterOp::Ne: return c + " <> " + literal(value);
-    case FilterOp::Lt: return c + " < " + literal(value);
-    case FilterOp::Gt: return c + " > " + literal(value);
-    case FilterOp::Le: return c + " <= " + literal(value);
-    case FilterOp::Ge: return c + " >= " + literal(value);
-    case FilterOp::In: return c + " IN " + listLiteral(value);
-    case FilterOp::NotIn: return c + " NOT IN " + listLiteral(value);
-    case FilterOp::IsNull: return c + " IS NULL";
-    case FilterOp::IsNotNull: return c + " IS NOT NULL";
+    case FilterOp::Eq: return c + " = " + literal(value, type);
+    case FilterOp::Ne: return c + " <> " + literal(value, type);
+    case FilterOp::Lt: return c + " < " + literal(value, type);
+    case FilterOp::Gt: return c + " > " + literal(value, type);
+    case FilterOp::Le: return c + " <= " + literal(value, type);
+    case FilterOp::Ge: return c + " >= " + literal(value, type);
+    case FilterOp::In: return c + " IN " + listLiteral(value, type);
+    case FilterOp::NotIn: return c + " NOT IN " + listLiteral(value, type);
+    case FilterOp::IsNull: return name + " IS NULL";
+    case FilterOp::IsNotNull: return name + " IS NOT NULL";
     case FilterOp::Between:
     case FilterOp::NotBetween: {
         const QStringList range = splitList(value);
         const QString lo = range.value(0);
         const QString hi = range.value(1);
-        return c + (op == FilterOp::NotBetween ? " NOT BETWEEN " : " BETWEEN ") + literal(lo) + " AND " + literal(hi);
+        return c + (op == FilterOp::NotBetween ? " NOT BETWEEN " : " BETWEEN ") + literal(lo, type) + " AND "
+               + literal(hi, type);
     }
-    case FilterOp::Like: return c + " LIKE " + literal(value);
+    case FilterOp::Like:
+        return (postgres ? text : c) + " LIKE " + literal(value, type) + SqlDialect::likeEscape(type);
     case FilterOp::Contains: return like('%' + v + '%', false, false);
     case FilterOp::NotContains: return like('%' + v + '%', true, false);
     case FilterOp::ContainsCs: return like('%' + v + '%', false, true);
@@ -103,30 +150,31 @@ QString columnPredicate(const QString &column, FilterOp op, const QString &value
 
 namespace FilterSql {
 
-QString predicate(const FilterCondition &condition, const QStringList &allColumns)
+QString predicate(const FilterCondition &condition, const QStringList &allColumns, DbType type)
 {
     switch (condition.target) {
     case FilterTarget::RawSql:
         return condition.value.trimmed().isEmpty() ? QString() : '(' + condition.value.trimmed() + ')';
     case FilterTarget::Column:
-        return condition.column.isEmpty() ? QString() : columnPredicate(condition.column, condition.op, condition.value);
+        return condition.column.isEmpty() ? QString()
+                                          : columnPredicate(condition.column, condition.op, condition.value, type, false);
     case FilterTarget::AnyColumn: {
         QStringList parts;
         for (const QString &column : allColumns)
-            parts << columnPredicate(column, condition.op, condition.value);
+            parts << columnPredicate(column, condition.op, condition.value, type, true);
         return parts.isEmpty() ? QString() : '(' + parts.join(QLatin1String(" OR ")) + ')';
     }
     }
     return {};
 }
 
-QString whereClause(const QList<FilterCondition> &conditions, const QStringList &allColumns)
+QString whereClause(const QList<FilterCondition> &conditions, const QStringList &allColumns, DbType type)
 {
     QStringList parts;
     for (const FilterCondition &c : conditions) {
         if (!c.enabled)
             continue;
-        const QString p = predicate(c, allColumns);
+        const QString p = predicate(c, allColumns, type);
         if (!p.isEmpty())
             parts << p;
     }
@@ -135,15 +183,15 @@ QString whereClause(const QList<FilterCondition> &conditions, const QStringList 
 
 QString select(const SelectSpec &spec)
 {
-    QString sql = QStringLiteral("SELECT * FROM ") + SqlText::qualified(spec.database, spec.table);
+    QString sql = QStringLiteral("SELECT * FROM ") + SqlText::qualified(spec.database, spec.table, spec.type);
     if (!spec.where.isEmpty())
         sql += QStringLiteral(" WHERE ") + spec.where;
     if (!spec.orderBy.isEmpty()) {
-        sql += QStringLiteral(" ORDER BY ") + quoteIdent(spec.orderBy);
+        sql += QStringLiteral(" ORDER BY ") + quoteIdent(spec.orderBy, spec.type);
         if (spec.descending)
             sql += QStringLiteral(" DESC");
         if (!spec.thenBy.isEmpty() && spec.thenBy != spec.orderBy)
-            sql += QStringLiteral(", ") + quoteIdent(spec.thenBy);
+            sql += QStringLiteral(", ") + quoteIdent(spec.thenBy, spec.type);
     }
     sql += QStringLiteral(" LIMIT %1 OFFSET %2;").arg(spec.limit).arg(spec.offset);
     return sql;
@@ -151,7 +199,7 @@ QString select(const SelectSpec &spec)
 
 QString count(const SelectSpec &spec)
 {
-    QString sql = QStringLiteral("SELECT COUNT(*) FROM ") + SqlText::qualified(spec.database, spec.table);
+    QString sql = QStringLiteral("SELECT COUNT(*) FROM ") + SqlText::qualified(spec.database, spec.table, spec.type);
     if (!spec.where.isEmpty())
         sql += QStringLiteral(" WHERE ") + spec.where;
     return sql + ';';

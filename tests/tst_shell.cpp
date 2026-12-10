@@ -3084,7 +3084,7 @@ private slots:
         for (const auto &c : LicensesDialog::components())
             names << c.name + " / " + c.license;
         QStringList expected{"Siren / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1",
-                             "QtKeychain / BSD-3-Clause"};
+                             "QtKeychain / BSD-3-Clause", "SQLite / blessing"};
 #ifndef Q_OS_WIN
         expected << "OpenSSL / Apache-2.0";
 #endif
@@ -3097,6 +3097,7 @@ private slots:
                     "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "GNU GENERAL PUBLIC LICENSE"}},
             {"MariaDB Connector/C", {"GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999"}},
             {"QtKeychain", {"Redistribution and use in source and binary forms"}},
+            {"SQLite", {"The author disclaims copyright", "May you do good and not evil."}},
             {"OpenSSL", {"Apache License", "Version 2.0, January 2004"}},
             {"zlib", {"Jean-loup Gailly"}},
         };

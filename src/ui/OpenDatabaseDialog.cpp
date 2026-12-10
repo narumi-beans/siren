@@ -1,6 +1,6 @@
 #include "ui/ConnectionDialogs.h"
 
-#include "core/SqlText.h"
+#include "core/SqlDialect.h"
 #include "db/DbSession.h"
 #include "ui/Theme.h"
 #include "ui_OpenDatabaseDialog.h"
@@ -50,16 +50,19 @@ OpenDatabaseDialog::OpenDatabaseDialog(DbSession *session, QWidget *parent)
         if (!ui->databaseList->selectionModel()->hasSelection() && m_proxy->rowCount() > 0)
             ui->databaseList->setCurrentIndex(m_proxy->index(0, 0));
     });
-    connect(ui->newDatabaseButton, &QPushButton::clicked, this, [this] {
+    const DbType type = m_session->config().dbType;
+    const QString noun = SqlDialect::databaseNoun(type);
+    ui->newDatabaseButton->setVisible(SqlDialect::supports(type, SqlDialect::Feature::CreateDatabase));
+    connect(ui->newDatabaseButton, &QPushButton::clicked, this, [this, type, noun] {
         bool ok = false;
         const QString name =
-            QInputDialog::getText(this, tr("新しいデータベース"), tr("データベース名"), QLineEdit::Normal, {}, &ok).trimmed();
+            QInputDialog::getText(this, tr("新しい%1").arg(noun), tr("%1名").arg(noun), QLineEdit::Normal, {}, &ok).trimmed();
         if (!ok || name.isEmpty())
             return;
-        m_session->exec(QStringLiteral("CREATE DATABASE %1;").arg(SqlText::quoteIdent(name)), this,
-                        [this, name](const QueryResult &r) {
+        m_session->exec(SqlDialect::createDatabase(type, name), this,
+                        [this, name, noun](const QueryResult &r) {
                             if (!r.ok()) {
-                                QMessageBox::warning(this, tr("データベースを作成できません"), r.error);
+                                QMessageBox::warning(this, tr("%1を作成できません").arg(noun), r.error);
                                 return;
                             }
                             ui->searchEdit->clear();
@@ -79,11 +82,11 @@ void OpenDatabaseDialog::reload(const QString &select)
 {
     const QString target = select.isEmpty() ? m_session->database() : select;
     m_session->exec(
-        QStringLiteral("SHOW DATABASES;"), this,
+        SqlDialect::databases(m_session->config().dbType), this,
         [this, target](const QueryResult &r) {
             m_model->clear();
             if (!r.ok()) {
-                QMessageBox::warning(this, tr("データベース一覧を取得できません"), r.error);
+                QMessageBox::warning(this, tr("%1一覧を取得できません").arg(SqlDialect::databaseNoun(m_session->config().dbType)), r.error);
                 return;
             }
             const QFont mono = Theme::monoFont(12);

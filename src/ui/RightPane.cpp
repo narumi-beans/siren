@@ -1,6 +1,7 @@
 #include "ui/RightPane.h"
 
 #include "core/RowFormat.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "ui/Theme.h"
 #include "ui/WorkspaceContext.h"
@@ -132,9 +133,7 @@ void RightPane::showRow(const QStringList &columns, const Row &values)
 void RightPane::showTableInfo(const QString &table)
 {
     const quint64 id = ++m_infoRequest;
-    const QString sql = QStringLiteral("SELECT DATA_LENGTH, INDEX_LENGTH, TABLE_ROWS, TABLE_COMMENT "
-                                       "FROM information_schema.TABLES WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
-                            .arg(SqlText::literal(m_database), SqlText::literal(table));
+    const QString sql = SqlDialect::tableSummary(m_ctx->dbType(), m_database, table);
     m_ctx->session()->exec(
         sql, this,
         [this, id](const QueryResult &r) {
@@ -157,14 +156,17 @@ void RightPane::showTableInfo(const QString &table)
                 return QStringLiteral("%1 %2").arg(locale.toString(value, 'f', unit == 0 || value >= 10 ? 0 : 1),
                                                    QLatin1String(units[unit]));
             };
+            // A type that does not know a figure reports NULL, shown as "-".
+            const auto known = [&row](int i) { return !row.value(i).isNull(); };
             const qint64 data = row.value(0).toLongLong();
             const qint64 index = row.value(1).toLongLong();
+            const QString unknown = QStringLiteral("-");
             clearForm();
             ui->noRowLabel->hide();
-            addField(QStringLiteral("data_size"), size(data));
-            addField(QStringLiteral("index_size"), size(index));
-            addField(QStringLiteral("total_size"), size(data + index));
-            addField(QStringLiteral("rows"), locale.toString(row.value(2).toLongLong()));
+            addField(QStringLiteral("data_size"), known(0) ? size(data) : unknown);
+            addField(QStringLiteral("index_size"), known(1) ? size(index) : unknown);
+            addField(QStringLiteral("total_size"), known(0) && known(1) ? size(data + index) : unknown);
+            addField(QStringLiteral("rows"), known(2) ? locale.toString(row.value(2).toLongLong()) : unknown);
             const QString comment = row.value(3).toString();
             addField(QStringLiteral("comment"), comment, tr("（なし）"));
             ui->detailFormLayout->addStretch(1);

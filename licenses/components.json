@@ -25,6 +25,12 @@
       "files": ["QtKeychain-BSD-3-Clause.txt"]
     },
     {
+      "name": "SQLite",
+      "license": "blessing",
+      "note": "SQLite (https://sqlite.org) is in the public domain and is compiled into Siren. It opens SQLite database files.",
+      "files": ["SQLite-blessing.txt"]
+    },
+    {
       "name": "OpenSSL",
       "license": "Apache-2.0",
       "platforms": ["macos", "linux"],

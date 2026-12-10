@@ -37,11 +37,11 @@ QString csvLine(const Cells &cells, const ExportOptions &o)
     return fields.join(o.delimiter);
 }
 
-QString insertStatement(const QString &head, const Row &row)
+QString insertStatement(const QString &head, const Row &row, DbType type)
 {
     QStringList vals;
     for (const QVariant &c : row)
-        vals << SqlText::literal(c);
+        vals << SqlText::literal(c, type);
     return head + vals.join(QLatin1String(", ")) + QLatin1String(");");
 }
 
@@ -49,8 +49,9 @@ QString insertHead(const TableRef &table, const QStringList &columns)
 {
     QStringList cols;
     for (const QString &c : columns)
-        cols << SqlText::quoteIdent(c);
-    const QString target = SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table);
+        cols << SqlText::quoteIdent(c, table.type);
+    const QString target =
+        SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table, table.type);
     return QStringLiteral("INSERT INTO %1 (%2) VALUES (").arg(target, cols.join(QLatin1String(", ")));
 }
 
@@ -98,7 +99,7 @@ QString jsonObject(const QStringList &columns, const QList<bool> &numeric, const
     return members.isEmpty() ? QStringLiteral("{\n}") : QStringLiteral("{\n") + members.join(QStringLiteral(",\n")) + QStringLiteral("\n}");
 }
 
-QString keyPredicate(const QStringList &columns, const Row &row, const QStringList &keyColumns)
+QString keyPredicate(const QStringList &columns, const Row &row, const QStringList &keyColumns, DbType type)
 {
     const QStringList &keys = keyColumns.isEmpty() ? columns : keyColumns;
     QStringList parts;
@@ -107,8 +108,8 @@ QString keyPredicate(const QStringList &columns, const Row &row, const QStringLi
         if (i < 0)
             continue;
         const QVariant v = row.value(i);
-        parts << SqlText::quoteIdent(k) + ((!v.isValid() || v.isNull()) ? QStringLiteral(" IS NULL")
-                                                                        : QStringLiteral(" = ") + SqlText::literal(v));
+        parts << SqlText::quoteIdent(k, type)
+                     + ((!v.isValid() || v.isNull()) ? QStringLiteral(" IS NULL") : QStringLiteral(" = ") + SqlText::literal(v, type));
     }
     return parts.join(QLatin1String(" AND "));
 }
@@ -138,7 +139,8 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
 {
     QStringList lines;
     const ExportOptions csv;
-    const QString target = SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table);
+    const QString target =
+        SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table, table.type);
     switch (fmt) {
     case RowFormat::TsvWithHeader:
         lines << columns.join('\t');
@@ -183,7 +185,7 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
     case RowFormat::Insert: {
         const QString head = insertHead(table, columns);
         for (const Row &row : rows)
-            lines << insertStatement(head, row);
+            lines << insertStatement(head, row, table.type);
         break;
     }
     case RowFormat::Update:
@@ -191,9 +193,9 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
             QStringList sets;
             for (int i = 0; i < columns.size(); ++i)
                 if (!keyColumns.contains(columns[i]))
-                    sets << SqlText::quoteIdent(columns[i]) + " = " + SqlText::literal(row.value(i));
+                    sets << SqlText::quoteIdent(columns[i], table.type) + " = " + SqlText::literal(row.value(i), table.type);
             lines << QStringLiteral("UPDATE %1 SET %2 WHERE %3;")
-                         .arg(target, sets.join(", "), keyPredicate(columns, row, keyColumns));
+                         .arg(target, sets.join(", "), keyPredicate(columns, row, keyColumns, table.type));
         }
         break;
     }
@@ -242,7 +244,7 @@ void RowWriter::row(const Row &row)
     if (m_format == RowFormat::Csv) {
         line(RowFormatter::csvLine(kept, m_options));
     } else if (m_format == RowFormat::Insert) {
-        line(RowFormatter::insertStatement(m_insertHead, kept));
+        line(RowFormatter::insertStatement(m_insertHead, kept, m_options.table.type));
     } else {
         // One element of QJsonDocument's indented array: the object's own lines, one level in.
         QByteArray object = RowFormatter::jsonObject(m_columns, m_numeric, kept).toUtf8();

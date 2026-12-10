@@ -2,6 +2,7 @@
 
 #include "core/AppSettings.h"
 #include "core/RowFormat.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "db/DataTransfer.h"
 #include "ui/Theme.h"
@@ -218,13 +219,13 @@ QList<QList<CsvField>> parseCsv(const QString &data)
 }
 
 // One statement about a table: "drop", "truncate" or "select".
-QString scriptLine(const QString &kind, const QString &table, bool view)
+QString scriptLine(DbType type, const QString &kind, const QString &table, bool view)
 {
-    const QString name = SqlText::quoteIdent(table);
+    const QString name = SqlDialect::quoteIdent(type, table);
     if (kind == QLatin1String("drop"))
         return QStringLiteral("%1 %2;").arg(view ? QStringLiteral("DROP VIEW") : QStringLiteral("DROP TABLE"), name);
     if (kind == QLatin1String("truncate"))
-        return QStringLiteral("TRUNCATE TABLE %1;").arg(name);
+        return SqlDialect::truncate(type, table);
     return QStringLiteral("SELECT * FROM %1 LIMIT 100;").arg(name);
 }
 
@@ -298,7 +299,8 @@ void LeftPane::showNewObjectMenu()
     QMenu menu(ui->newObjectMenuButton);
     menu.addAction(tr("新規テーブル…"), this, [this] { runTableAction(QStringLiteral("newTable"), {}); });
     menu.addAction(tr("新規ビュー…"), this, [this] { runTableAction(QStringLiteral("newView"), {}); });
-    menu.addAction(tr("新規関数…"), this, [this] { runTableAction(QStringLiteral("newFunction"), {}); });
+    if (SqlDialect::supports(m_ctx->dbType(), SqlDialect::Feature::Routines))
+        menu.addAction(tr("新規関数…"), this, [this] { runTableAction(QStringLiteral("newFunction"), {}); });
     menu.addSeparator();
     addDatabaseActions(&menu);
     menu.exec(ui->newObjectMenuButton->mapToGlobal(QPoint(0, ui->newObjectMenuButton->height())));
@@ -360,21 +362,19 @@ void LeftPane::reload()
         return;
     }
     ui->itemsStack->setCurrentWidget(ui->itemsTreePage);
-    const QString schema = SqlText::literal(db);
+    const DbType type = m_ctx->dbType();
+    m_pendingRoutines = QueryResult();
+    if (SqlDialect::supports(type, SqlDialect::Feature::Routines))
+        m_ctx->session()->exec(
+            SqlDialect::routines(type, db),
+            this,
+            [this, generation](const QueryResult &r) {
+                if (generation == m_generation)
+                    m_pendingRoutines = r;
+            },
+            false);
     m_ctx->session()->exec(
-        QStringLiteral("SELECT ROUTINE_NAME, ROUTINE_TYPE FROM information_schema.ROUTINES "
-                       "WHERE ROUTINE_SCHEMA = %1 ORDER BY ROUTINE_NAME;")
-            .arg(schema),
-        this,
-        [this, generation](const QueryResult &r) {
-            if (generation == m_generation)
-                m_pendingRoutines = r;
-        },
-        false);
-    m_ctx->session()->exec(
-        QStringLiteral("SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES "
-                       "WHERE TABLE_SCHEMA = %1 ORDER BY TABLE_NAME;")
-            .arg(schema),
+        SqlDialect::tables(type, db),
         this,
         [this, generation](const QueryResult &r) {
             // Both queries run in submission order, so the routines have arrived by now.
@@ -603,7 +603,8 @@ void LeftPane::addDatabaseActions(QMenu *menu)
 {
     const bool hasDatabase = !m_ctx->database().isEmpty();
     menu->addAction(tr("SQL ファイルをインポート…"), this, [this] { importSql(); })->setEnabled(hasDatabase);
-    menu->addAction(tr("データベース全体をエクスポート（SQL）…"), this, &LeftPane::exportDatabase)->setEnabled(hasDatabase);
+    if (SqlDialect::supports(m_ctx->dbType(), SqlDialect::Feature::SqlDump))
+        menu->addAction(tr("データベース全体をエクスポート（SQL）…"), this, &LeftPane::exportDatabase)->setEnabled(hasDatabase);
 }
 
 void LeftPane::runTableAction(const QString &action, const QStringList &tables)
@@ -616,7 +617,7 @@ void LeftPane::runTableAction(const QString &action, const QStringList &tables)
     } else if (action == QLatin1String("select")) {
         QStringList lines;
         for (const QString &t : tables)
-            lines << scriptLine(action, t, false);
+            lines << scriptLine(m_ctx->dbType(), action, t, false);
         emit m_ctx->openSqlRequested(lines.join(QLatin1Char('\n')));
     } else if (action == QLatin1String("copyName")) {
         QApplication::clipboard()->setText(tables.join(QLatin1Char('\n')));
@@ -643,17 +644,13 @@ void LeftPane::runTableAction(const QString &action, const QStringList &tables)
     } else if (action == QLatin1String("truncate") || action == QLatin1String("drop")) {
         runDestructive(action, tables);
     } else if (action == QLatin1String("newTable")) {
-        emit m_ctx->openSqlRequested(QStringLiteral("CREATE TABLE `new_table` (\n"
-                                                    "    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,\n"
-                                                    "    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP\n"
-                                                    ");\n"));
+        emit m_ctx->openSqlRequested(SqlDialect::newTableTemplate(m_ctx->dbType()));
     } else if (action == QLatin1String("newView")) {
-        emit m_ctx->openSqlRequested(QStringLiteral("CREATE VIEW `new_view` AS\nSELECT\n    1 AS `id`;\n"));
+        emit m_ctx->openSqlRequested(SqlDialect::newViewTemplate(m_ctx->dbType()));
     } else if (action == QLatin1String("newFunction")) {
-        emit m_ctx->openSqlRequested(QStringLiteral("CREATE FUNCTION `new_function`(`x` INT)\n"
-                                                    "RETURNS INT\n"
-                                                    "DETERMINISTIC\n"
-                                                    "RETURN `x`;\n"));
+        const QString sql = SqlDialect::newFunctionTemplate(m_ctx->dbType());
+        if (!sql.isEmpty())
+            emit m_ctx->openSqlRequested(sql);
     }
 }
 
@@ -682,10 +679,11 @@ void LeftPane::importTable(const QString &table)
         QMessageBox::warning(window, tr("インポートできません"), tr("ヘッダー行とデータ行が必要です。"));
         return;
     }
+    const DbType type = m_ctx->dbType();
     QStringList columns;
     for (const CsvField &f : records.first())
-        columns << SqlText::quoteIdent(f.text.trimmed());
-    const QString head = QStringLiteral("INSERT INTO %1 (%2) VALUES ").arg(SqlText::quoteIdent(table), columns.join(", "));
+        columns << SqlDialect::quoteIdent(type, f.text.trimmed());
+    const QString head = QStringLiteral("INSERT INTO %1 (%2) VALUES ").arg(SqlDialect::quoteIdent(type, table), columns.join(", "));
 
     QStringList statements;
     QStringList values;
@@ -694,7 +692,7 @@ void LeftPane::importTable(const QString &table)
         for (int c = 0; c < columns.size(); ++c) {
             const CsvField f = records[r].value(c);
             // An unquoted empty field is NULL, matching what the CSV export writes for NULL.
-            cells << ((f.text.isEmpty() && !f.quoted) ? QStringLiteral("NULL") : SqlText::literal(f.text));
+            cells << ((f.text.isEmpty() && !f.quoted) ? QStringLiteral("NULL") : SqlDialect::literal(type, f.text));
         }
         values << QLatin1Char('(') + cells.join(", ") + QLatin1Char(')');
         if (values.size() == kImportBatchRows || r == records.size() - 1) {
@@ -719,19 +717,23 @@ void LeftPane::exportTables(const QStringList &tables)
 {
     using TransferUi::FileFormat;
     QWidget *window = ui->objectTree->window();
-    const QList<FileFormat> formats{FileFormat::Csv, FileFormat::Json, FileFormat::Sql};
+    const DbType type = m_ctx->dbType();
+    // Without a dump, several tables go out as CSV or JSON; one table can still be INSERT statements.
+    const bool dump = SqlDialect::supports(type, SqlDialect::Feature::SqlDump);
+    const QList<FileFormat> formats = dump ? QList<FileFormat>{FileFormat::Csv, FileFormat::Json, FileFormat::Sql}
+                                           : QList<FileFormat>{FileFormat::Csv, FileFormat::Json};
     FileFormat format = formats.first();
     QStringList paths;
     if (tables.size() == 1) {
         // The dialog lists the columns, which only the server knows.
         const QString table = tables.first();
-        m_ctx->session()->exec(QStringLiteral("SELECT * FROM %1 LIMIT 0;").arg(SqlText::qualified(m_ctx->database(), table)),
-                               this, [this, window, table](const QueryResult &r) {
+        m_ctx->session()->exec(QStringLiteral("SELECT * FROM %1 LIMIT 0;").arg(SqlDialect::qualified(type, m_ctx->database(), table)),
+                               this, [this, window, table, type, dump](const QueryResult &r) {
             const auto request = TransferUi::askExport(window, tr("%1 をエクスポート").arg(table), table, r.columnNames(),
-                                                       {m_ctx->database(), table}, true);
+                                                       {m_ctx->database(), table, type}, dump);
             if (!request)
                 return;
-            if (request->format == RowFormat::Insert)
+            if (request->format == RowFormat::Insert && dump)
                 exportSql({table}, request->path);
             else
                 exportTablesAsRows({table}, request->format, {request->path}, request->options);
@@ -783,7 +785,7 @@ void LeftPane::exportSql(const QStringList &objects, const QString &path)
     request.objects = objects;
     request.server = m_ctx->session()->serverInfo().version;
     request.path = path;
-    DbTask *task = m_ctx->session()->runTask([request](MySqlClient &client, DbTask &t) mutable {
+    DbTask *task = m_ctx->session()->runTask([request](DbClient &client, DbTask &t) mutable {
         request.target = client.target();
         return DataTransfer::exportSqlDump(t, request);
     });
@@ -816,7 +818,7 @@ void LeftPane::importSqlFile(const QString &path)
     request.database = m_ctx->database();
     request.path = path;
     auto summary = std::make_shared<DataTransfer::ImportSummary>();
-    DbTask *task = m_ctx->session()->runTask([request, summary](MySqlClient &client, DbTask &t) mutable {
+    DbTask *task = m_ctx->session()->runTask([request, summary](DbClient &client, DbTask &t) mutable {
         request.target = client.target();
         return DataTransfer::importSql(t, request, summary.get());
     });
@@ -833,10 +835,10 @@ void LeftPane::exportTablesAsRows(const QStringList &tables, RowFormat format, c
     QList<DataTransfer::RowExport> items;
     for (int i = 0; i < tables.size(); ++i)
         items << DataTransfer::RowExport{tables[i],
-                                         QStringLiteral("SELECT * FROM %1;").arg(SqlText::qualified(m_ctx->database(), tables[i])),
+                                         QStringLiteral("SELECT * FROM %1;").arg(SqlDialect::qualified(m_ctx->dbType(), m_ctx->database(), tables[i])),
                                          paths.value(i)};
     DbTask *task = m_ctx->session()->runTask(
-        [format, items, options](MySqlClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items, options); });
+        [format, items, options](DbClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items, options); });
     TransferUi::track(ui->objectTree->window(), tr("エクスポート"), tr("エクスポートに失敗しました"), task);
 }
 
@@ -849,7 +851,7 @@ void LeftPane::copyCreateStatements(const QStringList &tables)
     auto collected = std::make_shared<Collected>(Collected{QStringList(tables.size(), QString()), int(tables.size())});
     for (int i = 0; i < tables.size(); ++i) {
         m_ctx->session()->exec(
-            QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::quoteIdent(tables[i])), this,
+            SqlDialect::createTable(m_ctx->dbType(), m_ctx->database(), tables[i]), this,
             [collected, i](const QueryResult &r) {
                 collected->statements[i] = r.ok() && !r.rows.isEmpty()
                                                ? r.rows.first().value(1).toString()
@@ -866,7 +868,7 @@ void LeftPane::copyScript(const QString &kind, const QStringList &tables)
     const QStringList views = viewNames();
     QStringList lines;
     for (const QString &t : tables)
-        lines << scriptLine(kind, t, views.contains(t));
+        lines << scriptLine(m_ctx->dbType(), kind, t, views.contains(t));
     QApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
 }
 
@@ -887,9 +889,7 @@ void LeftPane::showOverview(const QString &table)
 {
     QWidget *window = ui->objectTree->window();
     m_ctx->session()->exec(
-        QStringLiteral("SELECT ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, TABLE_COLLATION, TABLE_COMMENT, "
-                       "UNIX_TIMESTAMP(CREATE_TIME), UNIX_TIMESTAMP(UPDATE_TIME) FROM information_schema.TABLES WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
-            .arg(SqlText::literal(m_ctx->database()), SqlText::literal(table)),
+        SqlDialect::tableOverview(m_ctx->dbType(), m_ctx->database(), table),
         this,
         [window, table](const QueryResult &r) {
             const Row info = r.rows.value(0);
@@ -930,8 +930,7 @@ void LeftPane::duplicateTables(const QStringList &tables)
             name = t + QStringLiteral("_copy%1").arg(n);
         taken.insert(name.toLower());
         created << name;
-        statements << QStringLiteral("CREATE TABLE %1 LIKE %2;").arg(SqlText::quoteIdent(name), SqlText::quoteIdent(t))
-                   << QStringLiteral("INSERT INTO %1 SELECT * FROM %2;").arg(SqlText::quoteIdent(name), SqlText::quoteIdent(t));
+        statements << SqlDialect::duplicateTable(m_ctx->dbType(), t, name);
     }
     runChange(statements, created);
 }
@@ -956,7 +955,7 @@ void LeftPane::renameTableTo(const QString &table, const QString &name, QWidget 
         QMessageBox::warning(ui->objectTree->window(), tr("名前を変更できません"), tr("「%1」という名前のテーブルは既にあります。").arg(name));
         return;
     }
-    runChange({QStringLiteral("RENAME TABLE %1 TO %2;").arg(SqlText::quoteIdent(table), SqlText::quoteIdent(name))}, {name},
+    runChange({SqlDialect::renameTable(m_ctx->dbType(), table, name)}, {name},
               [this, table, name, origin = QPointer<QWidget>(origin)] { emit m_ctx->tableRenamed(table, name, origin); });
 }
 
@@ -985,7 +984,7 @@ void LeftPane::runDestructive(const QString &action, const QStringList &tables)
     const QStringList views = viewNames();
     QStringList statements;
     for (const QString &t : tables)
-        statements << scriptLine(action, t, views.contains(t));
+        statements << scriptLine(m_ctx->dbType(), action, t, views.contains(t));
     runChange(statements, drop ? QStringList() : tables, [this, drop, tables] {
         for (const QString &t : tables) {
             if (drop)

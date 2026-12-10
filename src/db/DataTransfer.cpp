@@ -1,7 +1,9 @@
 #include "db/DataTransfer.h"
 
+#include "core/SqlDialect.h"
 #include "core/SqlDump.h"
 #include "core/SqlText.h"
+#include "db/MySqlClient.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -23,7 +25,7 @@ QString fileError(const QFileDevice &file)
 
 } // namespace
 
-QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items,
+QString exportRows(DbClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items,
                    const ExportOptions &options)
 {
     QStringList errors;
@@ -66,7 +68,6 @@ QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QL
 
 namespace {
 
-constexpr unsigned int kErrEmptyQuery = 1065;  // a statement that is only a comment to this server
 constexpr int kImportChunkBytes = 1024 * 1024;
 constexpr int kErrorExcerptChars = 300;
 
@@ -108,7 +109,7 @@ QString exportSqlDump(DbTask &task, const DumpRequest &request)
     target.database = request.database;
     if (!source.client.connect(target, &source.error))
         return source.error;
-    task.setConnectionId(source.client.threadId());
+    task.setCanceller(source.client.canceller());
     source.query(QStringLiteral("SET time_zone = '+00:00'"));
     source.query(QStringLiteral("START TRANSACTION WITH CONSISTENT SNAPSHOT"));
 
@@ -229,43 +230,80 @@ QString importSql(DbTask &task, const ImportRequest &request, ImportSummary *sum
     QFile file(request.path);
     if (!file.open(QIODevice::ReadOnly))
         return fileError(file);
-    MySqlClient client;
+    const DbType type = request.target.type;
+    std::unique_ptr<DbClient> client = DbClient::create(type);
     ConnectTarget target = request.target;
-    target.database = request.database;
+    if (type == DbType::MySql)
+        target.database = request.database;
     QString error;
-    if (!client.connect(target, &error))
+    if (!client->connect(target, &error))
         return error;
-    task.setConnectionId(client.threadId());
+    const QString use = type == DbType::MySql ? QString() : SqlDialect::use(type, request.database);
+    if (!use.isEmpty() && !request.database.isEmpty()) {
+        const QueryResult selected = client->query(use);
+        if (!selected.ok())
+            return selected.error;
+    }
+    task.setCanceller(client->canceller());
+
+    const qint64 total = file.size();
+    qint64 attempted = 0;
+    // False once the import has to stop: an error (in `error`) or a cancel.
+    const auto runOne = [&](const QByteArray &sql, int line) {
+        if (task.isCancelled())
+            return false;
+        ++attempted;
+        const QueryResult r = client->queryBytes(sql);
+        if (task.isCancelled())
+            return false;
+        if (!r.ok() && r.errorKind != ErrorKind::EmptyQuery) {
+            QString excerpt = QString::fromUtf8(sql.left(kErrorExcerptChars * 4)).left(kErrorExcerptChars);
+            if (excerpt.size() == kErrorExcerptChars)
+                excerpt += QChar(0x2026);
+            error = Text::tr("%L1 番目の文（%L2 行目）でエラーが発生しました。それより前の %L3 文は実行済みです。\n\n"
+                             "ERROR %4: %5\n\n%6")
+                        .arg(attempted)
+                        .arg(line)
+                        .arg(attempted - 1)
+                        .arg(r.sqlState.isEmpty() ? QString::number(r.errorCode) : r.sqlState)
+                        .arg(r.error, excerpt);
+            return false;
+        }
+        summary->statements = attempted;
+        if (task.reportDue())
+            task.report(file.pos(), total, Text::tr("%L1 文を実行しました").arg(attempted));
+        return true;
+    };
+
+    if (type != DbType::MySql) {
+        // The streaming splitter knows MySQL's syntax (DELIMITER, backslash escapes); the
+        // others are split as a whole text, which also keeps $$ bodies and triggers in one piece.
+        QByteArray bytes = file.readAll();
+        if (file.error() != QFileDevice::NoError)
+            return fileError(file);
+        if (bytes.startsWith("\xEF\xBB\xBF"))
+            bytes.remove(0, 3);
+        const QString text = QString::fromUtf8(bytes);
+        int line = 1;
+        int counted = 0;  // text before this offset has been counted into `line`
+        for (const SqlText::Statement &s : SqlText::splitStatements(text, type)) {
+            int first = s.start;  // the statement's first character, after leading white space
+            while (first < s.end && text[first].isSpace())
+                ++first;
+            line += int(QStringView(text).mid(counted, first - counted).count(QLatin1Char('\n')));
+            counted = first;
+            if (!runOne(s.text.toUtf8(), line))
+                return error;
+        }
+        return error;
+    }
 
     SqlDump::StatementSplitter splitter;
     SqlDump::StatementSplitter::Statement statement;
-    const qint64 total = file.size();
-    qint64 attempted = 0;
     const auto runAvailable = [&] {
-        while (splitter.next(&statement)) {
-            if (task.isCancelled())
+        while (splitter.next(&statement))
+            if (!runOne(statement.sql, statement.line))
                 return false;
-            ++attempted;
-            const QueryResult r = client.queryBytes(statement.sql);
-            if (task.isCancelled())
-                return false;
-            if (!r.ok() && r.errorCode != kErrEmptyQuery) {
-                QString excerpt = QString::fromUtf8(statement.sql.left(kErrorExcerptChars * 4)).left(kErrorExcerptChars);
-                if (excerpt.size() == kErrorExcerptChars)
-                    excerpt += QChar(0x2026);
-                error = Text::tr("%L1 番目の文（%L2 行目）でエラーが発生しました。それより前の %L3 文は実行済みです。\n\n"
-                                 "ERROR %4: %5\n\n%6")
-                            .arg(attempted)
-                            .arg(statement.line)
-                            .arg(attempted - 1)
-                            .arg(r.errorCode)
-                            .arg(r.error, excerpt);
-                return false;
-            }
-            summary->statements = attempted;
-            if (task.reportDue())
-                task.report(file.pos(), total, Text::tr("%L1 文を実行しました").arg(attempted));
-        }
         return true;
     };
 

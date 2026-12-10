@@ -3,6 +3,7 @@
 #include "ui/EditCommands.h"
 
 #include "core/AppSettings.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "core/TableEditModel.h"
 #include "db/DataTransfer.h"
@@ -434,7 +435,7 @@ void TableTab::setTab(Tab tab)
     ui->toggleFilterButton->setEnabled(data);
     ui->rowFilterSettingsButton->setEnabled(data);
     ui->columnsButton->setEnabled(data);
-    ui->triggersButton->setVisible(tab == Tab::Structure);
+    ui->triggersButton->setVisible(tab == Tab::Structure && SqlDialect::supports(m_ctx->dbType(), SqlDialect::Feature::Triggers));
     ui->ddlButton->setVisible(tab == Tab::Structure);
     ui->moveUpButton->setVisible(tab == Tab::Structure);
     ui->moveDownButton->setVisible(tab == Tab::Structure);
@@ -501,10 +502,7 @@ void TableTab::withKeys(const std::function<void()> &then)
         return;
     }
     const quint64 id = m_keysRequest = ++m_requestId;
-    const QString sql = QStringLiteral("SELECT COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE "
-                                       "WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2 AND CONSTRAINT_NAME = 'PRIMARY' "
-                                       "ORDER BY ORDINAL_POSITION;")
-                            .arg(literal(m_database), literal(m_table));
+    const QString sql = SqlDialect::primaryKey(m_ctx->dbType(), m_database, m_table);
     m_ctx->session()->exec(
         sql, this,
         [this, id, then](const QueryResult &r) {
@@ -524,6 +522,7 @@ FilterSql::SelectSpec TableTab::selectSpec() const
     FilterSql::SelectSpec spec;
     spec.database = m_database;
     spec.table = m_table;
+    spec.type = m_ctx->dbType();
     spec.where = m_where;
     if (m_sortColumn.isEmpty()) {
         spec.orderBy = m_keys.value(0);
@@ -540,13 +539,13 @@ FilterSql::SelectSpec TableTab::selectSpec() const
 void TableTab::loadData()
 {
     const quint64 id = m_dataRequest = ++m_requestId;
-    const TableRef ref{m_database, m_table};
+    const TableRef ref{m_database, m_table, m_ctx->dbType()};
     m_ctx->session()->exec(FilterSql::select(selectSpec()), this, [this, id, ref](const QueryResult &r) {
         if (id != m_dataRequest)
             return;
         m_committing = false;
         // ER_BAD_FIELD_ERROR naming the sort column: it was renamed or dropped. A bad filter must keep the sort.
-        if (!r.ok() && !m_sortColumn.isEmpty() && r.errorCode == 1054 && r.error.contains(m_sortColumn)) {
+        if (!r.ok() && !m_sortColumn.isEmpty() && r.errorKind == ErrorKind::UnknownColumn && r.error.contains(m_sortColumn)) {
             m_sortColumn.clear();
             updateSortIndicator();
             loadData();
@@ -963,7 +962,7 @@ void TableTab::showCellValue(const QModelIndex &index)
 void TableTab::exportPage()
 {
     const auto request = TransferUi::askExport(this, tr("エクスポート"), m_table, m_data->columnNames(),
-                                               {m_ctx->database(), m_table});
+                                               {m_ctx->database(), m_table, m_ctx->dbType()});
     if (!request)
         return;
     QSaveFile file(request->path);
@@ -1203,10 +1202,8 @@ void TableTab::showDdl()
 {
     const QString table = m_table;
     const QStringList statements = {
-        QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::qualified(m_database, table)),
-        QStringLiteral("SELECT ENGINE, AUTO_INCREMENT, TABLE_ROWS, UNIX_TIMESTAMP(CREATE_TIME) FROM information_schema.TABLES "
-                       "WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
-            .arg(literal(m_database), literal(table))};
+        SqlDialect::createTable(m_ctx->dbType(), m_database, table),
+        SqlDialect::tableFacts(m_ctx->dbType(), m_database, table)};
     m_ctx->session()->execBatch(statements, false, this, [this, table](const QList<QueryResult> &results) {
         const QueryResult &r = results.first();
         QPlainTextEdit *text = openTextDialog(this, tr("DDL — %1").arg(table), QStringLiteral("ddlText"), QSize(720, 420));
@@ -1308,7 +1305,7 @@ void TableTab::applyFilters()
 {
     if (!confirmDiscard())
         return;
-    m_where = FilterSql::whereClause(filterConditions(), m_data->columnNames());
+    m_where = FilterSql::whereClause(filterConditions(), m_data->columnNames(), m_ctx->dbType());
     m_offset = 0;
     loadData();
 }
@@ -1338,7 +1335,7 @@ int TableTab::focusedFilterRow() const
 void TableTab::showFilterSql()
 {
     FilterSql::SelectSpec spec = selectSpec();
-    spec.where = FilterSql::whereClause(filterConditions(), m_data->columnNames());
+    spec.where = FilterSql::whereClause(filterConditions(), m_data->columnNames(), m_ctx->dbType());
     spec.offset = 0;
 
     auto *popup = new QFrame(ui->filterSqlButton, Qt::Popup);
@@ -1361,7 +1358,7 @@ void TableTab::showFilterSql()
 void TableTab::exportFiltered()
 {
     const auto request = TransferUi::askExport(this, tr("エクスポート"), m_table, m_data->columnNames(),
-                                               {m_ctx->database(), m_table});
+                                               {m_ctx->database(), m_table, m_ctx->dbType()});
     if (!request)
         return;
     // All pages: the paged SELECT without its LIMIT/OFFSET tail.
@@ -1369,7 +1366,7 @@ void TableTab::exportFiltered()
     sql = sql.left(sql.lastIndexOf(QLatin1String(" LIMIT "))) + ';';
     const QList<DataTransfer::RowExport> items{{m_table, sql, request->path}};
     DbTask *task = m_ctx->session()->runTask([format = request->format, items, options = request->options](
-                                                 MySqlClient &client, DbTask &t) {
+                                                 DbClient &client, DbTask &t) {
         return DataTransfer::exportRows(client, t, format, items, options);
     });
     TransferUi::track(this, tr("エクスポート"), tr("エクスポートに失敗しました"), task);

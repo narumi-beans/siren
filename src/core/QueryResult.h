@@ -34,10 +34,20 @@ inline QList<bool> numericFlags(const QList<ColumnInfo> &columns)
     return flags;
 }
 
+// The few failures the application reacts to, whatever server reported them.
+enum class ErrorKind {
+    Other,
+    UnknownColumn,    // MySQL 1054, PostgreSQL 42703, SQLite "no such column"
+    UnknownDatabase,  // MySQL 1049, PostgreSQL 3D000 / 3F000
+    EmptyQuery,       // the statement was only a comment
+};
+
 struct QueryResult {
     QString sql;
     QString error;            // empty on success
-    unsigned int errorCode = 0;
+    unsigned int errorCode = 0;  // MySQL error number, SQLite result code; 0 for PostgreSQL
+    QString sqlState;            // PostgreSQL SQLSTATE, e.g. "42703"
+    ErrorKind errorKind = ErrorKind::Other;
     Delivery delivery = Delivery::Answered;
     bool hasResultSet = false;
     QList<ColumnInfo> columns;
@@ -47,6 +57,13 @@ struct QueryResult {
     qint64 elapsedMs = 0;
 
     bool ok() const { return error.isEmpty(); }
+    // "ERROR 1054" / "ERROR 42703"; empty when the server gave no code.
+    QString errorLabel() const
+    {
+        if (!sqlState.isEmpty())
+            return QStringLiteral("ERROR ") + sqlState;
+        return errorCode ? QStringLiteral("ERROR %1").arg(errorCode) : QString();
+    }
     // The one table every column comes from; empty for an expression or a join.
     QString sourceTable() const
     {

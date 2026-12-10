@@ -1,12 +1,12 @@
 #pragma once
 
+#include "core/DbType.h"
 #include "core/EnvLabel.h"
 
 #include <QJsonObject>
 #include <QString>
 #include <optional>
 
-enum class DbType { MySql, PostgreSql, Sqlite };
 enum class HostType { Tcp, Socket };
 enum class SslMode { Preferred, Disabled, Required, VerifyCa, VerifyIdentity };
 
@@ -43,11 +43,13 @@ struct ConnectionConfig {
     QString socketPath;  // Socket
     QString user;
     QString password;
-    QString database;
+    QString database;   // MySQL: the one selected first. PostgreSQL: the database connected to.
+    QString filePath;   // SQLite: the database file
     SslConfig ssl;
     SshConfig ssh;
 
     QString effectiveHost() const { return host.isEmpty() ? QStringLiteral("127.0.0.1") : host; }
+    static int defaultPort(DbType type) { return type == DbType::PostgreSql ? 5432 : 3306; }
 
     QJsonObject toJson() const;
     // Returns nullopt when required fields are missing or malformed.

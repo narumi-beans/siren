@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/DbType.h"
 #include "core/QueryResult.h"
 
 #include <QIODevice>
@@ -10,6 +11,7 @@
 struct TableRef {
     QString database;
     QString table;
+    DbType type = DbType::MySql;  // the SQL dialect statements about the table are written in
 };
 
 // SPEC §6.5 record menu: コピー / 列名付きでコピー / 形式を指定してコピー.

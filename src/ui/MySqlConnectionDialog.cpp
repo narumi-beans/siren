@@ -22,10 +22,11 @@ MySqlConnectionDialog::MySqlConnectionDialog(ConnectionStore *store, ConnectionC
     ui->setupUi(this);
     setFixedSize(520, 780);
     ui->scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    if (!m_initial.id.isEmpty()) {
-        setWindowTitle(tr("MySQL 接続の編集"));
-        ui->titleLabel->setText(tr("MySQL 接続の編集"));
-    }
+    // The same form serves PostgreSQL: host, port, user, password, database, TLS and SSH.
+    const QString kind = m_initial.dbType == DbType::PostgreSql ? QStringLiteral("PostgreSQL") : QStringLiteral("MySQL");
+    setWindowTitle(m_initial.id.isEmpty() ? tr("%1 接続").arg(kind) : tr("%1 接続の編集").arg(kind));
+    ui->titleLabel->setText(m_initial.id.isEmpty() ? tr("%1 接続の新規登録").arg(kind) : tr("%1 接続の編集").arg(kind));
+    ui->portEdit->setPlaceholderText(QString::number(ConnectionConfig::defaultPort(m_initial.dbType)));
 
     auto *labelGroup = new QButtonGroup(this);
     labelGroup->setExclusive(true);
@@ -142,7 +143,9 @@ void MySqlConnectionDialog::updateHostType()
         (m_socketMode ? m_socketText : m_hostText) = ui->hostEdit->text();
     m_socketMode = socket;
     ui->hostEdit->setText(socket ? m_socketText : m_hostText);
-    ui->hostEdit->setPlaceholderText(socket ? QStringLiteral("/tmp/mysql.sock") : QStringLiteral("127.0.0.1"));
+    const QString socketHint = m_initial.dbType == DbType::PostgreSql ? QStringLiteral("/var/run/postgresql/.s.PGSQL.5432")
+                                                                      : QStringLiteral("/tmp/mysql.sock");
+    ui->hostEdit->setPlaceholderText(socket ? socketHint : QStringLiteral("127.0.0.1"));
     ui->portEdit->setEnabled(!socket);
 }
 
@@ -176,7 +179,7 @@ ConnectionConfig MySqlConnectionDialog::collect() const
     ConnectionConfig c;
     c.id = m_initial.id;
     c.group = m_initial.group;
-    c.dbType = DbType::MySql;
+    c.dbType = m_initial.dbType;
     c.name = ui->nameEdit->text().trimmed();
     if (ui->labelDevelopmentButton->isChecked())
         c.label = EnvLabel::Development;
@@ -191,7 +194,7 @@ ConnectionConfig MySqlConnectionDialog::collect() const
     c.hostType = socket ? HostType::Socket : HostType::Tcp;
     c.host = (socket ? m_hostText : ui->hostEdit->text()).trimmed();
     c.socketPath = (socket ? ui->hostEdit->text() : m_socketText).trimmed();
-    c.port = ui->portEdit->text().isEmpty() ? 3306 : ui->portEdit->text().toInt();
+    c.port = ui->portEdit->text().isEmpty() ? ConnectionConfig::defaultPort(c.dbType) : ui->portEdit->text().toInt();
     c.user = ui->userEdit->text();
     c.password = ui->passwordEdit->text();
     c.database = ui->databaseEdit->text().trimmed();

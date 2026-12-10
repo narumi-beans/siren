@@ -4,6 +4,7 @@
 #include "core/TableStructure.h"
 #include "db/DbSession.h"
 #include "db/DataTransfer.h"
+#include "db/MySqlClient.h"
 
 #include <functional>
 
@@ -157,7 +158,7 @@ private:
     QString dumpTo(DbSession &session, const QString &database, const QStringList &objects, const QString &path)
     {
         const DataTransfer::DumpRequest request{ConnectTarget::direct(m_config), database, objects, "test server", path};
-        return runTask(session, [=](MySqlClient &, DbTask &task) { return DataTransfer::exportSqlDump(task, request); });
+        return runTask(session, [=](DbClient &, DbTask &task) { return DataTransfer::exportSqlDump(task, request); });
     }
 
     QString importInto(DbSession &session, const QString &database, const QString &path, qint64 *statements = nullptr)
@@ -165,7 +166,7 @@ private:
         auto summary = std::make_shared<DataTransfer::ImportSummary>();
         const DataTransfer::ImportRequest request{ConnectTarget::direct(m_config), database, path};
         const QString error =
-            runTask(session, [=](MySqlClient &, DbTask &task) { return DataTransfer::importSql(task, request, summary.get()); });
+            runTask(session, [=](DbClient &, DbTask &task) { return DataTransfer::importSql(task, request, summary.get()); });
         if (statements)
             *statements = summary->statements;
         return error;
@@ -810,7 +811,7 @@ private slots:
         QTemporaryDir dir;
         const QList<DataTransfer::RowExport> csv{{"e", "SELECT * FROM siren_test.e ORDER BY id", dir.filePath("e.csv")},
                                                  {"empty_e", "SELECT * FROM siren_test.empty_e", dir.filePath("empty.csv")}};
-        QCOMPARE(runTask(session, [=](MySqlClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Csv, csv); }),
+        QCOMPARE(runTask(session, [=](DbClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Csv, csv); }),
                  QString());
         QCOMPARE(fileBytes(dir.filePath("e.csv")), QByteArray("id,name,b\n1,\"a,\"\"b\"\"\",0x00FF\n2,,\n"));
         QCOMPARE(fileBytes(dir.filePath("empty.csv")), QByteArray("id,v\n"));
@@ -818,7 +819,7 @@ private slots:
         const QList<DataTransfer::RowExport> json{{"e", "SELECT * FROM siren_test.e ORDER BY id", dir.filePath("e.json")},
                                                   {"missing", "SELECT * FROM siren_test.no_such_table", dir.filePath("no.json")},
                                                   {"empty_e", "SELECT * FROM siren_test.empty_e", dir.filePath("empty.json")}};
-        QCOMPARE(runTask(session, [=](MySqlClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Json, json); }),
+        QCOMPARE(runTask(session, [=](DbClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Json, json); }),
                  QString("missing: Table 'siren_test.no_such_table' doesn't exist"));
         QCOMPARE(fileBytes(dir.filePath("e.json")),
                  QByteArray("[\n    {\n        \"id\": 1,\n        \"name\": \"a,\\\"b\\\"\",\n        \"b\": \"0x00FF\"\n    },\n"
@@ -843,7 +844,7 @@ private slots:
         QElapsedTimer timer;
         timer.start();
         const QString error = runTask(
-            session, [=](MySqlClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Csv, {{"big", sql, path}}); },
+            session, [=](DbClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Csv, {{"big", sql, path}}); },
             [&](DbTask *task) {
                 connect(task, &DbTask::progress, this, [&, task](qint64 done, qint64, const QString &) {
                     reportedRows = done;
@@ -1017,7 +1018,7 @@ private slots:
             DbSession session(m_config);
             QCOMPARE(openError(session), QString());
             QCOMPARE(runTask(session,
-                             [=](MySqlClient &c, DbTask &t) {
+                             [=](DbClient &c, DbTask &t) {
                                  return DataTransfer::exportRows(c, t, RowFormat::Csv, {{"big", sql, path}});
                              }),
                      QString());

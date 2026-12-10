@@ -2,6 +2,7 @@
 
 #include "ui/AppMenu.h"
 
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "ui/CodeEditor.h"
 #include "ui/SqlEditorTab.h"
@@ -174,7 +175,7 @@ TableTab *WorkTabs::openTable(const QString &table)
     connect(tab, &TableTab::pendingChangesChanged, this, &WorkTabs::pendingChangesChanged);
     connect(tab, &TableTab::undoStateChanged, this, [] { AppMenu::instance().refresh(); });
     const int index = addPage(tab, Theme::icon(QStringLiteral("table")), table);
-    ui->workTabs->setTabToolTip(index, SqlText::qualified(database, table));
+    ui->workTabs->setTabToolTip(index, SqlDialect::qualified(m_ctx->dbType(), database, table));
     return tab;
 }
 

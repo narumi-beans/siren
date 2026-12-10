@@ -2,6 +2,7 @@
 #include "core/Filter.h"
 #include "core/RowFormat.h"
 #include "core/SqlCompletion.h"
+#include "core/SqlDialect.h"
 #include "core/SqlText.h"
 #include "core/StructureEditModel.h"
 #include "core/TableEditModel.h"
@@ -145,6 +146,103 @@ private slots:
         QCOMPARE(SqlText::literal(QVariant()), QString("NULL"));
         QCOMPARE(SqlText::literal(QString("it's\n")), QString("'it\\'s\\n'"));
         QCOMPARE(SqlText::literal(QByteArray("\x01\xff", 2)), QString("X'01ff'"));
+    }
+
+    void dialectQuotingAndLiterals()
+    {
+        QCOMPARE(SqlDialect::quoteIdent(DbType::PostgreSql, "a\"b"), QString("\"a\"\"b\""));
+        QCOMPARE(SqlDialect::qualified(DbType::Sqlite, "main", "t"), QString("\"main\".\"t\""));
+        QCOMPARE(SqlDialect::qualified(DbType::MySql, "", "t"), QString("`t`"));
+        QCOMPARE(SqlText::quoteIdent("x", DbType::PostgreSql), QString("\"x\""));
+
+        QCOMPARE(SqlDialect::literal(DbType::Sqlite, QString("it's \\n")), QString("'it''s \\n'"));
+        QCOMPARE(SqlDialect::literal(DbType::PostgreSql, QString("it's")), QString("'it''s'"));
+        QCOMPARE(SqlDialect::literal(DbType::PostgreSql, QString("a\\b'c")), QString("E'a\\\\b\\'c'"));
+        QCOMPARE(SqlDialect::literal(DbType::PostgreSql, QByteArray("\x01\xff", 2)), QString("decode('01ff', 'hex')"));
+        QCOMPARE(SqlDialect::literal(DbType::Sqlite, QByteArray("\x01\xff", 2)), QString("X'01ff'"));
+        QCOMPARE(SqlDialect::literal(DbType::Sqlite, QVariant()), QString("NULL"));
+        QCOMPARE(SqlDialect::literal(DbType::MySql, QString("it's")), SqlText::literal(QString("it's")));
+    }
+
+    void dialectStatements()
+    {
+        QCOMPARE(SqlDialect::use(DbType::PostgreSql, "app"), QString("SET search_path TO \"app\", \"public\";"));
+        QCOMPARE(SqlDialect::use(DbType::MySql, "app"), QString("USE `app`;"));
+        QCOMPARE(SqlDialect::truncate(DbType::Sqlite, "t"), QString("DELETE FROM \"t\";"));
+        QCOMPARE(SqlDialect::renameTable(DbType::PostgreSql, "a", "b"), QString("ALTER TABLE \"a\" RENAME TO \"b\";"));
+        QCOMPARE(SqlDialect::renameTable(DbType::MySql, "a", "b"), QString("RENAME TABLE `a` TO `b`;"));
+        QCOMPARE(SqlDialect::createDatabase(DbType::PostgreSql, "s"), QString("CREATE SCHEMA \"s\";"));
+        QVERIFY(SqlDialect::supports(DbType::PostgreSql, SqlDialect::Feature::ProcessList));
+        QVERIFY(!SqlDialect::supports(DbType::PostgreSql, SqlDialect::Feature::StructureEditing));
+        QVERIFY(!SqlDialect::supports(DbType::Sqlite, SqlDialect::Feature::CreateDatabase));
+        QVERIFY(SqlDialect::supports(DbType::MySql, SqlDialect::Feature::SqlDump));
+        QCOMPARE(ConnectionConfig::defaultPort(DbType::PostgreSql), 5432);
+        QCOMPARE(ConnectionConfig::defaultPort(DbType::MySql), 3306);
+    }
+
+    void dialectSplitting()
+    {
+        // PostgreSQL: dollar quoting, double-quoted identifiers, '#' is no comment, backslash is literal.
+        const QString pg = "CREATE FUNCTION f() RETURNS int AS $body$ SELECT 1; $body$ LANGUAGE sql;"
+                           "SELECT \"a;b\", 'x\\'; SELECT $$;$$";
+        const auto pgParts = SqlText::splitStatements(pg, DbType::PostgreSql);
+        QCOMPARE(pgParts.size(), 3);
+        QVERIFY(pgParts[0].text.endsWith("LANGUAGE sql"));
+        QCOMPARE(pgParts[1].text, QString("SELECT \"a;b\", 'x\\'"));
+        QCOMPARE(pgParts[2].text, QString("SELECT $$;$$"));
+        QCOMPARE(SqlText::splitStatements("SELECT 1 # x; SELECT 2", DbType::MySql).size(), 1);
+        QCOMPARE(SqlText::splitStatements("SELECT a#>'{x}' FROM t; SELECT 2", DbType::PostgreSql).size(), 2);
+
+        // SQLite: a trigger body is one statement, CASE ... END inside it included.
+        const QString lite = "CREATE TRIGGER t AFTER INSERT ON a BEGIN INSERT INTO b VALUES (CASE WHEN 1 THEN 2 END); "
+                             "DELETE FROM c; END; SELECT [x;y] FROM a; BEGIN; COMMIT;";
+        const auto liteParts = SqlText::splitStatements(lite, DbType::Sqlite);
+        QCOMPARE(liteParts.size(), 4);
+        QVERIFY(liteParts[0].text.endsWith("DELETE FROM c; END"));
+        QCOMPARE(liteParts[1].text, QString("SELECT [x;y] FROM a"));
+        QCOMPARE(liteParts[2].text, QString("BEGIN"));
+        QCOMPARE(SqlText::statementAt("SELECT 1;\nSELECT $$a;b$$;", 14, DbType::PostgreSql).text, QString("SELECT $$a;b$$"));
+    }
+
+    void dialectFilters()
+    {
+        const QStringList cols{"name", "n"};
+        const auto where = [&](DbType type, FilterOp op, const QString &value, FilterTarget target = FilterTarget::Column) {
+            return FilterSql::whereClause({{true, target, "name", op, value}}, cols, type);
+        };
+        QCOMPARE(where(DbType::PostgreSql, FilterOp::Contains, "a_b"), QString("CAST(\"name\" AS TEXT) ILIKE E'%a\\\\_b%'"));
+        QCOMPARE(where(DbType::PostgreSql, FilterOp::ContainsCs, "x"), QString("CAST(\"name\" AS TEXT) LIKE '%x%'"));
+        QCOMPARE(where(DbType::Sqlite, FilterOp::Contains, "a_b"), QString("\"name\" LIKE '%a\\_b%' ESCAPE '\\'"));
+        QVERIFY(where(DbType::Sqlite, FilterOp::StartsWithCs, "a*").contains("GLOB 'a[*]*'"));
+        QCOMPARE(where(DbType::PostgreSql, FilterOp::Eq, "1"), QString("\"name\" = '1'"));
+
+        FilterSql::SelectSpec spec;
+        spec.database = "public";
+        spec.table = "t";
+        spec.type = DbType::PostgreSql;
+        spec.orderBy = "id";
+        spec.limit = 10;
+        QCOMPARE(FilterSql::select(spec), QString("SELECT * FROM \"public\".\"t\" ORDER BY \"id\" LIMIT 10 OFFSET 0;"));
+    }
+
+    void dialectRowStatements()
+    {
+        const TableRef pg{"s", "t", DbType::PostgreSql};
+        QCOMPARE(RowFormatter::format(RowFormat::Insert, {"a", "b"}, {Row{1, QString("x'y")}}, pg),
+                 QString("INSERT INTO \"s\".\"t\" (\"a\", \"b\") VALUES ('1', 'x''y');"));
+
+        QList<ColumnInfo> columns{{"id", "t"}, {"v", "t"}};
+        TableEditModel model;
+        model.setTable({"main", "t", DbType::Sqlite}, columns, {Row{1, QString("a")}}, {}, 0);
+        model.setCell(0, 1, TableEditModel::Cell{TableEditModel::Cell::Kind::Value, QString("b")});
+        const QString update = model.pendingStatements().value(0);
+        QVERIFY2(update.contains("rowid = (SELECT rowid FROM \"main\".\"t\" WHERE"), qPrintable(update));
+        QVERIFY2(!update.contains("LIMIT 1;"), qPrintable(update));
+
+        TableEditModel inserts;
+        inserts.setTable({"public", "t", DbType::PostgreSql}, columns, {}, {}, 0);
+        inserts.addRow();
+        QCOMPARE(inserts.pendingStatements().value(0), QString("INSERT INTO \"public\".\"t\" DEFAULT VALUES;"));
     }
 
     void splitStatements()

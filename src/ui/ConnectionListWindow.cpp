@@ -349,10 +349,12 @@ void ConnectionListWindow::addConnection()
         selectGroup(chooser.createdGroup());
         return;
     }
-    if (!accepted || chooser.selectedType() != DbType::MySql)
+    if (!accepted)
         return;
 
     ConnectionConfig fresh;
+    fresh.dbType = chooser.selectedType();
+    fresh.port = ConnectionConfig::defaultPort(fresh.dbType);
     const QModelIndex current = ui->connectionTree->currentIndex();
     const QModelIndex group = current.data(ConnectionRoles::IsGroup).toBool() ? current : current.parent();
     fresh.group = group.data(ConnectionRoles::GroupKey).toString();
@@ -361,6 +363,13 @@ void ConnectionListWindow::addConnection()
 
 void ConnectionListWindow::openEditor(const ConnectionConfig &config)
 {
+    if (config.dbType == DbType::Sqlite) {
+        SqliteConnectionDialog dialog(m_store, config, this);
+        dialog.exec();
+        if (dialog.outcome() == SqliteConnectionDialog::Outcome::SavedAndConnect)
+            emit connectRequested(dialog.savedConfig());
+        return;
+    }
     MySqlConnectionDialog dialog(m_store, config, this);
     dialog.exec();
     if (dialog.outcome() == MySqlConnectionDialog::Outcome::SavedAndConnect)

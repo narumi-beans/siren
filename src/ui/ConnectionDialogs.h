@@ -7,6 +7,8 @@
 
 class ConnectionStore;
 class DbSession;
+class QButtonGroup;
+class QLineEdit;
 class QPushButton;
 class QSortFilterProxyModel;
 class QStandardItemModel;
@@ -103,6 +105,33 @@ private:
     ConnectionConfig m_saved;
     Outcome m_outcome = Outcome::Cancelled;
     DbSession *m_testSession = nullptr;
+};
+
+// S3 for SQLite: a name, a label and the database file. Also used to edit an existing connection.
+class SqliteConnectionDialog : public QDialog {
+    Q_OBJECT
+public:
+    using Outcome = MySqlConnectionDialog::Outcome;
+
+    SqliteConnectionDialog(ConnectionStore *store, ConnectionConfig initial, QWidget *parent = nullptr);
+    ~SqliteConnectionDialog() override;
+
+    Outcome outcome() const { return m_outcome; }
+    ConnectionConfig savedConfig() const { return m_saved; }
+
+private:
+    ConnectionConfig collect() const;
+    void runTest();
+    void submit(Outcome outcome);
+
+    ConnectionStore *m_store;
+    ConnectionConfig m_initial;
+    ConnectionConfig m_saved;
+    Outcome m_outcome = Outcome::Cancelled;
+    DbSession *m_testSession = nullptr;
+    QLineEdit *m_name = nullptr;
+    QLineEdit *m_file = nullptr;
+    QButtonGroup *m_labels = nullptr;
 };
 
 // S4-D. SPEC §6.10.

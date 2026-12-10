@@ -2,13 +2,14 @@
 
 #include "core/ConnectionConfig.h"
 #include "core/QueryResult.h"
-#include "db/MySqlClient.h"
+#include "db/DbClient.h"
 
 #include <QDateTime>
 #include <QObject>
 #include <QPointer>
 #include <QThread>
 #include <atomic>
+#include <mutex>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -25,8 +26,8 @@ public:
     // Stops the work at its next row or statement, and kills the statement it is waiting for.
     void cancel();
     bool isCancelled() const { return m_cancelled.load(); }
-    // For work that runs its statements on a connection of its own: cancel() kills there.
-    void setConnectionId(quint64 id) { m_connectionId = id; }
+    // For work that runs its statements on a connection of its own: cancel() stops them there.
+    void setCanceller(Canceller canceller);
 
     // For the work itself, on the worker thread. reportDue() is true about ten times a
     // second, so that a per-row caller does not format a message for every row.
@@ -44,7 +45,8 @@ private:
     DbSession *m_session;
     std::atomic<bool> m_cancelled{false};
     std::atomic<bool> m_running{false};
-    std::atomic<quint64> m_connectionId{0};  // 0: the session's connection
+    std::mutex m_cancellerMutex;
+    Canceller m_canceller;  // empty: the session's connection
     qint64 m_lastReportMs = -1;  // worker thread
 };
 
@@ -69,7 +71,7 @@ public:
     enum class State { Closed, Opening, Open, Reconnecting, Disconnected };
 
     struct ServerInfo {
-        QString version;     // "MySQL 8.4.3"
+        QString version;     // "MySQL 8.4.3", "PostgreSQL 17.6", "SQLite 3.51.0"
         QString tlsVersion;  // "TLSv1.3", empty when not encrypted
     };
 
@@ -104,10 +106,10 @@ public:
     // Runs `work` on the worker thread with exclusive use of the connection, in order with
     // everything else. It returns an error text, empty on success. Connect to the task's
     // signals right after this call.
-    using TaskWork = std::function<QString(MySqlClient &, DbTask &)>;
+    using TaskWork = std::function<QString(DbClient &, DbTask &)>;
     DbTask *runTask(TaskWork work);
 
-    // KILL QUERY for whatever is running now. Returns immediately.
+    // Stops whatever is running now (KILL QUERY, a PostgreSQL cancel request). Returns immediately.
     void cancel();
 
 signals:
@@ -127,7 +129,7 @@ private:
     };
 
     struct Job {
-        std::function<Loss(MySqlClient &)> run;                     // worker thread
+        std::function<Loss(DbClient &)> run;                        // worker thread
         std::function<void(const QString &reconnectError)> finish;  // main thread, after any reconnect
         bool repeated = false;
     };
@@ -137,6 +139,7 @@ private:
         ServerInfo info;
         quint64 threadId = 0;
         QString database;
+        Canceller canceller;
     };
 
     void enqueue(Job job);
@@ -144,7 +147,7 @@ private:
     void jobRan(Loss loss);
     void finishFront(const QString &reconnectError);
     void setDatabase(const QString &database);
-    void killQuery(quint64 connectionId);
+    static void runCanceller(const Canceller &canceller);
     friend class DbTask;
     static void describeLoss(QueryResult &result, const QString &message, const QString &reconnectError);
 
@@ -167,7 +170,8 @@ private:
 
     QThread m_thread;
     QObject *m_worker = nullptr;  // lives on m_thread; jobs are posted to it
-    std::unique_ptr<MySqlClient> m_client;  // only touched from m_thread
+    Canceller m_canceller;                 // stops what the session's connection runs
+    std::unique_ptr<DbClient> m_client;    // only touched from m_thread
     QString m_workerDatabase;               // only touched from m_thread: the connection's current database
     SshTunnel *m_tunnel = nullptr;
 };
