@@ -31,6 +31,7 @@ signals:
     void renameTableRequested(const QString &table, const QString &name, QWidget *origin);
     void tableRenamed(const QString &table, const QString &name, QWidget *origin);  // the server has renamed it
     void showDetailsRequested();                  // open right pane on 詳細
+    void tableDataChanged(const QString &table);  // rows were emptied behind the open tabs's back (TRUNCATE)
     void tablesChanged();                         // a table was created/renamed/dropped; LeftPane reloads
 
     // State notifications.

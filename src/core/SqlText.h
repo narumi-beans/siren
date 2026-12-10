@@ -12,6 +12,8 @@ QString quoteIdent(const QString &name);                          // `a``b`
 QString qualified(const QString &database, const QString &table);  // `db`.`t` (db may be empty)
 // NULL, X'..' for QByteArray, otherwise a single-quoted string with MySQL escapes.
 QString literal(const QVariant &value);
+// UNIX_TIMESTAMP() of a server DATETIME (read in the session's time zone) as local "yyyy-MM-dd HH:mm:ss"; "-" for NULL.
+QString localDateTime(const QVariant &epochSeconds);
 // Escapes % _ and \ so the value matches literally inside a LIKE pattern.
 QString escapeLike(const QString &value);
 

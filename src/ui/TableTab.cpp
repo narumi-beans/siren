@@ -38,6 +38,15 @@
 namespace {
 
 constexpr int kMaxColumnWidth = 360;
+// Room beyond what resizeColumnToContents() measures, so that the last glyph of a Japanese value (drawn
+// from a fallback font next to the Latin monospace one) is not clipped.
+constexpr int kColumnPadding = 16;
+
+void fitColumn(QTableView *view, int column)
+{
+    view->resizeColumnToContents(column);
+    view->setColumnWidth(column, qMin(view->columnWidth(column) + kColumnPadding, kMaxColumnWidth));
+}
 
 QString literal(const QString &s)
 {
@@ -124,6 +133,10 @@ TableTab::TableTab(WorkspaceContext *ctx, const QString &database, const QString
         emit undoStateChanged();
     });
 
+    connect(m_ctx, &WorkspaceContext::tableDataChanged, this, [this](const QString &table) {
+        if (table == m_table && m_ctx->database() == m_database && !m_data->hasChanges())
+            reloadCurrentTab();
+    });
     setupHeader();
     setupDataTable();
     setupFooter();
@@ -363,11 +376,11 @@ void TableTab::showHeaderMenu(const QPoint &pos)
         m_filterRows.first()->focusFirstField();
     });
     menu.addAction(tr("列幅を自動調整"), this, [this, section] {
-        ui->dataTable->resizeColumnToContents(section);
-        if (ui->dataTable->columnWidth(section) > kMaxColumnWidth)
-            ui->dataTable->setColumnWidth(section, kMaxColumnWidth);
+        fitColumn(ui->dataTable, section);
     });
-    menu.addAction(tr("列の位置をリセット"), this, [header] {
+    menu.addAction(tr("列の表示と位置をリセット"), this, [this, header] {
+        m_hiddenColumns.clear();
+        applyHiddenColumns();
         for (int logical = 0; logical < header->count(); ++logical)
             header->moveSection(header->visualIndex(logical), logical);
     });
@@ -557,10 +570,8 @@ void TableTab::loadData()
             if (row->columns() != names)
                 row->setColumns(names);
         if (m_tab == Tab::Data) {
-            ui->dataTable->resizeColumnsToContents();
             for (int c = 0; c < names.size(); ++c)
-                if (ui->dataTable->columnWidth(c) > kMaxColumnWidth)
-                    ui->dataTable->setColumnWidth(c, kMaxColumnWidth);
+                fitColumn(ui->dataTable, c);
             applyHiddenColumns();
             if (m_active)
                 emit m_ctx->selectionCleared();
@@ -787,10 +798,12 @@ void TableTab::copyRows(RowFormat format)
     if (rows.isEmpty())
         return;
     QStringList names;
+    QList<bool> numeric;
     QList<Row> values;
     QAbstractItemModel *model = ui->dataTable->model();
     if (model == m_data) {
         names = m_data->columnNames();
+        numeric = numericFlags(m_data->columns());
         for (int r : rows)
             values << m_data->rowValues(r);
     } else {
@@ -803,7 +816,7 @@ void TableTab::copyRows(RowFormat format)
             values << row;
         }
     }
-    QApplication::clipboard()->setText(RowFormatter::format(format, names, values, m_data->table(), m_keys));
+    QApplication::clipboard()->setText(RowFormatter::format(format, names, values, m_data->table(), m_keys, numeric));
 }
 
 void TableTab::copyCell(const QModelIndex &index)
@@ -953,7 +966,7 @@ void TableTab::exportPage()
     QSaveFile file(request->path);
     if (file.open(QIODevice::WriteOnly)) {
         RowWriter writer(request->format, &file, request->options);
-        writer.begin(m_data->columnNames());
+        writer.begin(m_data->columnNames(), numericFlags(m_data->columns()));
         for (int r = 0; r < m_data->rowCount(); ++r)
             writer.row(m_data->rowValues(r));
         writer.end();
@@ -1065,10 +1078,12 @@ void TableTab::renameFromHeader()
 {
     const QString name = ui->structureNameEdit->text().trimmed();
     if (!name.isEmpty() && name != m_table) {
-        if (hasPendingChanges()
-            && QMessageBox::question(this, tr("未確定の変更"), tr("コミットしていない変更があります。破棄して続けますか？"),
-                                     QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
-                   != QMessageBox::Discard) {
+        QString question = tr("テーブル「%1」の名前を「%2」に変更しますか？").arg(m_table, name);
+        if (hasPendingChanges())
+            question += QStringLiteral("\n\n") + tr("コミットしていない変更は破棄されます。");
+        if (QMessageBox::question(this, tr("テーブル名の変更"), question, QMessageBox::Yes | QMessageBox::Cancel,
+                                  QMessageBox::Cancel)
+            != QMessageBox::Yes) {
             ui->structureNameEdit->setText(m_table);
             return;
         }
@@ -1186,7 +1201,7 @@ void TableTab::showDdl()
     const QString table = m_table;
     const QStringList statements = {
         QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::qualified(m_database, table)),
-        QStringLiteral("SELECT ENGINE, AUTO_INCREMENT, TABLE_ROWS, CREATE_TIME FROM information_schema.TABLES "
+        QStringLiteral("SELECT ENGINE, AUTO_INCREMENT, TABLE_ROWS, UNIX_TIMESTAMP(CREATE_TIME) FROM information_schema.TABLES "
                        "WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
             .arg(literal(m_database), literal(table))};
     m_ctx->session()->execBatch(statements, false, this, [this, table](const QList<QueryResult> &results) {
@@ -1200,7 +1215,7 @@ void TableTab::showDdl()
         const Row info = results.at(1).rows.first();
         const auto field = [&info](int i) { return info.value(i).isNull() ? QStringLiteral("-") : info.value(i).toString(); };
         auto *header = new QLabel(tr("エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4")
-                                      .arg(field(0), field(1), field(2), field(3)),
+                                      .arg(field(0), field(1), field(2), SqlText::localDateTime(info.value(3))),
                                   text->window());
         header->setObjectName(QStringLiteral("ddlInfo"));
         header->setTextInteractionFlags(Qt::TextSelectableByMouse);

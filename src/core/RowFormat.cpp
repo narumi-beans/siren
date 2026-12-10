@@ -4,7 +4,7 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QJsonObject>
+#include <QRegularExpression>
 
 namespace RowFormatter {
 
@@ -70,19 +70,32 @@ QString mdField(const QVariant &cell)
     return s;
 }
 
-QJsonValue jsonValue(const QVariant &cell)
+QString jsonString(const QString &text)
 {
-    if (!cell.isValid() || cell.isNull())
-        return QJsonValue::Null;
-    return displayText(cell);
+    QString quoted = QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact));
+    return quoted.mid(1, quoted.size() - 2);
 }
 
-QJsonObject jsonObject(const QStringList &columns, const Row &row)
+// A numeric column's text is written as a JSON number when it is one (MySQL's NaN-free DECIMAL, INT, FLOAT).
+QString jsonValue(const QVariant &cell, bool numeric)
 {
-    QJsonObject o;
+    if (!cell.isValid() || cell.isNull())
+        return QStringLiteral("null");
+    const QString text = displayText(cell);
+    static const QRegularExpression number(QStringLiteral("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"));
+    if (numeric && cell.typeId() != QMetaType::QByteArray && number.match(text).hasMatch())
+        return text;
+    return jsonString(text);
+}
+
+// QJsonObject would sort the keys and merge equal names; this keeps the column order, indented like
+// QJsonDocument::Indented, without the final newline.
+QString jsonObject(const QStringList &columns, const QList<bool> &numeric, const Row &row)
+{
+    QStringList members;
     for (int i = 0; i < columns.size(); ++i)
-        o.insert(columns[i], jsonValue(row.value(i)));
-    return o;
+        members << QStringLiteral("    ") + jsonString(columns[i]) + QStringLiteral(": ") + jsonValue(row.value(i), numeric.value(i));
+    return members.isEmpty() ? QStringLiteral("{\n}") : QStringLiteral("{\n") + members.join(QStringLiteral(",\n")) + QStringLiteral("\n}");
 }
 
 QString keyPredicate(const QStringList &columns, const Row &row, const QStringList &keyColumns)
@@ -121,7 +134,7 @@ QString placeholder(const QVariant &cell)
 }
 
 QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows, const TableRef &table,
-               const QStringList &keyColumns)
+               const QStringList &keyColumns, const QList<bool> &numeric)
 {
     QStringList lines;
     const ExportOptions csv;
@@ -144,10 +157,12 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
             lines << csvLine(row, csv);
         break;
     case RowFormat::Json: {
-        QJsonArray array;
+        if (rows.isEmpty())
+            return QStringLiteral("[\n]");
+        QStringList objects;
         for (const Row &row : rows)
-            array << jsonObject(columns, row);
-        return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Indented)).trimmed();
+            objects << QStringLiteral("    ") + jsonObject(columns, numeric, row).replace('\n', QLatin1String("\n    "));
+        return QStringLiteral("[\n") + objects.join(QStringLiteral(",\n")) + QStringLiteral("\n]");
     }
     case RowFormat::Markdown: {
         QStringList header, rule;
@@ -199,12 +214,13 @@ void RowWriter::line(const QString &text)
     m_out->write(m_options.crlf ? "\r\n" : "\n");
 }
 
-void RowWriter::begin(const QStringList &columns)
+void RowWriter::begin(const QStringList &columns, const QList<bool> &numeric)
 {
     for (int i = 0; i < columns.size(); ++i) {
         if (m_options.columns.isEmpty() || m_options.columns.contains(columns[i])) {
             m_keep << i;
             m_columns << columns[i];
+            m_numeric << numeric.value(i);
         }
     }
     if (m_options.bom)
@@ -229,8 +245,7 @@ void RowWriter::row(const Row &row)
         line(RowFormatter::insertStatement(m_insertHead, kept));
     } else {
         // One element of QJsonDocument's indented array: the object's own lines, one level in.
-        QByteArray object = QJsonDocument(RowFormatter::jsonObject(m_columns, kept)).toJson(QJsonDocument::Indented);
-        object.chop(1);
+        QByteArray object = RowFormatter::jsonObject(m_columns, m_numeric, kept).toUtf8();
         QByteArray text = (m_rows == 0 ? "\n    " : ",\n    ") + object.replace("\n", "\n    ");
         // A raw newline in JSON is always a line end; the ones inside strings are escaped.
         m_out->write(m_options.crlf ? text.replace("\n", "\r\n") : text);

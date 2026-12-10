@@ -250,6 +250,9 @@ LeftPane::LeftPane(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent) :
 void LeftPane::setupTabs()
 {
     ui->leftTabGroup->setExclusive(true);
+    // Never narrower than the three tab labels need, in whatever language they are.
+    const QMargins margins = ui->leftPane->layout()->contentsMargins();
+    ui->leftPane->setMinimumWidth(qMax(ui->leftPane->minimumWidth(), ui->leftTabs->sizeHint().width() + margins.left() + margins.right()));
     ui->leftTabGroup->setId(ui->leftItemsTab, 0);
     ui->leftTabGroup->setId(ui->leftQueriesTab, 1);
     ui->leftTabGroup->setId(ui->leftHistoryTab, 2);
@@ -425,8 +428,23 @@ void LeftPane::rebuildObjects(const QueryResult &routines, const QueryResult &ta
     QStandardItem *tablesSection = section(tr("テーブル"));
     if (!tables.ok())
         addMessage(tablesSection, tables.error);
-    const QStringList pinned = AppSettings::pinnedTables(m_ctx->session()->config().id, m_ctx->database());
+    QStringList pinned = AppSettings::pinnedTables(m_ctx->session()->config().id, m_ctx->database());
     QList<Row> rows = tables.rows;
+    if (tables.ok()) {
+        // A table dropped by any means leaves no pin behind.
+        const QStringList stale = [&] {
+            QStringList gone;
+            for (const QString &name : std::as_const(pinned))
+                if (std::none_of(rows.begin(), rows.end(), [&](const Row &row) { return row.value(0).toString() == name; }))
+                    gone << name;
+            return gone;
+        }();
+        if (!stale.isEmpty()) {
+            for (const QString &name : stale)
+                pinned.removeAll(name);
+            AppSettings::setPinnedTables(m_ctx->session()->config().id, m_ctx->database(), pinned);
+        }
+    }
     std::stable_partition(rows.begin(), rows.end(), [&](const Row &row) { return pinned.contains(row.value(0).toString()); });
     for (const Row &row : rows) {
         const bool view = row.value(1).toString().contains(QLatin1String("VIEW"));
@@ -870,7 +888,7 @@ void LeftPane::showOverview(const QString &table)
     QWidget *window = ui->objectTree->window();
     m_ctx->session()->exec(
         QStringLiteral("SELECT ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, TABLE_COLLATION, TABLE_COMMENT, "
-                       "CREATE_TIME, UPDATE_TIME FROM information_schema.TABLES WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
+                       "UNIX_TIMESTAMP(CREATE_TIME), UNIX_TIMESTAMP(UPDATE_TIME) FROM information_schema.TABLES WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
             .arg(SqlText::literal(m_ctx->database()), SqlText::literal(table)),
         this,
         [window, table](const QueryResult &r) {
@@ -885,7 +903,8 @@ void LeftPane::showOverview(const QString &table)
             auto *layout = new QVBoxLayout(dialog);
             auto *text = new QLabel(r.ok() ? tr("エンジン: %1\n推定行数: %2\nデータサイズ: %3\nインデックスサイズ: %4\n照合順序: %5\n"
                                                 "コメント: %6\n作成日時: %7\n更新日時: %8")
-                                                 .arg(field(0), field(1), size(2), size(3), field(4), field(5), field(6), field(7))
+                                                 .arg(field(0), field(1), size(2), size(3), field(4), field(5), SqlText::localDateTime(info.value(6)),
+                                                      SqlText::localDateTime(info.value(7)))
                                            : r.error,
                                     dialog);
             text->setObjectName(QStringLiteral("overviewInfo"));
@@ -967,7 +986,11 @@ void LeftPane::runDestructive(const QString &action, const QStringList &tables)
     QStringList statements;
     for (const QString &t : tables)
         statements << scriptLine(action, t, views.contains(t));
-    runChange(statements, drop ? QStringList() : tables);
+    runChange(statements, drop ? QStringList() : tables, [this, drop, tables] {
+        if (!drop)
+            for (const QString &t : tables)
+                emit m_ctx->tableDataChanged(t);
+    });
 }
 
 void LeftPane::runChange(const QStringList &statements, const QStringList &reselect, const std::function<void()> &onOk)

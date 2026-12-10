@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     // Wayland compositors match a window to its desktop file, and so to its icon, by this id.
     QGuiApplication::setDesktopFileName(QStringLiteral(SIREN_APP_ID));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/app/icon.png")));
-    QApplication::setStyle(QStringLiteral("Fusion"));
+    QApplication::setStyle(Theme::createStyle());
 
 #ifdef Q_OS_MACOS
     // The menu bar stays when the last window closes, as on every Mac application.

@@ -821,8 +821,8 @@ private slots:
         QCOMPARE(runTask(session, [=](MySqlClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Json, json); }),
                  QString("missing: Table 'siren_test.no_such_table' doesn't exist"));
         QCOMPARE(fileBytes(dir.filePath("e.json")),
-                 QByteArray("[\n    {\n        \"b\": \"0x00FF\",\n        \"id\": \"1\",\n        \"name\": \"a,\\\"b\\\"\"\n    },\n"
-                            "    {\n        \"b\": null,\n        \"id\": \"2\",\n        \"name\": null\n    }\n]\n"));
+                 QByteArray("[\n    {\n        \"id\": 1,\n        \"name\": \"a,\\\"b\\\"\",\n        \"b\": \"0x00FF\"\n    },\n"
+                            "    {\n        \"id\": 2,\n        \"name\": null,\n        \"b\": null\n    }\n]\n"));
         QVERIFY(!QFile::exists(dir.filePath("no.json")));
         QCOMPARE(fileBytes(dir.filePath("empty.json")), QByteArray("[\n]\n"));
     }

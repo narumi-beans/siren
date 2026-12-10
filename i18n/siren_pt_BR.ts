@@ -2580,10 +2580,6 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
         <translation>Ajustar largura da coluna</translation>
     </message>
     <message>
-        <source>列の位置をリセット</source>
-        <translation>Redefinir ordem das colunas</translation>
-    </message>
-    <message>
         <source>列の全値をコピー</source>
         <translation>Copiar todos os valores da coluna</translation>
     </message>
@@ -2666,6 +2662,22 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
     <message>
         <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
         <translation>Mecanismo: %1  AUTO_INCREMENT: %2  Linhas estimadas: %3  Criada em: %4</translation>
+    </message>
+    <message>
+        <source>列の表示と位置をリセット</source>
+        <translation>Redefinir visibilidade e ordem das colunas</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」の名前を「%2」に変更しますか？</source>
+        <translation>Renomear a tabela “%1” para “%2”?</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更は破棄されます。</source>
+        <translation>As alterações não confirmadas serão descartadas.</translation>
+    </message>
+    <message>
+        <source>テーブル名の変更</source>
+        <translation>Renomear tabela</translation>
     </message>
 </context>
 <context>
@@ -2753,6 +2765,10 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
     <message>
         <source>%1 は既にあります。上書きしますか？</source>
         <translation>%1 já existe. Deseja substituí-lo?</translation>
+    </message>
+    <message>
+        <source>テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で削除してから作り直します。</source>
+        <translation>É um dump da tabela inteira. Ao importar, uma tabela com o mesmo nome é removida com DROP TABLE IF EXISTS e criada novamente.</translation>
     </message>
 </context>
 <context>

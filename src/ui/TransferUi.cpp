@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -174,6 +175,14 @@ std::optional<ExportRequest> askExport(QWidget *parent, const QString &title, co
     form->addRow(Text::tr("改行"), newline);
     form->addRow(Text::tr("文字コード"), encoding);
 
+    auto *dumpNote = new QLabel(Text::tr("テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で"
+                                         "削除してから作り直します。"),
+                                &dialog);
+    dumpNote->setObjectName(QStringLiteral("exportDumpNote"));
+    dumpNote->setWordWrap(true);
+    dumpNote->setProperty("role", "empty");
+    form->addRow(dumpNote);
+
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(Text::tr("エクスポート"));
     buttons->button(QDialogButtonBox::Cancel)->setText(Text::tr("キャンセル"));
@@ -193,6 +202,7 @@ std::optional<ExportRequest> askExport(QWidget *parent, const QString &title, co
         for (QWidget *w : {static_cast<QWidget *>(delimiter), static_cast<QWidget *>(quote), static_cast<QWidget *>(header),
                            static_cast<QWidget *>(nullText)})
             w->setEnabled(f == RowFormat::Csv);
+        dumpNote->setVisible(dump);
         newline->setEnabled(!dump);
         encoding->setEnabled(!dump);
         if (list)

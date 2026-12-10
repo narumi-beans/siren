@@ -2578,10 +2578,6 @@ TLS：%2</translation>
         <translation>自动调整列宽</translation>
     </message>
     <message>
-        <source>列の位置をリセット</source>
-        <translation>重置列顺序</translation>
-    </message>
-    <message>
         <source>列の全値をコピー</source>
         <translation>复制整列的值</translation>
     </message>
@@ -2664,6 +2660,22 @@ TLS：%2</translation>
     <message>
         <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
         <translation>引擎: %1  AUTO_INCREMENT: %2  预估行数: %3  创建时间: %4</translation>
+    </message>
+    <message>
+        <source>列の表示と位置をリセット</source>
+        <translation>重置列的显示与顺序</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」の名前を「%2」に変更しますか？</source>
+        <translation>要将表“%1”重命名为“%2”吗？</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更は破棄されます。</source>
+        <translation>尚未提交的更改将被丢弃。</translation>
+    </message>
+    <message>
+        <source>テーブル名の変更</source>
+        <translation>重命名表</translation>
     </message>
 </context>
 <context>
@@ -2751,6 +2763,10 @@ TLS：%2</translation>
     <message>
         <source>%1 は既にあります。上書きしますか？</source>
         <translation>%1 已存在。要覆盖吗？</translation>
+    </message>
+    <message>
+        <source>テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で削除してから作り直します。</source>
+        <translation>这是整张表的转储。导入时，如果存在同名的表，会先用 DROP TABLE IF EXISTS 删除再重新创建。</translation>
     </message>
 </context>
 <context>

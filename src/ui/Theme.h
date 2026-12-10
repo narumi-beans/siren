@@ -18,6 +18,8 @@ struct ThemeTokens {
         modified, modifiedText;  // edited-but-uncommitted cells
 };
 
+class QStyle;
+
 class Theme : public QObject {
     Q_OBJECT
 public:
@@ -38,6 +40,9 @@ public:
     static QIcon icon(const QString &name, QColor ThemeTokens::*color = nullptr);
     // Colored DB tile icon for S2 (MySQL / PostgreSQL / SQLite).
     static QIcon dbTypeIcon(const QColor &background, int size = 40);
+
+    // Fusion, with the icons the themes need.
+    static QStyle *createStyle();
 
     static QFont monoFont(int pixelSize = 12);
 

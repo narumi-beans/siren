@@ -40,7 +40,7 @@ QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QL
         Fetch fetch;
         fetch.sink = [&](const QueryResult &header, const Row &row) {
             if (!begun) {
-                writer.begin(header.columnNames());
+                writer.begin(header.columnNames(), header.numericFlags());
                 begun = true;
             }
             writer.row(row);
@@ -56,7 +56,7 @@ QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QL
             continue;
         }
         if (!begun)
-            writer.begin(r.columnNames());
+            writer.begin(r.columnNames(), r.numericFlags());
         writer.end();
         if (!file.commit())
             errors << fileError(file);

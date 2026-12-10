@@ -127,6 +127,9 @@ void ProcessListDialog::refresh()
                     m_table->selectRow(at);
             }
             m_table->resizeColumnsToContents();
+            // Sizing to contents leaves the last section at its content width; stretch it to the frame again.
+            m_table->horizontalHeader()->setStretchLastSection(false);
+            m_table->horizontalHeader()->setStretchLastSection(true);
             m_status->setText(tr("%1 件").arg(r.rows.size()));
             updateButtons();
         },

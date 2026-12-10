@@ -7,7 +7,6 @@
 #include "ui/CodeEditor.h"
 #include "ui/EditCommands.h"
 #include "ui/FindBar.h"
-#include "ui/SchemaCache.h"
 #include "ui/SqlCompleter.h"
 #include "ui/Theme.h"
 #include "ui/TransferUi.h"
@@ -400,9 +399,9 @@ void SqlEditorTab::run(const QString &sql)
     m_ctx->session()->execBatch(
         list, false, this,
         [this, count, list](const QList<QueryResult> &results) {
-            // DDL run from here changes what completion should offer.
+            // DDL run from here changes the sidebar, quick open and what completion should offer.
             if (std::any_of(list.begin(), list.end(), SqlText::changesSchema))
-                SchemaCache::of(m_ctx)->refresh();
+                emit m_ctx->tablesChanged();
             setRunning(false);
             showResults(results, count);
             emit finished();
@@ -483,7 +482,7 @@ void SqlEditorTab::showResult(const QueryResult &result)
         m_exportButton->setEnabled(true);
         m_resultTable->resizeColumnsToContents();
         for (int c = 0; c < m_model->columnCount(); ++c)
-            m_resultTable->setColumnWidth(c, qMin(m_resultTable->columnWidth(c) + 8, 360));
+            m_resultTable->setColumnWidth(c, qMin(m_resultTable->columnWidth(c) + 16, 360));
         m_info->setText(result.truncated
                             ? tr("先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms")
                                   .arg(result.rows.size())
@@ -680,7 +679,7 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format, ExportO
     QSaveFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
         RowWriter writer(format, &file, options);
-        writer.begin(result.columnNames());
+        writer.begin(result.columnNames(), result.numericFlags());
         for (const Row &row : result.rows)
             writer.row(row);
         writer.end();
@@ -760,8 +759,11 @@ void SqlEditorTab::copySelection(RowFormat format)
     std::sort(cols.begin(), cols.end());
     const QueryResult &result = m_model->result();
     QStringList names;
-    for (int c : cols)
+    QList<bool> numeric;
+    for (int c : cols) {
         names << result.columns.value(c).name;
+        numeric << result.columns.value(c).numeric;
+    }
     QList<Row> out;
     for (int r : rows) {
         Row row;
@@ -769,5 +771,5 @@ void SqlEditorTab::copySelection(RowFormat format)
             row << result.rows.value(r).value(c);
         out << row;
     }
-    QApplication::clipboard()->setText(RowFormatter::format(format, names, out, {{}, result.sourceTable()}));
+    QApplication::clipboard()->setText(RowFormatter::format(format, names, out, {{}, result.sourceTable()}, {}, numeric));
 }

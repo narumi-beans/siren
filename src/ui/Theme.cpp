@@ -12,11 +12,39 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmapCache>
+#include <QProxyStyle>
 #include <QStyle>
 #include <QSvgRenderer>
 #include <QWidgetAction>
 
 namespace {
+
+// Fusion draws the question mark of QMessageBox in a dark blue that vanishes on the dark theme.
+class SirenStyle : public QProxyStyle {
+public:
+    SirenStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+
+    QIcon standardIcon(StandardPixmap which, const QStyleOption *option, const QWidget *widget) const override
+    {
+        if (which != SP_MessageBoxQuestion)
+            return QProxyStyle::standardIcon(which, option, widget);
+        const int size = 64;
+        QPixmap pm(size, size);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(Theme::instance().tokens().highlight);
+        p.drawEllipse(QRectF(2, 2, size - 4, size - 4));
+        p.setPen(Qt::white);
+        QFont font = p.font();
+        font.setPixelSize(40);
+        font.setBold(true);
+        p.setFont(font);
+        p.drawText(QRectF(0, 0, size, size), Qt::AlignCenter, QStringLiteral("?"));
+        return QIcon(pm);
+    }
+};
 
 const ThemeTokens kDark{
     "#232629", "#1b1e20", "#202326", "#2a2e32", "#3b4045", "#4b5157", "#31363b", "#e6e6e6", "#a9adb2",
@@ -107,6 +135,11 @@ ChipColors Theme::chipColors(EnvLabel label) const
 void Theme::applySaved()
 {
     apply(AppSettings::darkTheme() ? Mode::Dark : Mode::Light);
+}
+
+QStyle *Theme::createStyle()
+{
+    return new SirenStyle;
 }
 
 void Theme::apply(Mode mode)

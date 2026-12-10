@@ -120,7 +120,7 @@
       <item>
        <layout class="QHBoxLayout" name="filterActionsLayout">
         <property name="spacing">
-         <number>6</number>
+         <number>12</number>
         </property>
         <item>
          <widget class="QToolButton" name="filterSettingsButton">

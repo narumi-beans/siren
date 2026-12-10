@@ -116,6 +116,8 @@ QCheckBox::indicator {
 }
 QCheckBox::indicator:checked { background-color: #3d7ac7; border-color: #3d7ac7; }
 QCheckBox:disabled { color: #7d8287; }
+QCheckBox::indicator:disabled { background-color: #2a2e31; border-color: #3a3f44; }
+QCheckBox::indicator:checked:disabled { background-color: #4a5560; border-color: #4a5560; }
 
 /* ---------- ボタン ---------- */
 QPushButton {

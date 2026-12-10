@@ -2578,10 +2578,6 @@ TLS: %2</translation>
         <translation>열 너비 자동 조정</translation>
     </message>
     <message>
-        <source>列の位置をリセット</source>
-        <translation>열 위치 초기화</translation>
-    </message>
-    <message>
         <source>列の全値をコピー</source>
         <translation>열의 모든 값 복사</translation>
     </message>
@@ -2664,6 +2660,22 @@ TLS: %2</translation>
     <message>
         <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
         <translation>엔진: %1  AUTO_INCREMENT: %2  예상 행 수: %3  생성 시각: %4</translation>
+    </message>
+    <message>
+        <source>列の表示と位置をリセット</source>
+        <translation>열 표시와 순서 초기화</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」の名前を「%2」に変更しますか？</source>
+        <translation>테이블 「%1」의 이름을 「%2」(으)로 변경하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更は破棄されます。</source>
+        <translation>커밋하지 않은 변경 사항은 취소됩니다.</translation>
+    </message>
+    <message>
+        <source>テーブル名の変更</source>
+        <translation>테이블 이름 변경</translation>
     </message>
 </context>
 <context>
@@ -2751,6 +2763,10 @@ TLS: %2</translation>
     <message>
         <source>%1 は既にあります。上書きしますか？</source>
         <translation>%1이(가) 이미 있습니다. 덮어쓰시겠습니까?</translation>
+    </message>
+    <message>
+        <source>テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で削除してから作り直します。</source>
+        <translation>테이블 전체의 덤프입니다. 가져올 때 같은 이름의 테이블이 있으면 DROP TABLE IF EXISTS로 삭제한 뒤 다시 만듭니다.</translation>
     </message>
 </context>
 <context>

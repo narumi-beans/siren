@@ -1,5 +1,6 @@
 #include "core/SqlText.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QSet>
 
@@ -215,6 +216,13 @@ QString quoteIdent(const QString &name)
 QString qualified(const QString &database, const QString &table)
 {
     return database.isEmpty() ? quoteIdent(table) : quoteIdent(database) + '.' + quoteIdent(table);
+}
+
+QString localDateTime(const QVariant &epochSeconds)
+{
+    if (!epochSeconds.isValid() || epochSeconds.isNull())
+        return QStringLiteral("-");
+    return QDateTime::fromSecsSinceEpoch(epochSeconds.toLongLong()).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
 }
 
 QString literal(const QVariant &value)

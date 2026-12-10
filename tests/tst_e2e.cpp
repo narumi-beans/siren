@@ -1123,7 +1123,7 @@ private slots:
         answerNextMessageBox("exportShownButton");
         tab.exportResultTo(shown, RowFormat::Json);
         QCOMPARE(fileBytes(shown).count("\"id\""), 1000);
-        QVERIFY(fileBytes(shown).endsWith("        \"id\": \"1000\"\n    }\n]\n"));
+        QVERIFY(fileBytes(shown).endsWith("        \"id\": 1000\n    }\n]\n"));
         QSettings().remove("resultRowLimit");
     }
 

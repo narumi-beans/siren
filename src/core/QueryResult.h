@@ -26,6 +26,14 @@ enum class Delivery {
     Unknown,   // sent, but the connection broke before the reply: it may or may not have run
 };
 
+inline QList<bool> numericFlags(const QList<ColumnInfo> &columns)
+{
+    QList<bool> flags;
+    for (const ColumnInfo &c : columns)
+        flags << c.numeric;
+    return flags;
+}
+
 struct QueryResult {
     QString sql;
     QString error;            // empty on success
@@ -50,6 +58,7 @@ struct QueryResult {
         }
         return table;
     }
+    QList<bool> numericFlags() const { return ::numericFlags(columns); }
     QStringList columnNames() const
     {
         QStringList names;

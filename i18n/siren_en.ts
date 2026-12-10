@@ -2580,10 +2580,6 @@ Nothing changes in the database until you commit.</translation>
         <translation>Auto-fit column width</translation>
     </message>
     <message>
-        <source>列の位置をリセット</source>
-        <translation>Reset column order</translation>
-    </message>
-    <message>
         <source>列の全値をコピー</source>
         <translation>Copy all values in column</translation>
     </message>
@@ -2666,6 +2662,22 @@ Nothing changes in the database until you commit.</translation>
     <message>
         <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
         <translation>Engine: %1  AUTO_INCREMENT: %2  Estimated rows: %3  Created: %4</translation>
+    </message>
+    <message>
+        <source>列の表示と位置をリセット</source>
+        <translation>Reset column visibility and order</translation>
+    </message>
+    <message>
+        <source>テーブル「%1」の名前を「%2」に変更しますか？</source>
+        <translation>Rename table “%1” to “%2”?</translation>
+    </message>
+    <message>
+        <source>コミットしていない変更は破棄されます。</source>
+        <translation>Changes that are not committed will be discarded.</translation>
+    </message>
+    <message>
+        <source>テーブル名の変更</source>
+        <translation>Rename Table</translation>
     </message>
 </context>
 <context>
@@ -2753,6 +2765,10 @@ Nothing changes in the database until you commit.</translation>
     <message>
         <source>%1 は既にあります。上書きしますか？</source>
         <translation>%1 already exists. Overwrite it?</translation>
+    </message>
+    <message>
+        <source>テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で削除してから作り直します。</source>
+        <translation>This is a dump of the whole table. When imported, a table of the same name is dropped with DROP TABLE IF EXISTS and created again.</translation>
     </message>
 </context>
 <context>

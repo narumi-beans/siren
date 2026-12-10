@@ -63,6 +63,7 @@ struct Page {
     // An empty title leaves the label column empty (a check box carries its own text).
     void add(const QString &title, QWidget *field, QWidget *below = nullptr)
     {
+        grid->setRowStretch(row, 0);
         if (!title.isEmpty()) {
             auto *label = new QLabel(title, grid->parentWidget());
             label->setBuddy(field);
@@ -72,6 +73,7 @@ struct Page {
         if (below)
             grid->addWidget(below, row++, 1);
         grid->setRowMinimumHeight(row++, 10);
+        grid->setRowStretch(row, 1);  // spare height goes below the last row, not between the rows
     }
 };
 

@@ -22,7 +22,8 @@ QString displayText(const QVariant &cell);  // "NULL" for null, hex for binary
 // string so that the two can be told apart. Empty for any other value.
 QString placeholder(const QVariant &cell);
 QString format(RowFormat format, const QStringList &columns, const QList<Row> &rows,
-               const TableRef &table = {}, const QStringList &keyColumns = {});
+               const TableRef &table = {}, const QStringList &keyColumns = {},
+               const QList<bool> &numeric = {});  // numeric: per column, JSON writes its values as numbers
 
 } // namespace RowFormatter
 
@@ -48,7 +49,7 @@ public:
     // format is RowFormat::Csv, Json or Insert.
     RowWriter(RowFormat format, QIODevice *out, const ExportOptions &options = {});
 
-    void begin(const QStringList &columns);
+    void begin(const QStringList &columns, const QList<bool> &numeric = {});
     void row(const Row &row);
     void end();
     qint64 rowCount() const { return m_rows; }
@@ -61,6 +62,7 @@ private:
     ExportOptions m_options;
     QList<int> m_keep;      // indexes of the columns written
     QStringList m_columns;  // their names
+    QList<bool> m_numeric;  // whether each is numeric
     QString m_insertHead;
     qint64 m_rows = 0;
 };

@@ -19,6 +19,12 @@
 #include "ui/SqlEditorTab.h"
 #include "ui/TableTab.h"
 #include "ui/Theme.h"
+#include <QDateTime>
+#include <QImage>
+#include <QSplitter>
+#include <QTimeZone>
+#include <time.h>
+#include <QStyle>
 #include "ui/WorkTabs.h"
 #include "ui/WorkspaceContext.h"
 
@@ -1024,6 +1030,72 @@ private slots:
         QCOMPARE(AppSettings::pinnedTables(connection, "siren_shell"), QStringList());
     }
 
+    void workspaceLeftTabsKeepTheirLabels()
+    {
+        m_window->resize(900, 700);
+        auto *split = child<QSplitter>(m_window, "mainSplitter");
+        split->setSizes({100, 500, 300});
+        QApplication::processEvents();
+        for (const char *name : {"leftItemsTab", "leftQueriesTab", "leftHistoryTab"}) {
+            auto *b = child<QToolButton>(m_window, name);
+            QVERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QString("%1 is %2px, wants %3px").arg(b->text()).arg(b->width()).arg(b->sizeHint().width())));
+        }
+    }
+
+    void workspaceDataColumnsFitTheirText()
+    {
+        execOk("CREATE TABLE siren_shell.cjk_t (id INT, memo VARCHAR(40));");
+        execOk("INSERT INTO siren_shell.cjk_t VALUES (1, 'これは日本語のメモ欄です。長めの文章'), (2, 'abc');");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.cjk_t;"); });
+        emit m_ctx->openTableRequested("cjk_t");
+        auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
+        QVERIFY(tab);
+        auto *grid = child<QTableView>(tab, "dataTable");
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 2, 15000);
+        const QString text = grid->model()->index(0, 1).data().toString();
+        QVERIFY2(grid->columnWidth(1) >= grid->fontMetrics().horizontalAdvance(text) + 16,
+                 qPrintable(QString("column is %1px for %2px of text").arg(grid->columnWidth(1)).arg(grid->fontMetrics().horizontalAdvance(text))));
+    }
+
+    void workspaceFilterHintDoesNotTouchTheClearButton()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        grid->setFocus();
+        QTest::keyClick(grid, Qt::Key_F, Qt::ControlModifier);
+        QApplication::processEvents();
+        auto *hint = child<QLabel>(items, "filterShortcutsLabel");
+        auto *clear = child<QPushButton>(items, "filterClearButton");
+        QVERIFY(hint->isVisible());
+        const int gap = clear->geometry().left() - hint->geometry().right() - 1;
+        QVERIFY2(gap >= 12, qPrintable(QString("hint ends %1px before the clear button").arg(gap)));
+    }
+
+    void questionIconUsesTheThemeColor()
+    {
+        std::unique_ptr<QStyle> style(Theme::createStyle());
+        const QImage image = style->standardIcon(QStyle::SP_MessageBoxQuestion).pixmap(64).toImage();
+        QCOMPARE(image.pixelColor(8, 32).name(), Theme::instance().tokens().highlight.name());
+        QVERIFY(!style->standardIcon(QStyle::SP_MessageBoxWarning).isNull());
+    }
+
+    void workspaceDroppedTablesLoseTheirPin()
+    {
+        const QString connection = m_session->config().id;
+        execOk("CREATE TABLE siren_shell.pin_gone (id INT);");
+        const auto cleanup = qScopeGuard([&] {
+            execOk("DROP TABLE IF EXISTS siren_shell.pin_gone;");
+            AppSettings::setPinnedTables(connection, "siren_shell", {});
+        });
+        reloadSidebar({"items", "pin_gone"});
+        tableMenu("pin_gone", "先頭に固定");
+        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "siren_shell"), QStringList({"pin_gone"}), 15000);
+        execOk("DROP TABLE siren_shell.pin_gone;");
+        reloadSidebar({"items"});
+        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "siren_shell"), QStringList(), 15000);
+    }
+
     void workspaceTableMenuShowsTheOverview()
     {
         execOk("CREATE TABLE siren_shell.ovw_t (id INT) ENGINE=InnoDB COMMENT='seeded comment';");
@@ -1039,6 +1111,32 @@ private slots:
                  qPrintable(info->text()));
         info->window()->close();
         QVERIFY(!tableMenu("items").contains("項目の概要 (off)"));
+    }
+
+    void workspaceCreationTimeIsShownInLocalTime()
+    {
+        execOk("CREATE TABLE siren_shell.tz_t (id INT);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.tz_t;"); });
+        const QByteArray oldZone = qgetenv("TZ");
+        qputenv("TZ", "Asia/Tokyo");
+        tzset();
+        const auto restore = qScopeGuard([&] {
+            if (oldZone.isNull())
+                qunsetenv("TZ");
+            else
+                qputenv("TZ", oldZone);
+            tzset();
+        });
+        const qint64 epoch = scalar("SELECT UNIX_TIMESTAMP(CREATE_TIME) FROM information_schema.TABLES "
+                                    "WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'tz_t'").toLongLong();
+        QVERIFY(epoch > 0);
+        const QString expected = QDateTime::fromSecsSinceEpoch(epoch).toTimeZone(QTimeZone("Asia/Tokyo")).toString("yyyy-MM-dd HH:mm:ss");
+        reloadSidebar({"items", "tz_t"});
+        tableMenu("tz_t", "項目の概要");
+        QTRY_VERIFY_WITH_TIMEOUT(m_window->findChild<QLabel *>("overviewInfo"), 15000);
+        auto *info = child<QLabel>(m_window, "overviewInfo");
+        QVERIFY2(info->text().contains("作成日時: " + expected + "\n"), qPrintable(info->text() + " / " + expected));
+        info->window()->close();
     }
 
     void workspaceFileMenuOpensAndRemembersSqlFiles()
@@ -1174,6 +1272,7 @@ private slots:
                                  15000);
         auto *table = child<QTableWidget>(m_window, "processTable");
         auto *dialog = table->window();
+        QTRY_VERIFY_WITH_TIMEOUT(table->horizontalHeader()->length() >= table->viewport()->width(), 5000);
         const QStringList headers = [&] {
             QStringList h;
             for (int c = 0; c < table->columnCount(); ++c)
@@ -1465,7 +1564,7 @@ private slots:
         };
 
         QCOMPARE(click(), QStringList({"列名をコピー", "この列を非表示", "この列でフィルタリング", "列幅を自動調整",
-                                       "列の位置をリセット", "昇順で並べ替え", "降順で並べ替え", "並べ替えを解除 (off)"}));
+                                       "列の表示と位置をリセット", "昇順で並べ替え", "降順で並べ替え", "並べ替えを解除 (off)"}));
         QApplication::clipboard()->setText("stale");
         click("列名をコピー");
         QCOMPARE(QApplication::clipboard()->text(), QString("name"));
@@ -1630,12 +1729,46 @@ private slots:
         QVERIFY(grid->isColumnHidden(1));
         QVERIFY(!grid->isColumnHidden(0));
 
-        click(0, "列の位置をリセット");
+        click(0, "列の表示と位置をリセット");
         QCOMPARE(header->visualIndex(0), 0);
         QCOMPARE(header->visualIndex(1), 1);
+        QVERIFY(!grid->isColumnHidden(1));
 
         child<QToolButton>(items, "structureTabButton")->click();
         QVERIFY(!header->sectionsMovable());
+    }
+
+    void workspaceTruncateReloadsTheOpenTableTab()
+    {
+        execOk("CREATE TABLE siren_shell.trn_t (id INT PRIMARY KEY);");
+        execOk("INSERT INTO siren_shell.trn_t VALUES (1),(2),(3);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.trn_t;"); });
+        emit m_ctx->openTableRequested("trn_t");
+        auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
+        QVERIFY(tab);
+        auto *grid = child<QTableView>(tab, "dataTable");
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
+
+        emit m_ctx->tablesChanged();
+        QTRY_VERIFY_WITH_TIMEOUT(sidebarTables().contains("trn_t"), 15000);
+        auto confirm = onModal([](QWidget *w) {
+            for (QAbstractButton *b : qobject_cast<QMessageBox *>(w)->buttons())
+                if (b->text() == "空にする")
+                    b->click();
+        });
+        tableMenu("trn_t", "データを空にする（TRUNCATE）…");
+        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM siren_shell.trn_t"), QString("0"), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 0, 15000);
+    }
+
+    void workspaceEditorDdlReachesTheSidebar()
+    {
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.edd_t;"); });
+        emit m_ctx->openSqlRequested("CREATE TABLE siren_shell.edd_t (id INT);");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        query->runAll();
+        QTRY_VERIFY_WITH_TIMEOUT(sidebarTables().contains("edd_t"), 15000);
     }
 
     void workspaceStructureNameRenamesTheTable()
@@ -1667,31 +1800,43 @@ private slots:
             QCOMPARE(edit->text(), QString("ren_a"));
         }
 
-        QString warning;
-        answerNextMessageBox(this, &warning);
+        QStringList asked;
+        auto yes = clickBoxes(QMessageBox::Yes, &asked);
         edit->setText("items");
         QTest::keyClick(edit, Qt::Key_Return);
-        QCOMPARE(warning, QString("「items」という名前のテーブルは既にあります。"));
+        QCOMPARE(asked, QStringList({"テーブル「ren_a」の名前を「items」に変更しますか？",
+                                     "「items」という名前のテーブルは既にあります。"}));
         QCOMPARE(edit->text(), QString("ren_a"));
         QCOMPARE(tables("ren_a"), QString("1"));
+
+        yes.reset();
+        asked.clear();
+        auto no = clickBoxes(QMessageBox::Cancel, &asked);
+        edit->setText("ren_b");
+        QTest::keyClick(edit, Qt::Key_Return);
+        QCOMPARE(asked, QStringList({"テーブル「ren_a」の名前を「ren_b」に変更しますか？"}));
+        QCOMPARE(tables("ren_a"), QString("1"));
+        QCOMPARE(tables("ren_b"), QString("0"));
+        no.reset();
 
         auto *grid = child<QTableView>(tab, "dataTable");
         rightClick(grid->viewport(), QPoint(5, 200), "列を追加");
         QCOMPARE(tab->pendingStatements().size(), 1);
-        QStringList asked;
+        const QString confirmText = "テーブル「ren_a」の名前を「ren_b」に変更しますか？\n\nコミットしていない変更は破棄されます。";
+        asked.clear();
         auto cancel = clickBoxes(QMessageBox::Cancel, &asked);
         edit->setText("ren_b");
         QTest::keyClick(edit, Qt::Key_Return);
-        QCOMPARE(asked, QStringList({"コミットしていない変更があります。破棄して続けますか？"}));
+        QCOMPARE(asked, QStringList({confirmText}));
         QCOMPARE(tab->pendingStatements().size(), 1);
         QCOMPARE(tables("ren_b"), QString("0"));
         QCOMPARE(edit->text(), QString("ren_a"));
 
         asked.clear();
-        cancel = clickBoxes(QMessageBox::Discard, &asked);
+        cancel = clickBoxes(QMessageBox::Yes, &asked);
         edit->setText("ren_b");
         QTest::keyClick(edit, Qt::Key_Return);
-        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked, QStringList({confirmText}));
         QTRY_COMPARE_WITH_TIMEOUT(tables("ren_b"), QString("1"), 15000);
         QCOMPARE(tables("ren_a"), QString("0"));
         QCOMPARE(scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'ren_b'"),
@@ -1716,11 +1861,11 @@ private slots:
         QCOMPARE(items->pendingStatements().size(), 1);
 
         QStringList boxes;
-        const auto discard = clickBoxes(QMessageBox::Discard, &boxes);
+        const auto yes = clickBoxes(QMessageBox::Yes, &boxes);
         auto *edit = child<QLineEdit>(items, "structureNameEdit");
         edit->setText("ren_taken");
         QTest::keyClick(edit, Qt::Key_Return);
-        QCOMPARE(boxes, QStringList({"コミットしていない変更があります。破棄して続けますか？",
+        QCOMPARE(boxes, QStringList({"テーブル「items」の名前を「ren_taken」に変更しますか？\n\nコミットしていない変更は破棄されます。",
                                      "「ren_taken」という名前のテーブルは既にあります。"}));
         QCOMPARE(items->pendingStatements().size(), 1);
         QCOMPARE(edit->text(), QString("items"));
@@ -1985,7 +2130,7 @@ private slots:
         QCOMPARE(QApplication::clipboard()->text(), QString("id,name\n1,a\n2,b"));
         click("形式を指定してコピー/JSON");
         QCOMPARE(QApplication::clipboard()->text(),
-                 QString("[\n    {\n        \"id\": \"1\",\n        \"name\": \"a\"\n    },\n    {\n        \"id\": \"2\",\n        \"name\": \"b\"\n    }\n]"));
+                 QString("[\n    {\n        \"id\": 1,\n        \"name\": \"a\"\n    },\n    {\n        \"id\": 2,\n        \"name\": \"b\"\n    }\n]"));
         click("形式を指定してコピー/Markdown 表");
         QCOMPARE(QApplication::clipboard()->text(), QString("| id | name |\n| --- | --- |\n| 1 | a |\n| 2 | b |"));
         // No source table (a UNION of literals): an INSERT would name a table that does not exist.
@@ -2373,7 +2518,7 @@ private slots:
         // Second time: the last choices are back, JSON takes the suffix over and has no CSV options.
         const QString json = m_dir.filePath("export-all.json");
         QString rememberedDelimiter, pathAfterSwitch;
-        bool rememberedHeader = true, rememberedCrlf = false, rememberedBom = false, delimiterEnabled = true;
+        bool rememberedHeader = true, rememberedCrlf = false, rememberedBom = false, delimiterEnabled = true, headerEnabled = true;
         QStringList checked;
         {
             const auto drive = driveExport(
@@ -2389,6 +2534,7 @@ private slots:
                     pick(d, "exportFormat", int(RowFormat::Json));
                     pathAfterSwitch = d->findChild<QLineEdit *>("exportPath")->text();
                     delimiterEnabled = d->findChild<QComboBox *>("exportDelimiter")->isEnabled();
+                    headerEnabled = d->findChild<QCheckBox *>("exportHeader")->isEnabled();
                     d->findChild<QLineEdit *>("exportPath")->setText(json);
                 },
                 &problems);
@@ -2400,11 +2546,12 @@ private slots:
         QCOMPARE(checked, QStringList({"id", "name", "gone"}));
         QVERIFY2(pathAfterSwitch.endsWith("export-all.json") || pathAfterSwitch.endsWith("result.json"), qPrintable(pathAfterSwitch));
         QVERIFY(!delimiterEnabled);
+        QVERIFY(!headerEnabled);
         QCOMPARE(fileBytes(json),
                  QByteArray("\xEF\xBB\xBF[\r\n"
-                            "    {\r\n        \"gone\": null,\r\n        \"id\": \"1\",\r\n        \"name\": \"a;\\\"q\\\"\"\r\n    },\r\n"
-                            "    {\r\n        \"gone\": null,\r\n        \"id\": \"2\",\r\n        \"name\": \"b;\\\"q\\\"\"\r\n    },\r\n"
-                            "    {\r\n        \"gone\": null,\r\n        \"id\": \"3\",\r\n        \"name\": \"c;\\\"q\\\"\"\r\n    }\r\n]\r\n"));
+                            "    {\r\n        \"id\": 1,\r\n        \"name\": \"a;\\\"q\\\"\",\r\n        \"gone\": null\r\n    },\r\n"
+                            "    {\r\n        \"id\": 2,\r\n        \"name\": \"b;\\\"q\\\"\",\r\n        \"gone\": null\r\n    },\r\n"
+                            "    {\r\n        \"id\": 3,\r\n        \"name\": \"c;\\\"q\\\"\",\r\n        \"gone\": null\r\n    }\r\n]\r\n"));
 
         // SQL: INSERT statements into the source table of the result; NULL and delimiter do not apply.
         query->editor()->setPlainText("SELECT id, name FROM items WHERE id < 3 ORDER BY id");
@@ -2492,11 +2639,12 @@ private slots:
 
         // The sidebar: CSV with options, and the SQL choice there stays the whole-table dump.
         const QString csv = m_dir.filePath("export-sidebar.csv");
-        bool optionsOnForCsv = false;
+        bool optionsOnForCsv = false, noteForCsv = true;
         {
             const auto drive = driveExport(
                 [&](QDialog *d) {
                     pick(d, "exportFormat", int(RowFormat::Csv));
+                    noteForCsv = d->findChild<QLabel *>("exportDumpNote")->isVisibleTo(d);
                     optionsOnForCsv = d->findChild<QComboBox *>("exportNewline")->isEnabled();
                     d->findChild<QListWidget *>("exportColumns")->item(0)->setCheckState(Qt::Unchecked);
                     d->findChild<QLineEdit *>("exportPath")->setText(csv);
@@ -2510,12 +2658,16 @@ private slots:
         QCOMPARE(fileBytes(csv), QByteArray("a\nb\nc\n"));
 
         const QString dump = m_dir.filePath("export-sidebar.sql");
-        bool optionsOnForDump = true;
+        QString dumpNote;
+        bool optionsOnForDump = true, headerOnForDump = true, noteForDump = false;
         {
             const auto drive = driveExport(
                 [&](QDialog *d) {
                     pick(d, "exportFormat", int(RowFormat::Insert));
                     optionsOnForDump = d->findChild<QComboBox *>("exportNewline")->isEnabled();
+                    headerOnForDump = d->findChild<QCheckBox *>("exportHeader")->isEnabled();
+                    noteForDump = d->findChild<QLabel *>("exportDumpNote")->isVisibleTo(d);
+                    dumpNote = d->findChild<QLabel *>("exportDumpNote")->text();
                     d->findChild<QLineEdit *>("exportPath")->setText(dump);
                 },
                 &problems);
@@ -2523,6 +2675,10 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(dump), 15000);
         }
         QVERIFY(!optionsOnForDump);
+        QVERIFY(!headerOnForDump);
+        QVERIFY(!noteForCsv);
+        QVERIFY(noteForDump);
+        QVERIFY2(dumpNote.contains("DROP TABLE IF EXISTS"), qPrintable(dumpNote));
         QVERIFY(fileBytes(dump).contains("CREATE TABLE `items`"));
         QVERIFY(fileBytes(dump).contains("INSERT INTO `items`"));
         QCOMPARE(problems, QStringList());
@@ -3018,6 +3174,32 @@ private slots:
             titles << tabs->tabText(i);
         QCOMPARE(titles, QStringList({"一般", "テーブル", "エディタ", "セーフモード", "キーマップ", "保存場所"}));
         QCOMPARE(tabs->currentIndex(), 0);
+    }
+
+    void settingsPagesStayTopAlignedWhenTall()
+    {
+        ConnectionStore store(m_dir.filePath("tall-connections.json"));
+        SettingsDialog dialog(&store, {});
+        auto *tabs = child<QTabWidget>(&dialog, "settingsTabs");
+        dialog.show();
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabText(i) == "キーマップ")
+                continue;
+            tabs->setCurrentIndex(i);
+            QApplication::processEvents();
+            QWidget *page = tabs->currentWidget();
+            int top = page->height(), bottom = 0;
+            for (QWidget *w : page->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+                if (!w->isVisibleTo(page))
+                    continue;
+                top = qMin(top, w->y());
+                bottom = qMax(bottom, w->y() + w->height());
+            }
+            const QMargins m = page->layout()->contentsMargins();
+            const int content = page->layout()->sizeHint().height() - m.top() - m.bottom();
+            QVERIFY2(bottom - top <= content, qPrintable(QString("%1: widgets span %2px, content needs %3px")
+                                                            .arg(tabs->tabText(i)).arg(bottom - top).arg(content)));
+        }
     }
 
     void settingsKeymapListsTheMenuCommands()

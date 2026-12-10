@@ -1339,7 +1339,7 @@ private slots:
         QTest::newRow("one row") << QStringList{"id", "name"} << QList<Row>{{QVariant("1"), QVariant("x")}};
         QTest::newRow("nasty values") << QStringList{"t", "n", "b", "u"} << QList<Row>{nasty, nasty, {QVariant(""), QVariant("NULL"), QVariant(), QVariant()}};
         QTest::newRow("no columns") << QStringList{} << QList<Row>{{}, {}};
-        // QJsonObject sorts keys and keeps the last of two equal names.
+        // Keys stay in column order and equal names are all written.
         QTest::newRow("unsorted and duplicate names")
             << QStringList{"z", "a", "z", "quote\"d"} << QList<Row>{{QVariant("1"), QVariant("2"), QVariant("3"), QVariant("4")}};
         QList<Row> many;
@@ -1383,6 +1383,27 @@ private slots:
         QCOMPARE(written(RowFormat::Json),
                  QByteArray("[\n    {\n        \"id\": \"1\",\n        \"name\": \"a,b\"\n    },\n"
                             "    {\n        \"id\": \"2\",\n        \"name\": null\n    }\n]\n"));
+    }
+
+    void jsonKeepsColumnOrderAndNumbers()
+    {
+        const QStringList columns{"z", "id", "price", "code", "blob"};
+        const QList<bool> numeric{false, true, true, true, false};
+        const QList<Row> rows{{QVariant("x"), QVariant("1"), QVariant("10.50"), QVariant("007"), QVariant(QByteArray("\x01"))},
+                              {QVariant(), QVariant("-2"), QVariant(), QVariant("1e3"), QVariant("")}};
+        const QString expected("[\n    {\n        \"z\": \"x\",\n        \"id\": 1,\n        \"price\": 10.50,\n"
+                               "        \"code\": \"007\",\n        \"blob\": \"0x01\"\n    },\n"
+                               "    {\n        \"z\": null,\n        \"id\": -2,\n        \"price\": null,\n"
+                               "        \"code\": 1e3,\n        \"blob\": \"\"\n    }\n]");
+        QCOMPARE(RowFormatter::format(RowFormat::Json, columns, rows, {}, {}, numeric), expected);
+        QBuffer out;
+        out.open(QIODevice::WriteOnly);
+        RowWriter writer(RowFormat::Json, &out);
+        writer.begin(columns, numeric);
+        for (const Row &row : rows)
+            writer.row(row);
+        writer.end();
+        QCOMPARE(out.data(), (expected + '\n').toUtf8());
     }
 
     // Every option of the export dialog, against the literal bytes of the file.
