@@ -31,7 +31,7 @@ configure_file(${CMAKE_SOURCE_DIR}/packaging/linux/siren.metainfo.xml.in
 install(FILES ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.metainfo.xml DESTINATION share/metainfo)
 
-# tools/make_icons.py writes these sizes.
+# tools/make_icons.cpp writes these sizes.
 foreach(size 16 24 32 48 64 128 256 512)
     install(FILES ${CMAKE_SOURCE_DIR}/resources/platform/hicolor/siren-${size}.png
             DESTINATION share/icons/hicolor/${size}x${size}/apps

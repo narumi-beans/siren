@@ -89,6 +89,10 @@ endif()
 
 include(cmake/Packaging.cmake)
 
+# Regenerates resources/platform from resources/icon.png; built only on request.
+qt_add_executable(make_icons EXCLUDE_FROM_ALL tools/make_icons.cpp)
+target_link_libraries(make_icons PRIVATE Qt6::Gui)
+
 option(SIREN_BUILD_TESTS "Build tests" ON)
 if(SIREN_BUILD_TESTS)
     enable_testing()
