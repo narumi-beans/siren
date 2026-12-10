@@ -198,6 +198,9 @@ private slots:
         FilterSql::SelectSpec spec{"shop", "orders", "`status` = 'paid'", "id", 300, 0};
         QCOMPARE(FilterSql::select(spec),
                  QString("SELECT * FROM `shop`.`orders` WHERE `status` = 'paid' ORDER BY `id` LIMIT 300 OFFSET 0;"));
+        FilterSql::SelectSpec sorted{"shop", "orders", {}, "total", 300, 300, true, "id"};
+        QCOMPARE(FilterSql::select(sorted),
+                 QString("SELECT * FROM `shop`.`orders` ORDER BY `total` DESC, `id` LIMIT 300 OFFSET 300;"));
     }
 
     void rowFormats()
@@ -234,8 +237,8 @@ private slots:
 
         QCOMPARE(spy.count(), 1);
         QCOMPARE(m.pendingStatements(), QStringList({
-            "DELETE FROM `shop`.`t` WHERE `id` = '2' LIMIT 1;",
-            "UPDATE `shop`.`t` SET `name` = 'z' WHERE `id` = '1' LIMIT 1;",
+            "DELETE FROM `shop`.`t` WHERE `id` = 2;",
+            "UPDATE `shop`.`t` SET `name` = 'z' WHERE `id` = 1;",
             "INSERT INTO `shop`.`t` (`name`) VALUES ('z');",
             "INSERT INTO `shop`.`t` (`name`) VALUES ('new');",
         }));
@@ -264,6 +267,20 @@ private slots:
         m.setTable({"", "log"}, {{"a"}, {"b"}}, {{QVariant("1"), QVariant()}}, {}, 0);
         m.deleteRows({0});
         QCOMPARE(m.pendingStatements(), QStringList({"DELETE FROM `log` WHERE `a` = '1' AND `b` IS NULL LIMIT 1;"}));
+    }
+
+    void editModelNumericLiteralsAndEmpty()
+    {
+        TableEditModel m;
+        // numeric id, text code: only the number is written bare; "1e" is not a number.
+        m.setTable({"", "t"}, {{"id", "t", true}, {"code"}, {"n", "t", true}},
+                   {{QVariant("19"), QVariant("007"), QVariant("1e")}}, {}, 0);
+        QCOMPARE(m.data(m.index(0, 1), Qt::DisplayRole).toString(), QString("007"));
+        m.setData(m.index(0, 1), "", Qt::EditRole);
+        QCOMPARE(m.data(m.index(0, 1), Qt::DisplayRole).toString(), QString("EMPTY"));
+        QCOMPARE(m.data(m.index(0, 1), Qt::EditRole).toString(), QString());
+        QCOMPARE(m.pendingStatements(),
+                 QStringList({"UPDATE `t` SET `code` = '' WHERE `id` = 19 AND `code` = '007' AND `n` = '1e' LIMIT 1;"}));
     }
 
     void duplicateConnection()
@@ -687,10 +704,10 @@ private slots:
         m.setData(m.index(1, 1), "y", Qt::EditRole);
         QVERIFY(!m.canRedo());
         m.undo();
-        QCOMPARE(m.pendingStatements(), QStringList({"UPDATE `shop`.`t` SET `name` = 'x' WHERE `id` = '1' LIMIT 1;"}));
+        QCOMPARE(m.pendingStatements(), QStringList({"UPDATE `shop`.`t` SET `name` = 'x' WHERE `id` = 1;"}));
         m.redo();
-        QCOMPARE(m.pendingStatements(), QStringList({"UPDATE `shop`.`t` SET `name` = 'x' WHERE `id` = '1' LIMIT 1;",
-                                                     "UPDATE `shop`.`t` SET `name` = 'y' WHERE `id` = '2' LIMIT 1;"}));
+        QCOMPARE(m.pendingStatements(), QStringList({"UPDATE `shop`.`t` SET `name` = 'x' WHERE `id` = 1;",
+                                                     "UPDATE `shop`.`t` SET `name` = 'y' WHERE `id` = 2;"}));
         m.undo();
         m.undo();
         QCOMPARE(m.pendingStatements(), QStringList());

@@ -85,6 +85,8 @@ private:
     void addRow();
     void setCellKind(const QModelIndex &index, bool toNull);
     void showContextMenu(const QPoint &pos);
+    void sortByColumn(int section);
+    void updateSortIndicator();
     void showColumnsMenu();
     void showTriggers();
     void showDdl();
@@ -115,6 +117,9 @@ private:
     qint64 m_totalRows = -1;
     int m_pageRows = 0;
     QString m_where;
+    // Sorting chosen by clicking a column header; empty column = the key order.
+    QString m_sortColumn;
+    Qt::SortOrder m_sortOrder = Qt::AscendingOrder;
     QStringList m_keys;
     bool m_keysLoaded = false;
     QSet<QString> m_hiddenColumns;

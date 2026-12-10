@@ -160,6 +160,8 @@ void TableTab::setupDataTable()
     view->horizontalHeader()->setStretchLastSection(true);
     view->horizontalHeader()->setMinimumSectionSize(64);
     view->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    view->horizontalHeader()->setSectionsClickable(true);
+    connect(view->horizontalHeader(), &QHeaderView::sectionClicked, this, &TableTab::sortByColumn);
     connect(view, &QWidget::customContextMenuRequested, this, &TableTab::showContextMenu);
     connect(view, &QTableView::doubleClicked, this, [this](const QModelIndex &index) {
         if (m_tab == Tab::Indexes)
@@ -187,9 +189,15 @@ void TableTab::setupDataTable()
 void TableTab::setupFooter()
 {
     ui->dataTabButton->setChecked(true);
-    connect(ui->dataTabButton, &QToolButton::clicked, this, [this] { setTab(Tab::Data); });
-    connect(ui->structureTabButton, &QToolButton::clicked, this, [this] { setTab(Tab::Structure); });
-    connect(ui->indexTabButton, &QToolButton::clicked, this, [this] { setTab(Tab::Indexes); });
+    // toggled, not clicked: VoiceOver and other accessibility clients press a checkable
+    // button by toggling it, which emits no clicked signal.
+    const std::pair<QToolButton *, Tab> tabs[] = {
+        {ui->dataTabButton, Tab::Data}, {ui->structureTabButton, Tab::Structure}, {ui->indexTabButton, Tab::Indexes}};
+    for (const auto &entry : tabs)
+        connect(entry.first, &QToolButton::toggled, this, [this, tab = entry.second](bool checked) {
+            if (checked && m_tab != tab)
+                setTab(tab);
+        });
 
     connect(ui->addRowButton, &QPushButton::clicked, this, [this] {
         switch (m_tab) {
@@ -281,6 +289,42 @@ void TableTab::setupShortcuts()
                 });
 }
 
+// Clicking a column header sorts on the server: ascending, then descending, then back to
+// the key order. Only the data tab sorts; the structure grids keep their own order.
+void TableTab::sortByColumn(int section)
+{
+    if (m_tab != Tab::Data || section < 0 || section >= m_data->columns().size()) {
+        updateSortIndicator();
+        return;
+    }
+    if (!confirmDiscard()) {
+        updateSortIndicator();
+        return;
+    }
+    const QString column = m_data->columns().at(section).name;
+    if (m_sortColumn != column) {
+        m_sortColumn = column;
+        m_sortOrder = Qt::AscendingOrder;
+    } else if (m_sortOrder == Qt::AscendingOrder) {
+        m_sortOrder = Qt::DescendingOrder;
+    } else {
+        m_sortColumn.clear();
+    }
+    m_offset = 0;
+    updateSortIndicator();
+    loadData();
+}
+
+void TableTab::updateSortIndicator()
+{
+    QHeaderView *header = ui->dataTable->horizontalHeader();
+    const int section = m_tab == Tab::Data && !m_sortColumn.isEmpty()
+                            ? int(m_data->columnNames().indexOf(m_sortColumn))
+                            : -1;
+    header->setSortIndicatorShown(section >= 0);
+    header->setSortIndicator(section, m_sortOrder);
+}
+
 // For actions that reload the rows (paging, filtering): only row edits are at stake.
 bool TableTab::confirmDiscard()
 {
@@ -321,6 +365,7 @@ void TableTab::setTab(Tab tab)
     ui->dataTable->setEditTriggers(tab == Tab::Indexes ? QAbstractItemView::NoEditTriggers
                                                        : QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     ui->dataTable->horizontalHeader()->setStretchLastSection(!data);
+    updateSortIndicator();
     ui->dataTable->verticalHeader()->setVisible(data);
     if (!data)
         ui->dataTable->resizeColumnsToContents();
@@ -398,7 +443,13 @@ FilterSql::SelectSpec TableTab::selectSpec() const
     spec.database = m_database;
     spec.table = m_table;
     spec.where = m_where;
-    spec.orderBy = m_keys.value(0);
+    if (m_sortColumn.isEmpty()) {
+        spec.orderBy = m_keys.value(0);
+    } else {
+        spec.orderBy = m_sortColumn;
+        spec.descending = m_sortOrder == Qt::DescendingOrder;
+        spec.thenBy = m_keys.value(0);
+    }
     spec.limit = kPageSize;
     spec.offset = m_offset;
     return spec;
@@ -412,6 +463,12 @@ void TableTab::loadData()
         if (id != m_dataRequest)
             return;
         m_committing = false;
+        if (!r.ok() && !m_sortColumn.isEmpty() && r.errorCode == 1054) {  // ER_BAD_FIELD_ERROR
+            m_sortColumn.clear();
+            updateSortIndicator();
+            loadData();
+            return;
+        }
         if (!r.ok()) {
             m_data->clear();
             m_pageRows = 0;
@@ -426,6 +483,7 @@ void TableTab::loadData()
                 c.primaryKey = m_keys.contains(c.name);
         m_data->setTable(ref, columns, r.rows, m_keys, m_offset);
         m_pageRows = int(r.rows.size());
+        updateSortIndicator();
 
         const QStringList names = m_data->columnNames();
         for (FilterRowWidget *row : std::as_const(m_filterRows))

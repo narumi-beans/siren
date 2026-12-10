@@ -87,8 +87,12 @@ QVariant SqlResultModel::data(const QModelIndex &index, int role) const
         return {};
     const QVariant cell = m_result.rows.at(index.row()).value(index.column());
     const bool isNull = !cell.isValid() || cell.isNull();
+    // An empty string is shown as a placeholder like NULL, so that the two can be told apart.
+    const bool isPlaceholder = isNull || RowFormatter::displayText(cell).isEmpty();
     switch (role) {
     case Qt::DisplayRole: {
+        if (!isNull && isPlaceholder)
+            return QStringLiteral("EMPTY");
         QString text = RowFormatter::displayText(cell);
         if (text.size() > kMaxCellChars)
             text = text.left(kMaxCellChars) + QChar(0x2026);
@@ -98,9 +102,9 @@ QVariant SqlResultModel::data(const QModelIndex &index, int role) const
     case Qt::ToolTipRole:
         return isNull ? QVariant() : QVariant(RowFormatter::displayText(cell).left(4000));
     case Qt::ForegroundRole:
-        return isNull ? QVariant(Theme::instance().tokens().gutter) : QVariant();
+        return isPlaceholder ? QVariant(Theme::instance().tokens().gutter) : QVariant();
     case Qt::FontRole:
-        if (isNull) {
+        if (isPlaceholder) {
             QFont f = Theme::monoFont(12);
             f.setItalic(true);
             return f;
@@ -141,8 +145,12 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     m_runButton->setProperty("primary", true);
     m_runButton->setIcon(runIcon());
     m_runButton->setIconSize(QSize(10, 10));
-    m_runButton->setToolTip(tr("すべて実行（Ctrl+Enter）"));
+    const QKeySequence runAllKey(Qt::CTRL | Qt::SHIFT | Qt::Key_Return);
+    const QKeySequence runCurrentKey(Qt::CTRL | Qt::Key_Return);
+    m_runButton->setToolTip(tr("すべて実行（%1）").arg(runAllKey.toString(QKeySequence::NativeText)));
     m_runCurrentButton = makeButton(QStringLiteral("runCurrentButton"), tr("カーソル位置の文を実行"), toolbar);
+    m_runCurrentButton->setToolTip(
+        tr("カーソル位置の文を実行（%1）").arg(runCurrentKey.toString(QKeySequence::NativeText)));
     m_formatButton = makeButton(QStringLiteral("formatButton"), tr("整形"), toolbar);
     m_saveButton = makeButton(QStringLiteral("saveQueryButton"), tr("保存…"), toolbar);
     toolbarLayout->addWidget(m_runButton);
@@ -213,9 +221,14 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     connect(m_saveButton, &QPushButton::clicked, this, &SqlEditorTab::saveQuery);
     connect(m_exportButton, &QPushButton::clicked, this, &SqlEditorTab::exportResult);
 
-    for (const QKeySequence &key : {QKeySequence(Qt::CTRL | Qt::Key_Return), QKeySequence(Qt::CTRL | Qt::Key_Enter)}) {
-        auto *shortcut = new QShortcut(key, this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
-        connect(shortcut, &QShortcut::activated, this, &SqlEditorTab::runAll);
+    // Ctrl+Enter runs the statement under the cursor, Ctrl+Shift+Enter the whole editor.
+    for (int key : {int(Qt::Key_Return), int(Qt::Key_Enter)}) {
+        auto *current = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key(key)), this, nullptr, nullptr,
+                                      Qt::WidgetWithChildrenShortcut);
+        connect(current, &QShortcut::activated, this, &SqlEditorTab::runCurrent);
+        auto *all = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key(key)), this, nullptr, nullptr,
+                                  Qt::WidgetWithChildrenShortcut);
+        connect(all, &QShortcut::activated, this, &SqlEditorTab::runAll);
     }
     // The 編集 menu owns the Copy key and sends it here while the result grid has the focus.
     auto *copy = new QAction(this);
@@ -279,8 +292,13 @@ void SqlEditorTab::runAll()
 
 void SqlEditorTab::runCurrent()
 {
-    const QString text = m_editor->toPlainText();
-    run(SqlText::statementAt(text, m_editor->textCursor().position()).text);
+    const QTextCursor cursor = m_editor->textCursor();
+    if (cursor.hasSelection()) {
+        // QTextCursor uses U+2029 between paragraphs.
+        run(cursor.selectedText().replace(QChar::ParagraphSeparator, QLatin1Char('\n')));
+        return;
+    }
+    run(SqlText::statementAt(m_editor->toPlainText(), cursor.position()).text);
 }
 
 void SqlEditorTab::run(const QString &sql)

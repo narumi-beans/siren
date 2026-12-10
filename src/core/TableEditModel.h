@@ -102,7 +102,8 @@ private:
     void clearHistory();
 
     QString whereForOriginal(const EditRow &row) const;
-    QString sqlValue(const Cell &cell) const;
+    QString valueLiteral(int column, const QVariant &value) const;
+    QString sqlValue(int column, const Cell &cell) const;
     void notifyChanges(bool before);
 
     TableRef m_table;

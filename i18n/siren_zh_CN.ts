@@ -1061,6 +1061,10 @@ SQL の作成を頼めます</source>
         <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
         <translation>已重新连接（用户变量、临时表和会话设置不会保留）</translation>
     </message>
+    <message>
+        <source>テーブルを選ぶか、SQL エディタを開いてください</source>
+        <translation>请选择表，或打开 SQL 编辑器</translation>
+    </message>
 </context>
 <context>
     <name>MySqlClient</name>
@@ -1550,10 +1554,6 @@ TLS：%2</translation>
         <translation>执行</translation>
     </message>
     <message>
-        <source>すべて実行（Ctrl+Enter）</source>
-        <translation>全部执行（Ctrl+Enter）</translation>
-    </message>
-    <message>
         <source>カーソル位置の文を実行</source>
         <translation>执行光标处的语句</translation>
     </message>
@@ -1634,6 +1634,14 @@ TLS：%2</translation>
     <message>
         <source>結果</source>
         <translation>结果</translation>
+    </message>
+    <message>
+        <source>すべて実行（%1）</source>
+        <translation>全部执行（%1）</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行（%1）</source>
+        <translation>执行光标处的语句（%1）</translation>
     </message>
 </context>
 <context>

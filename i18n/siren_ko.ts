@@ -1061,6 +1061,10 @@ SQL 작성을 요청할 수 있습니다</translation>
         <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
         <translation>다시 연결했습니다(사용자 변수, 임시 테이블, 세션 설정은 유지되지 않습니다)</translation>
     </message>
+    <message>
+        <source>テーブルを選ぶか、SQL エディタを開いてください</source>
+        <translation>테이블을 선택하거나 SQL 편집기를 여세요</translation>
+    </message>
 </context>
 <context>
     <name>MySqlClient</name>
@@ -1550,10 +1554,6 @@ TLS: %2</translation>
         <translation>실행</translation>
     </message>
     <message>
-        <source>すべて実行（Ctrl+Enter）</source>
-        <translation>모두 실행(Ctrl+Enter)</translation>
-    </message>
-    <message>
         <source>カーソル位置の文を実行</source>
         <translation>커서 위치의 문 실행</translation>
     </message>
@@ -1634,6 +1634,14 @@ TLS: %2</translation>
     <message>
         <source>結果</source>
         <translation>결과</translation>
+    </message>
+    <message>
+        <source>すべて実行（%1）</source>
+        <translation>모두 실행(%1)</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行（%1）</source>
+        <translation>커서 위치의 문 실행(%1)</translation>
     </message>
 </context>
 <context>

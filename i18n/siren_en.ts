@@ -1061,6 +1061,10 @@ or have it write SQL for you.</translation>
         <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
         <translation>Reconnected (user variables, temporary tables and session settings are not carried over)</translation>
     </message>
+    <message>
+        <source>テーブルを選ぶか、SQL エディタを開いてください</source>
+        <translation>Choose a table or open the SQL editor</translation>
+    </message>
 </context>
 <context>
     <name>MySqlClient</name>
@@ -1550,10 +1554,6 @@ TLS: %2</translation>
         <translation>Run</translation>
     </message>
     <message>
-        <source>すべて実行（Ctrl+Enter）</source>
-        <translation>Run all (Ctrl+Enter)</translation>
-    </message>
-    <message>
         <source>カーソル位置の文を実行</source>
         <translation>Run statement at cursor</translation>
     </message>
@@ -1634,6 +1634,14 @@ To export every row, Siren runs this statement again.</translation>
     <message>
         <source>結果</source>
         <translation>Result</translation>
+    </message>
+    <message>
+        <source>すべて実行（%1）</source>
+        <translation>Run all (%1)</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行（%1）</source>
+        <translation>Run statement at cursor (%1)</translation>
     </message>
 </context>
 <context>

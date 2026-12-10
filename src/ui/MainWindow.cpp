@@ -186,7 +186,7 @@ void MainWindow::setupToolbar()
 
     ui->statusLabel->setProperty("label", envLabelInfo(m_session->config().label).key);
     Theme::repolish(ui->statusLabel);
-    connect(m_session, &DbSession::databaseChanged, this, &MainWindow::updateStatus);
+    connect(m_session, &DbSession::databaseChanged, this, &MainWindow::updateCenter);
     updateStatus();
 }
 
@@ -220,6 +220,9 @@ void MainWindow::setupConsole()
 void MainWindow::updateCenter()
 {
     ui->centerStack->setCurrentWidget(m_work->count() == 0 ? ui->emptyPage : ui->workPage);
+    ui->emptyTextLabel->setText(m_session->database().isEmpty()
+                                    ? tr("データベースが選択されていません")
+                                    : tr("テーブルを選ぶか、SQL エディタを開いてください"));
     updateStatus();
     updateChangeButtons();
 }

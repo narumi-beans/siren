@@ -1061,6 +1061,10 @@ o pide que escriba SQL por ti</translation>
         <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
         <translation>Se volvió a conectar (las variables de usuario, las tablas temporales y los ajustes de sesión no se conservan)</translation>
     </message>
+    <message>
+        <source>テーブルを選ぶか、SQL エディタを開いてください</source>
+        <translation>Elija una tabla o abra el editor SQL</translation>
+    </message>
 </context>
 <context>
     <name>MySqlClient</name>
@@ -1550,10 +1554,6 @@ TLS: %2</translation>
         <translation>Ejecutar</translation>
     </message>
     <message>
-        <source>すべて実行（Ctrl+Enter）</source>
-        <translation>Ejecutar todo (Ctrl+Enter)</translation>
-    </message>
-    <message>
         <source>カーソル位置の文を実行</source>
         <translation>Ejecutar la sentencia del cursor</translation>
     </message>
@@ -1634,6 +1634,14 @@ Para exportar todas las filas, Siren vuelve a ejecutar esta sentencia.</translat
     <message>
         <source>結果</source>
         <translation>Resultado</translation>
+    </message>
+    <message>
+        <source>すべて実行（%1）</source>
+        <translation>Ejecutar todo (%1)</translation>
+    </message>
+    <message>
+        <source>カーソル位置の文を実行（%1）</source>
+        <translation>Ejecutar la sentencia del cursor (%1)</translation>
     </message>
 </context>
 <context>

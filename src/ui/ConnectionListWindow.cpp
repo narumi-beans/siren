@@ -8,6 +8,9 @@
 #include <QKeyEvent>
 
 #include <QAction>
+#include <QApplication>
+#include <QShortcut>
+#include <algorithm>
 #include <QEvent>
 #include <QMimeData>
 #include <QTimer>
@@ -244,6 +247,23 @@ ConnectionListWindow::ConnectionListWindow(ConnectionStore *store, QWidget *pare
     Theme::setIconButton(settings, QStringLiteral("settings"), tr("設定"));
     ui->topBarLayout->addWidget(settings);
     connect(settings, &QToolButton::clicked, this, &ConnectionListWindow::settingsRequested);
+
+    // Esc clears the search first, then closes the list. Elsewhere than macOS the
+    // application ends with its last window, so there the list closes only beside a workspace.
+    auto *escape = new QShortcut(QKeySequence(Qt::Key_Escape), this, nullptr, nullptr, Qt::WindowShortcut);
+    connect(escape, &QShortcut::activated, this, [this] {
+        if (!ui->filterEdit->text().isEmpty()) {
+            ui->filterEdit->clear();
+            return;
+        }
+#ifndef Q_OS_MACOS
+        const auto windows = QApplication::topLevelWidgets();
+        if (std::none_of(windows.cbegin(), windows.cend(),
+                         [this](const QWidget *w) { return w != this && w->isWindow() && w->isVisible(); }))
+            return;
+#endif
+        close();
+    });
 
     AppMenu::instance().attach(this);
 }

@@ -372,8 +372,8 @@ SELECT * FROM `shop`.`orders` WHERE `status` = 'paid' ORDER BY `id` LIMIT 300 OF
 | objectName | 内容 |
 |---|---|
 | `workTabs` | テーブルのタブと共通のタブバー（§6.5）。クエリタブは「クエリ 1」、閉じるボタン付き、最後のタブの直後に＋ |
-| `runButton` | 「実行」（主ボタン、Ctrl+Enter）: すべて実行 |
-| `runCurrentButton` | 「カーソル位置の文を実行」 |
+| `runButton` | 「実行」（主ボタン、Ctrl+Shift+Enter）: すべて実行 |
+| `runCurrentButton` | 「カーソル位置の文を実行」（Ctrl+Enter。選択範囲があればその範囲を実行） |
 | `formatButton` | 「整形」 |
 | `saveQueryButton` | 「保存…」: 左ペインの「クエリ」に保存 |
 | `sqlEditor` | QPlainTextEdit。行番号ガター、等幅 12.5px、行間 21px、`QSyntaxHighlighter` で §1.1 の SQL 色 |
@@ -410,7 +410,8 @@ SELECT * FROM `shop`.`orders` WHERE `status` = 'paid' ORDER BY `id` LIMIT 300 OF
 | Ctrl+K | データベースを開く |
 | Ctrl+F | フィルターバーの表示／非表示 |
 | Ctrl+I / Ctrl+Shift+I | フィルター条件の追加／削除 |
-| Ctrl+Enter | SQL エディタ: 実行 ／ フィルターバー: すべて適用 |
+| Ctrl+Enter | SQL エディタ: カーソル位置の文（選択時は選択範囲）を実行 ／ フィルターバー: すべて適用 |
+| Ctrl+Shift+Enter | SQL エディタ: すべて実行 |
 | Ctrl+↑ / Ctrl+↓ | フィルター条件の移動 |
 | Ctrl+C | 選択行のコピー |
 | Ctrl+D | 行を複製（仮） |

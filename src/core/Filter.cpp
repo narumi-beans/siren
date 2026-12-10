@@ -138,8 +138,13 @@ QString select(const SelectSpec &spec)
     QString sql = QStringLiteral("SELECT * FROM ") + SqlText::qualified(spec.database, spec.table);
     if (!spec.where.isEmpty())
         sql += QStringLiteral(" WHERE ") + spec.where;
-    if (!spec.orderBy.isEmpty())
+    if (!spec.orderBy.isEmpty()) {
         sql += QStringLiteral(" ORDER BY ") + quoteIdent(spec.orderBy);
+        if (spec.descending)
+            sql += QStringLiteral(" DESC");
+        if (!spec.thenBy.isEmpty() && spec.thenBy != spec.orderBy)
+            sql += QStringLiteral(", ") + quoteIdent(spec.thenBy);
+    }
     sql += QStringLiteral(" LIMIT %1 OFFSET %2;").arg(spec.limit).arg(spec.offset);
     return sql;
 }

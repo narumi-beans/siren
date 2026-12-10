@@ -2,6 +2,7 @@
 
 #include "core/SqlText.h"
 
+#include <QRegularExpression>
 #include <algorithm>
 
 TableEditModel::TableEditModel(QObject *parent) : QAbstractTableModel(parent) {}
@@ -189,12 +190,23 @@ int TableEditModel::pendingCount() const
                              [](const EditRow &r) { return r.state != RowState::Clean; }));
 }
 
-QString TableEditModel::sqlValue(const Cell &cell) const
+QString TableEditModel::valueLiteral(int column, const QVariant &value) const
+{
+    // A number in a numeric column is written bare (`id` = 19), so that the server compares
+    // numbers and can use the index as it is, as other clients do.
+    static const QRegularExpression number(QStringLiteral("^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$"));
+    if (m_columns.value(column).numeric && value.typeId() == QMetaType::QString
+        && number.match(value.toString()).hasMatch())
+        return value.toString();
+    return SqlText::literal(value);
+}
+
+QString TableEditModel::sqlValue(int column, const Cell &cell) const
 {
     switch (cell.kind) {
     case Cell::Kind::Null: return QStringLiteral("NULL");
     case Cell::Kind::Default: return QStringLiteral("DEFAULT");
-    case Cell::Kind::Value: return SqlText::literal(cell.value);
+    case Cell::Kind::Value: return valueLiteral(column, cell.value);
     }
     return {};
 }
@@ -208,7 +220,7 @@ QString TableEditModel::whereForOriginal(const EditRow &row) const
             continue;
         const QVariant v = row.original.value(c);
         parts << SqlText::quoteIdent(name)
-                     + ((!v.isValid() || v.isNull()) ? QStringLiteral(" IS NULL") : " = " + SqlText::literal(v));
+                     + ((!v.isValid() || v.isNull()) ? QStringLiteral(" IS NULL") : " = " + valueLiteral(c, v));
     }
     return parts.join(QLatin1String(" AND "));
 }
@@ -216,21 +228,24 @@ QString TableEditModel::whereForOriginal(const EditRow &row) const
 QStringList TableEditModel::pendingStatements() const
 {
     const QString target = SqlText::qualified(m_table.database, m_table.table);
+    // A primary key matches one row. Without one every column is compared, and LIMIT 1
+    // keeps an edit to one of several identical rows from touching the others.
+    const QString limit = m_keys.isEmpty() ? QStringLiteral(" LIMIT 1") : QString();
     QStringList deletes, updates, inserts;
     for (const EditRow &r : m_rows) {
         switch (r.state) {
         case RowState::Clean:
             break;
         case RowState::Deleted:
-            deletes << QStringLiteral("DELETE FROM %1 WHERE %2 LIMIT 1;").arg(target, whereForOriginal(r));
+            deletes << QStringLiteral("DELETE FROM %1 WHERE %2%3;").arg(target, whereForOriginal(r), limit);
             break;
         case RowState::Modified: {
             QStringList sets;
             for (int c = 0; c < m_columns.size(); ++c)
                 if (r.dirty.testBit(c))
-                    sets << SqlText::quoteIdent(m_columns[c].name) + " = " + sqlValue(r.cells[c]);
-            updates << QStringLiteral("UPDATE %1 SET %2 WHERE %3 LIMIT 1;")
-                           .arg(target, sets.join(", "), whereForOriginal(r));
+                    sets << SqlText::quoteIdent(m_columns[c].name) + " = " + sqlValue(c, r.cells[c]);
+            updates << QStringLiteral("UPDATE %1 SET %2 WHERE %3%4;")
+                           .arg(target, sets.join(", "), whereForOriginal(r), limit);
             break;
         }
         case RowState::Inserted: {
@@ -239,7 +254,7 @@ QStringList TableEditModel::pendingStatements() const
                 if (r.cells[c].kind == Cell::Kind::Default)
                     continue;
                 cols << SqlText::quoteIdent(m_columns[c].name);
-                vals << sqlValue(r.cells[c]);
+                vals << sqlValue(c, r.cells[c]);
             }
             inserts << QStringLiteral("INSERT INTO %1 (%2) VALUES (%3);").arg(target, cols.join(", "), vals.join(", "));
             break;
@@ -297,6 +312,8 @@ QVariant TableEditModel::data(const QModelIndex &index, int role) const
             return QStringLiteral("NULL");
         if (cell.kind == Cell::Kind::Default)
             return QStringLiteral("DEFAULT");
+        if (RowFormatter::displayText(cell.value).isEmpty())
+            return QStringLiteral("EMPTY");  // CellDelegate greys it like NULL
         return RowFormatter::displayText(cell.value).left(1000).replace('\n', QChar(0x21B5));
     case Qt::EditRole:
         return cell.kind == Cell::Kind::Value ? RowFormatter::displayText(cell.value) : QString();

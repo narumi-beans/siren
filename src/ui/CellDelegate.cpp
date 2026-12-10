@@ -34,7 +34,9 @@ void CellDelegate::initStyleOption(QStyleOptionViewItem *option, const QModelInd
     QStyledItemDelegate::initStyleOption(option, index);
     const ThemeTokens &t = Theme::instance().tokens();
     const QVariant kind = index.data(TableEditModel::CellKindRole);
-    if (kind.isValid() && kind.toInt() != int(TableEditModel::Cell::Kind::Value)) {
+    const bool emptyValue = kind.isValid() && kind.toInt() == int(TableEditModel::Cell::Kind::Value)
+                            && index.data(Qt::EditRole).toString().isEmpty();
+    if (kind.isValid() && (kind.toInt() != int(TableEditModel::Cell::Kind::Value) || emptyValue)) {
         option->font.setItalic(true);
         option->palette.setColor(QPalette::Text, t.gutter);
     }

@@ -480,11 +480,10 @@ void LeftPane::showTableMenu(const QPoint &pos)
         menu.exec(tree->viewport()->mapToGlobal(pos));
         return;
     }
-    if (!tree->selectionModel()->isSelected(index)) {
-        tree->selectionModel()->select(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-        tree->selectionModel()->setCurrentIndex(index, QItemSelectionModel::NoUpdate);
-    }
-    const QStringList tables = selectedTables();
+    // A right-click outside the selection acts on that one table but leaves the selection
+    // alone, so the sidebar keeps showing the table that is open in the editor.
+    const QStringList tables =
+        tree->selectionModel()->isSelected(index) ? selectedTables() : QStringList{index.data().toString()};
     const int n = int(tables.size());
     if (n == 0)
         return;

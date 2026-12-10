@@ -52,6 +52,8 @@ struct SelectSpec {
     QString orderBy;   // column name, empty for none
     int limit = 300;
     int offset = 0;
+    bool descending = false;  // for orderBy
+    QString thenBy;    // tie-break column (the key) so that paging stays stable; empty for none
 };
 QString select(const SelectSpec &spec);
 QString count(const SelectSpec &spec);
