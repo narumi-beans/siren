@@ -21,6 +21,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
+#include <QContextMenuEvent>
 #include <QFile>
 #include <QHeaderView>
 #include <QLabel>
@@ -99,6 +100,38 @@ void answerNextMessageBox(QObject *context, QString *text)
     });
 }
 
+// Right-clicks `pos` of `widget` and returns the items of the popup menu it raises, "(off)" marking a
+// disabled one, then triggers the item named by `choose` ("submenu/item" for a submenu). No popup: empty list.
+QStringList rightClick(QWidget *widget, const QPoint &pos, const QString &choose = {})
+{
+    QStringList items;
+    QTimer::singleShot(0, widget, [&] {
+        auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if (!menu)
+            return;
+        for (const QAction *a : menu->actions())
+            if (!a->isSeparator())
+                items << a->text() + (a->isEnabled() ? QString() : QString(" (off)"));
+        QAction *target = nullptr;
+        QMenu *level = menu;
+        for (const QString &part : choose.split('/', Qt::SkipEmptyParts)) {
+            target = nullptr;
+            for (QAction *a : level->actions())
+                if (a->text() == part)
+                    target = a;
+            QVERIFY2(target, qPrintable(part));
+            level = target->menu();
+        }
+        if (target)
+            target->trigger();
+        menu->close();
+    });
+    QContextMenuEvent event(QContextMenuEvent::Mouse, pos, widget->mapToGlobal(pos));
+    QApplication::sendEvent(widget, &event);
+    QTest::qWait(0);
+    return items;
+}
+
 // A stand-in for a widget such as TableTab: its own undo, offered through invokable slots.
 class UndoHost : public QWidget {
     Q_OBJECT
@@ -147,6 +180,19 @@ private:
         window->show();
         window->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(window));
+    }
+
+    void execOk(const QString &sql)
+    {
+        QueryResult done;
+        m_session->exec(sql, this, [&](const QueryResult &r) { done = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(done.ok() && !m_session->isBusy(), 15000);
+    }
+
+    static void clickHeader(QHeaderView *header, int section)
+    {
+        QTest::mouseClick(header->viewport(), Qt::LeftButton, {},
+                          QPoint(header->sectionViewportPosition(section) + 5, header->height() / 2));
     }
 
     TableTab *openItems()
@@ -412,10 +458,6 @@ private slots:
         QVERIFY(items);
         auto *grid = child<QTableView>(items, "dataTable");
         QHeaderView *header = grid->horizontalHeader();
-        auto click = [&](int section) {
-            QTest::mouseClick(header->viewport(), Qt::LeftButton, {},
-                              QPoint(header->sectionViewportPosition(section) + 5, header->height() / 2));
-        };
         auto names = [&] {
             QStringList out;
             for (int r = 0; r < grid->model()->rowCount(); ++r)
@@ -423,12 +465,12 @@ private slots:
             return out;
         };
 
-        click(1);
+        clickHeader(header, 1);
         QVERIFY(header->isSortIndicatorShown());
         QCOMPARE(header->sortIndicatorSection(), 1);
         QCOMPARE(header->sortIndicatorOrder(), Qt::AscendingOrder);
         QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
-        click(1);
+        clickHeader(header, 1);
         QCOMPARE(header->sortIndicatorOrder(), Qt::DescendingOrder);
         QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
 
@@ -439,7 +481,7 @@ private slots:
         QVERIFY(header->isSortIndicatorShown());
         QCOMPARE(header->sortIndicatorSection(), 1);
 
-        click(1);
+        clickHeader(header, 1);
         QVERIFY(!header->isSortIndicatorShown());
         QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
     }
@@ -450,16 +492,10 @@ private slots:
         QVERIFY(items);
         auto *grid = child<QTableView>(items, "dataTable");
         QHeaderView *header = grid->horizontalHeader();
-        QTest::mouseClick(header->viewport(), Qt::LeftButton, {},
-                          QPoint(header->sectionViewportPosition(1) + 5, header->height() / 2));
+        clickHeader(header, 1);
         QVERIFY(header->isSortIndicatorShown());
 
-        auto run = [&](const QString &sql) {
-            QueryResult done;
-            m_session->exec(sql, this, [&](const QueryResult &r) { done = r; });
-            QTRY_VERIFY_WITH_TIMEOUT(done.ok() && !m_session->isBusy(), 15000);
-        };
-        run("ALTER TABLE siren_shell.items RENAME COLUMN name TO label;");
+        execOk("ALTER TABLE siren_shell.items RENAME COLUMN name TO label;");
         QString warning;
         answerNextMessageBox(this, &warning);
         child<QToolButton>(items, "filterApplyAllButton")->click();
@@ -468,17 +504,51 @@ private slots:
         QCOMPARE(warning, QString());
         QVERIFY(!header->isSortIndicatorShown());
         closeAllTabs();
-        run("ALTER TABLE siren_shell.items RENAME COLUMN label TO name;");
+        execOk("ALTER TABLE siren_shell.items RENAME COLUMN label TO name;");
+    }
+
+    void workspaceSortSurvivesAFailedFilter()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        auto names = [&] {
+            QStringList out;
+            for (int r = 0; r < grid->model()->rowCount(); ++r)
+                out << grid->model()->index(r, 1).data().toString();
+            return out;
+        };
+        clickHeader(grid->horizontalHeader(), 1);
+        clickHeader(grid->horizontalHeader(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+
+        grid->setFocus();
+        QTest::keyClick(grid, Qt::Key_F, Qt::ControlModifier);
+        auto *bar = child<QWidget>(items, "filterBar");
+        auto *target = bar->findChild<QComboBox *>("columnCombo");
+        target->setCurrentIndex(target->findText("SQL を直接入力"));
+        bar->findChild<QLineEdit *>("valueEdit")->setText("no_such_column = 1");
+
+        QString error;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                error = box->informativeText() + box->text();
+                box->accept();
+            }
+        });
+        answer.start(20);
+        child<QToolButton>(items, "filterApplyAllButton")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(error.contains("no_such_column"), 15000);
+        answer.stop();
+
+        child<QPushButton>(items, "filterClearButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
     }
 
     void workspaceTableMenuKeepsTheSelection()
     {
-        auto run = [&](const QString &sql) {
-            QueryResult done;
-            m_session->exec(sql, this, [&](const QueryResult &r) { done = r; });
-            QTRY_VERIFY_WITH_TIMEOUT(done.ok() && !m_session->isBusy(), 15000);
-        };
-        run("CREATE TABLE siren_shell.others (id INT PRIMARY KEY);");
+        execOk("CREATE TABLE siren_shell.others (id INT PRIMARY KEY);");
         emit m_ctx->tablesChanged();
         auto *tree = child<QTreeView>(m_window, "objectTree");
         auto find = [&](const QString &name) {
@@ -503,7 +573,7 @@ private slots:
             selected << i.data().toString();
         QCOMPARE(selected, QStringList({"items"}));
         QCOMPARE(heading, QString("others"));
-        run("DROP TABLE siren_shell.others;");
+        execOk("DROP TABLE siren_shell.others;");
         emit m_ctx->tablesChanged();
     }
 
@@ -645,6 +715,208 @@ private slots:
         shotMenu(menu(bar, "表示"), "shell-menu-view-dark");
         shotMenu(menu(bar, "ファイル"), "shell-menu-file-dark");
         shotMenu(menu(bar, "編集"), "shell-menu-edit-dark");
+    }
+
+    void workspaceTabMenuClosesTabs()
+    {
+        auto *tabs = m_window->findChild<WorkTabs *>();
+        QTabBar *bar = m_tabs->tabBar();
+        // a is a table tab, b to d are query tabs.
+        auto setup = [&] {
+            closeAllTabs();
+            emit m_ctx->openSqlRequested("SELECT 1;");
+            QVERIFY(openItems());
+            emit m_ctx->openSqlRequested("SELECT 2;");
+            emit m_ctx->openSqlRequested("SELECT 3;");
+            QCOMPARE(m_tabs->count(), 4);
+            for (int i = 0; i < 4; ++i)
+                m_tabs->setTabText(i, QString(QChar('a' + i)));
+        };
+        auto titles = [&] {
+            QStringList out;
+            for (int i = 0; i < m_tabs->count(); ++i)
+                out << m_tabs->tabText(i);
+            return out;
+        };
+        auto click = [&](int index, const QString &choose = {}) {
+            return rightClick(bar, bar->tabRect(index).center(), choose);
+        };
+        const QStringList all = {"閉じる", "他を閉じる", "右側を閉じる", "すべて閉じる"};
+
+        setup();
+        QCOMPARE(click(1), all);
+        QCOMPARE(titles(), QStringList({"a", "b", "c", "d"}));
+        click(1, "右側を閉じる");
+        QCOMPARE(titles(), QStringList({"a", "b"}));
+        QCOMPARE(click(1), QStringList({"閉じる", "他を閉じる", "右側を閉じる (off)", "すべて閉じる"}));
+        click(0, "閉じる");
+        QCOMPARE(titles(), QStringList({"b"}));
+        QCOMPARE(click(0), QStringList({"閉じる", "他を閉じる (off)", "右側を閉じる (off)", "すべて閉じる"}));
+
+        setup();
+        click(2, "他を閉じる");
+        QCOMPARE(titles(), QStringList({"c"}));
+        setup();
+        QVERIFY(click(bar->count() - 1).size() == 4);
+        QCOMPARE(click(0, "すべて閉じる").size(), 4);
+        QCOMPARE(titles(), QStringList());
+
+        setup();
+        QCOMPARE(rightClick(bar, QPoint(bar->width() - 4, bar->height() / 2)), QStringList());
+        QCOMPARE(titles(), QStringList({"a", "b", "c", "d"}));
+
+        // One cancelled confirmation stops the rest: b is closed, the table tab with an edit stays, c and d stay.
+        closeAllTabs();
+        emit m_ctx->openSqlRequested("SELECT 1;");
+        TableTab *items = openItems();
+        QVERIFY(items);
+        emit m_ctx->openSqlRequested("SELECT 2;");
+        emit m_ctx->openSqlRequested("SELECT 3;");
+        for (int i = 0; i < 4; ++i)
+            m_tabs->setTabText(i, QString(QChar('a' + i)));
+        QAbstractItemModel *model = child<QTableView>(items, "dataTable")->model();
+        QVERIFY(model->setData(model->index(0, 1), "edited"));
+        QVERIFY(items->hasPendingChanges());
+        int asked = 0;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                ++asked;
+                box->reject();
+            }
+        });
+        answer.start(10);
+        click(3, "すべて閉じる");
+        QCOMPARE(asked, 1);
+        QCOMPARE(titles(), QStringList({"b", "c", "d"}));
+        QCOMPARE(tabs->count(), 3);
+    }
+
+    void workspaceHeaderMenuCopiesHidesAndSorts()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QHeaderView *header = grid->horizontalHeader();
+        auto click = [&](const QString &choose = {}) {
+            return rightClick(header->viewport(), QPoint(header->sectionViewportPosition(1) + 5, header->height() / 2),
+                              choose);
+        };
+        auto names = [&] {
+            QStringList out;
+            for (int r = 0; r < grid->model()->rowCount(); ++r)
+                out << grid->model()->index(r, 1).data().toString();
+            return out;
+        };
+
+        QCOMPARE(click(), QStringList({"列名をコピー", "この列を非表示", "昇順で並べ替え", "降順で並べ替え", "並べ替えを解除 (off)"}));
+        QApplication::clipboard()->setText("stale");
+        click("列名をコピー");
+        QCOMPARE(QApplication::clipboard()->text(), QString("name"));
+
+        click("降順で並べ替え");
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+        QCOMPARE(header->sortIndicatorSection(), 1);
+        QCOMPARE(header->sortIndicatorOrder(), Qt::DescendingOrder);
+        click("昇順で並べ替え");
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
+        QVERIFY(header->isSortIndicatorShown());
+        QCOMPARE(header->sortIndicatorOrder(), Qt::AscendingOrder);
+        click("降順で並べ替え");
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+        QCOMPARE(click().last(), QString("並べ替えを解除"));
+        click("並べ替えを解除");
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
+        QVERIFY(!header->isSortIndicatorShown());
+
+        // Left click still cycles from the state the menu left.
+        click("降順で並べ替え");
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+        clickHeader(header, 1);
+        QVERIFY(!header->isSortIndicatorShown());
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
+
+        QVERIFY(!grid->isColumnHidden(1));
+        click("この列を非表示");
+        QVERIFY(grid->isColumnHidden(1));
+        QVERIFY(!grid->isColumnHidden(0));
+
+        child<QToolButton>(items, "structureTabButton")->click();
+        QCOMPARE(rightClick(header->viewport(), QPoint(header->sectionViewportPosition(0) + 5, header->height() / 2)),
+                 QStringList());
+    }
+
+    void workspaceResultMenuCopiesTheSelection()
+    {
+        emit m_ctx->openSqlRequested("SELECT 1 AS id, 'a' AS name UNION ALL SELECT 2, 'b';");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        QTableView *grid = query->resultTable();
+        auto click = [&](const QString &choose = {}) {
+            return rightClick(grid->viewport(), QPoint(20, 10), choose);
+        };
+        QCOMPARE(click(), QStringList());
+
+        query->runAll();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 2, 15000);
+        grid->clearSelection();
+        QCOMPARE(click(), QStringList({"コピー (off)", "列名付きでコピー (off)", "形式を指定してコピー (off)"}));
+
+        grid->selectAll();
+        QCOMPARE(click(), QStringList({"コピー", "列名付きでコピー", "形式を指定してコピー"}));
+        click("コピー");
+        QCOMPARE(QApplication::clipboard()->text(), QString("1\ta\n2\tb"));
+        click("列名付きでコピー");
+        QCOMPARE(QApplication::clipboard()->text(), QString("id\tname\n1\ta\n2\tb"));
+        click("形式を指定してコピー/CSV");
+        QCOMPARE(QApplication::clipboard()->text(), QString("id,name\n1,a\n2,b"));
+        click("形式を指定してコピー/JSON");
+        QCOMPARE(QApplication::clipboard()->text(),
+                 QString("[\n    {\n        \"id\": \"1\",\n        \"name\": \"a\"\n    },\n    {\n        \"id\": \"2\",\n        \"name\": \"b\"\n    }\n]"));
+        click("形式を指定してコピー/Markdown 表");
+        QCOMPARE(QApplication::clipboard()->text(), QString("| id | name |\n| --- | --- |\n| 1 | a |\n| 2 | b |"));
+        // No source table (a UNION of literals): an INSERT would name a table that does not exist.
+        QApplication::clipboard()->setText("stale");
+        rightClick(grid->viewport(), QPoint(20, 10), "形式を指定してコピー/INSERT 文");
+        QCOMPARE(QApplication::clipboard()->text(), QString("stale"));
+    }
+
+    void workspaceResultInsertNamesTheSourceTable()
+    {
+        emit m_ctx->openSqlRequested("SELECT id, name FROM items WHERE id < 3 ORDER BY id;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        QTableView *grid = query->resultTable();
+        query->runAll();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 2, 15000);
+        grid->selectAll();
+        rightClick(grid->viewport(), QPoint(20, 10), "形式を指定してコピー/INSERT 文");
+        QCOMPARE(QApplication::clipboard()->text(),
+                 QString("INSERT INTO `items` (`id`, `name`) VALUES ('1', 'a');\nINSERT INTO `items` (`id`, `name`) VALUES ('2', 'b');"));
+    }
+
+    void workspaceSqlEditorShowsTheCursorPosition()
+    {
+        emit m_ctx->openSqlRequested("SELECT 1;\nSELECT 22;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        CodeEditor *editor = query->editor();
+        auto *label = child<QLabel>(query, "cursorPositionLabel");
+        auto place = [&](int position) {
+            QTextCursor cursor = editor->textCursor();
+            cursor.setPosition(position);
+            editor->setTextCursor(cursor);
+        };
+        place(0);
+        QCOMPARE(label->text(), QString("行 1, 列 1"));
+        place(17);
+        QCOMPARE(label->text(), QString("行 2, 列 8"));
+        editor->setFocus();
+        QTest::keyClick(editor, Qt::Key_End);
+        QCOMPARE(label->text(), QString("行 2, 列 11"));
+        QTest::keyClick(editor, Qt::Key_Up);
+        QCOMPARE(label->text(), QString("行 1, 列 10"));
+        QCOMPARE(child<QLabel>(query, "resultInfoLabel")->text(), QString());
     }
 
     void workspaceCloseKeyClosesTheTabAndThenTheWindow()

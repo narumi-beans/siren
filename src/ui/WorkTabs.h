@@ -2,6 +2,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QPointer>
 
 class QIcon;
@@ -45,7 +46,8 @@ signals:
 private:
     int addPage(QWidget *page, const QIcon &icon, const QString &title);
     SqlEditorTab *addQueryTab(const QString &sql);
-    void closeTab(int index);
+    bool closeTab(int index);  // false when the tab is kept
+    void showTabMenu(const QPoint &pos);
     void removePage(QWidget *page);
     bool confirmDiscard(const QList<TableTab *> &tabs, const QString &question);
     void onCurrentChanged();

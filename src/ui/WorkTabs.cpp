@@ -11,8 +11,10 @@
 #include "ui_MainWindow.h"
 
 #include <QEvent>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QStyle>
 #include <QTabBar>
 #include <QTimer>
@@ -29,6 +31,8 @@ WorkTabs::WorkTabs(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent) :
     m_tabBar = ui->workTabs->tabBar();
     m_tabBar->setDrawBase(false);
     m_tabBar->installEventFilter(this);
+    m_tabBar->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_tabBar, &QTabBar::customContextMenuRequested, this, &WorkTabs::showTabMenu);
 
     // The mock places ＋ right after the last tab rather than at the far edge.
     m_addButton = new QToolButton(ui->workTabs);
@@ -197,15 +201,40 @@ void WorkTabs::closeCurrentTab()
     closeTab(ui->workTabs->currentIndex());
 }
 
-void WorkTabs::closeTab(int index)
+bool WorkTabs::closeTab(int index)
 {
     QWidget *page = ui->workTabs->widget(index);
     if (!page)
-        return;
+        return false;
     if (auto *table = qobject_cast<TableTab *>(page);
         table && !confirmDiscard({table}, tr("未確定の変更があります。破棄して閉じますか？")))
-        return;
+        return false;
     removePage(page);
+    return true;
+}
+
+void WorkTabs::showTabMenu(const QPoint &pos)
+{
+    const int index = m_tabBar->tabAt(pos);
+    if (index < 0)
+        return;
+    const int last = ui->workTabs->count() - 1;
+    // Pages, not indexes: closing one shifts the rest. The first kept tab stops the sweep.
+    auto closeWhere = [this](auto closes) {
+        QList<QPointer<QWidget>> pages;
+        for (int i = 0; i < ui->workTabs->count(); ++i)
+            if (closes(i))
+                pages << ui->workTabs->widget(i);
+        for (const QPointer<QWidget> &page : std::as_const(pages))
+            if (page && !closeTab(ui->workTabs->indexOf(page)))
+                return;
+    };
+    QMenu menu(m_tabBar);
+    menu.addAction(tr("閉じる"), this, [=] { closeWhere([=](int i) { return i == index; }); });
+    menu.addAction(tr("他を閉じる"), this, [=] { closeWhere([=](int i) { return i != index; }); })->setEnabled(last > 0);
+    menu.addAction(tr("右側を閉じる"), this, [=] { closeWhere([=](int i) { return i > index; }); })->setEnabled(index < last);
+    menu.addAction(tr("すべて閉じる"), this, [=] { closeWhere([](int) { return true; }); });
+    menu.exec(m_tabBar->mapToGlobal(pos));
 }
 
 void WorkTabs::removePage(QWidget *page)

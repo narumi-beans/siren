@@ -1643,6 +1643,38 @@ TLS：%2</translation>
         <source>カーソル位置の文を実行（%1）</source>
         <translation>执行光标处的语句（%1）</translation>
     </message>
+    <message>
+        <source>行 %1, 列 %2</source>
+        <translation>第 %1 行，第 %2 列</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>列名付きでコピー</source>
+        <translation>连同列名复制</translation>
+    </message>
+    <message>
+        <source>形式を指定してコピー</source>
+        <translation>按格式复制</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Markdown 表</source>
+        <translation>Markdown 表格</translation>
+    </message>
+    <message>
+        <source>INSERT 文</source>
+        <translation>INSERT 语句</translation>
+    </message>
 </context>
 <context>
     <name>SshTunnel</name>
@@ -2030,6 +2062,26 @@ TLS：%2</translation>
         <source>%1（%2 行）</source>
         <translation>%1（%2 行）</translation>
     </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>复制列名</translation>
+    </message>
+    <message>
+        <source>この列を非表示</source>
+        <translation>隐藏此列</translation>
+    </message>
+    <message>
+        <source>昇順で並べ替え</source>
+        <translation>升序排序</translation>
+    </message>
+    <message>
+        <source>降順で並べ替え</source>
+        <translation>降序排序</translation>
+    </message>
+    <message>
+        <source>並べ替えを解除</source>
+        <translation>取消排序</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
@@ -2067,6 +2119,22 @@ TLS：%2</translation>
     <message>
         <source>コミットしていない変更があります。破棄して閉じますか？</source>
         <translation>有未提交的更改。要丢弃更改并关闭吗？</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>他を閉じる</source>
+        <translation>关闭其他标签页</translation>
+    </message>
+    <message>
+        <source>右側を閉じる</source>
+        <translation>关闭右侧标签页</translation>
+    </message>
+    <message>
+        <source>すべて閉じる</source>
+        <translation>全部关闭</translation>
     </message>
 </context>
 </TS>

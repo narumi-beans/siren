@@ -52,7 +52,7 @@ public:
     // Writes the shown result. When only its first rows are shown, asks whether to run
     // the statement again and write every row.
     void exportResultTo(const QString &path, RowFormat format);
-    void copySelection();
+    void copySelection(RowFormat format = RowFormat::Tsv);
     // Open the find bar above the editor; showReplace also shows its replace row.
     void showFind();
     void showReplace();
@@ -62,6 +62,8 @@ signals:
 
 private:
     void run(const QString &sql);
+    void updateCursorLabel();
+    void showResultMenu(const QPoint &pos);
     void findNext();
     void findPrevious();
     void setRunning(bool running);
@@ -76,6 +78,7 @@ private:
     SqlResultModel *m_model;
     QLabel *m_overlay;
     QLabel *m_info;
+    QLabel *m_cursorLabel;
     QPushButton *m_runButton;
     QPushButton *m_runCurrentButton;
     QPushButton *m_formatButton;

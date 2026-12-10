@@ -163,6 +163,8 @@ void TableTab::setupDataTable()
     view->horizontalHeader()->setSectionsClickable(true);
     connect(view->horizontalHeader(), &QHeaderView::sectionClicked, this, &TableTab::sortByColumn);
     connect(view, &QWidget::customContextMenuRequested, this, &TableTab::showContextMenu);
+    view->horizontalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(view->horizontalHeader(), &QWidget::customContextMenuRequested, this, &TableTab::showHeaderMenu);
     connect(view, &QTableView::doubleClicked, this, [this](const QModelIndex &index) {
         if (m_tab == Tab::Indexes)
             m_structureEditor->editIndex(index.row());
@@ -294,20 +296,45 @@ void TableTab::setupShortcuts()
 // The header flips its indicator on every click, so it is always set back from m_sort*.
 void TableTab::sortByColumn(int section)
 {
+    const QString column = m_data->columnNames().value(section);
+    if (m_sortColumn != column)
+        setSort(column, Qt::AscendingOrder);
+    else if (m_sortOrder == Qt::AscendingOrder)
+        setSort(column, Qt::DescendingOrder);
+    else
+        setSort({}, m_sortOrder);
+}
+
+void TableTab::setSort(const QString &column, Qt::SortOrder order)
+{
     if (m_tab == Tab::Data && confirmDiscard()) {
-        const QString column = m_data->columnNames().value(section);
-        if (m_sortColumn != column) {
-            m_sortColumn = column;
-            m_sortOrder = Qt::AscendingOrder;
-        } else if (m_sortOrder == Qt::AscendingOrder) {
-            m_sortOrder = Qt::DescendingOrder;
-        } else {
-            m_sortColumn.clear();
-        }
+        m_sortColumn = column;
+        m_sortOrder = order;
         m_offset = 0;
         loadData();
     }
     updateSortIndicator();
+}
+
+void TableTab::showHeaderMenu(const QPoint &pos)
+{
+    QHeaderView *header = ui->dataTable->horizontalHeader();
+    const int section = header->logicalIndexAt(pos);
+    if (m_tab != Tab::Data || section < 0)
+        return;
+    const QString column = m_data->columnNames().value(section);
+    QMenu menu(header);
+    menu.addAction(tr("列名をコピー"), this, [column] { QApplication::clipboard()->setText(column); });
+    menu.addAction(tr("この列を非表示"), this, [this, column] {
+        m_hiddenColumns.insert(column);
+        applyHiddenColumns();
+    });
+    menu.addSeparator();
+    menu.addAction(tr("昇順で並べ替え"), this, [this, column] { setSort(column, Qt::AscendingOrder); });
+    menu.addAction(tr("降順で並べ替え"), this, [this, column] { setSort(column, Qt::DescendingOrder); });
+    menu.addAction(tr("並べ替えを解除"), this, [this] { setSort({}, m_sortOrder); })
+        ->setEnabled(!m_sortColumn.isEmpty());
+    menu.exec(header->viewport()->mapToGlobal(pos));
 }
 
 void TableTab::updateSortIndicator()
@@ -458,7 +485,8 @@ void TableTab::loadData()
         if (id != m_dataRequest)
             return;
         m_committing = false;
-        if (!r.ok() && !m_sortColumn.isEmpty() && r.errorCode == 1054) {  // ER_BAD_FIELD_ERROR
+        // ER_BAD_FIELD_ERROR naming the sort column: it was renamed or dropped. A bad filter must keep the sort.
+        if (!r.ok() && !m_sortColumn.isEmpty() && r.errorCode == 1054 && r.error.contains(m_sortColumn)) {
             m_sortColumn.clear();
             updateSortIndicator();
             loadData();

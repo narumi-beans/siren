@@ -22,6 +22,7 @@
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLabel>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
@@ -179,6 +180,8 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     m_resultTable->horizontalHeader()->setMinimumSectionSize(48);
     m_model = new SqlResultModel(this);
     m_resultTable->setModel(m_model);
+    m_resultTable->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_resultTable, &QWidget::customContextMenuRequested, this, &SqlEditorTab::showResultMenu);
     splitter->addWidget(m_editor);
     splitter->addWidget(m_resultTable);
     splitter->setStretchFactor(0, 0);
@@ -211,6 +214,10 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     m_exportButton->setEnabled(false);
     footerLayout->addWidget(m_info);
     footerLayout->addStretch(1);
+    m_cursorLabel = new QLabel(footer);
+    m_cursorLabel->setObjectName(QStringLiteral("cursorPositionLabel"));
+    m_cursorLabel->setProperty("role", QStringLiteral("hint"));
+    footerLayout->addWidget(m_cursorLabel);
     footerLayout->addWidget(m_exportButton);
     layout->addWidget(footer);
 
@@ -219,10 +226,12 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     connect(m_formatButton, &QPushButton::clicked, this, &SqlEditorTab::formatSql);
     connect(m_saveButton, &QPushButton::clicked, this, &SqlEditorTab::saveQuery);
     connect(m_exportButton, &QPushButton::clicked, this, &SqlEditorTab::exportResult);
+    connect(m_editor, &QPlainTextEdit::cursorPositionChanged, this, &SqlEditorTab::updateCursorLabel);
+    updateCursorLabel();
 
     // The 編集 menu owns the Copy key and sends it here while the result grid has the focus.
     auto *copy = new QAction(this);
-    connect(copy, &QAction::triggered, this, &SqlEditorTab::copySelection);
+    connect(copy, &QAction::triggered, this, [this] { copySelection(); });
     EditCommands::provide(m_resultTable, EditCommands::Op::Copy, copy);
     // Scoped to this tab: a table tab binds Ctrl+F to its own row filter.
     auto bind = [this](const QKeySequence &key, auto slot) {
@@ -465,7 +474,40 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format)
         QMessageBox::warning(this, tr("エクスポートできません"), file.errorString());
 }
 
-void SqlEditorTab::copySelection()
+void SqlEditorTab::updateCursorLabel()
+{
+    const QTextCursor cursor = m_editor->textCursor();
+    m_cursorLabel->setText(tr("行 %1, 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1));
+}
+
+void SqlEditorTab::showResultMenu(const QPoint &pos)
+{
+    if (!m_model->result().hasResultSet)
+        return;
+    const bool selected = m_resultTable->selectionModel()->hasSelection();
+    QMenu menu(m_resultTable);
+    menu.addAction(tr("コピー"), this, [this] { copySelection(); })->setEnabled(selected);
+    menu.addAction(tr("列名付きでコピー"), this, [this] { copySelection(RowFormat::TsvWithHeader); })
+        ->setEnabled(selected);
+    QMenu *formats = menu.addMenu(tr("形式を指定してコピー"));
+    formats->setEnabled(selected);
+    const QList<QPair<QString, RowFormat>> formatItems = {
+        {tr("CSV"), RowFormat::Csv},
+        {tr("JSON"), RowFormat::Json},
+        {tr("Markdown 表"), RowFormat::Markdown},
+        {tr("INSERT 文"), RowFormat::Insert},
+    };
+    for (const auto &item : formatItems) {
+        const RowFormat format = item.second;
+        QAction *action = formats->addAction(item.first, this, [this, format] { copySelection(format); });
+        // An INSERT needs a table to name.
+        if (format == RowFormat::Insert)
+            action->setEnabled(!m_model->result().sourceTable().isEmpty());
+    }
+    menu.exec(m_resultTable->viewport()->mapToGlobal(pos));
+}
+
+void SqlEditorTab::copySelection(RowFormat format)
 {
     const QModelIndexList selected = m_resultTable->selectionModel()->selectedIndexes();
     if (selected.isEmpty())
@@ -490,5 +532,5 @@ void SqlEditorTab::copySelection()
             row << result.rows.value(r).value(c);
         out << row;
     }
-    QApplication::clipboard()->setText(RowFormatter::format(RowFormat::Tsv, names, out));
+    QApplication::clipboard()->setText(RowFormatter::format(format, names, out, {{}, result.sourceTable()}));
 }

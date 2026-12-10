@@ -1643,6 +1643,38 @@ To export every row, Siren runs this statement again.</translation>
         <source>カーソル位置の文を実行（%1）</source>
         <translation>Run statement at cursor (%1)</translation>
     </message>
+    <message>
+        <source>行 %1, 列 %2</source>
+        <translation>Ln %1, Col %2</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <source>列名付きでコピー</source>
+        <translation>Copy with Column Names</translation>
+    </message>
+    <message>
+        <source>形式を指定してコピー</source>
+        <translation>Copy As</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Markdown 表</source>
+        <translation>Markdown Table</translation>
+    </message>
+    <message>
+        <source>INSERT 文</source>
+        <translation>INSERT Statements</translation>
+    </message>
 </context>
 <context>
     <name>SshTunnel</name>
@@ -2032,6 +2064,26 @@ Nothing changes in the database until you commit.</translation>
         <source>%1（%2 行）</source>
         <translation>%1 (%2 rows)</translation>
     </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>Copy Column Name</translation>
+    </message>
+    <message>
+        <source>この列を非表示</source>
+        <translation>Hide This Column</translation>
+    </message>
+    <message>
+        <source>昇順で並べ替え</source>
+        <translation>Sort Ascending</translation>
+    </message>
+    <message>
+        <source>降順で並べ替え</source>
+        <translation>Sort Descending</translation>
+    </message>
+    <message>
+        <source>並べ替えを解除</source>
+        <translation>Clear Sorting</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
@@ -2069,6 +2121,22 @@ Nothing changes in the database until you commit.</translation>
     <message>
         <source>コミットしていない変更があります。破棄して閉じますか？</source>
         <translation>You have uncommitted changes. Discard them and close?</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>他を閉じる</source>
+        <translation>Close Others</translation>
+    </message>
+    <message>
+        <source>右側を閉じる</source>
+        <translation>Close Tabs to the Right</translation>
+    </message>
+    <message>
+        <source>すべて閉じる</source>
+        <translation>Close All</translation>
     </message>
 </context>
 </TS>

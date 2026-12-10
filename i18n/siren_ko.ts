@@ -1643,6 +1643,38 @@ TLS: %2</translation>
         <source>カーソル位置の文を実行（%1）</source>
         <translation>커서 위치의 문 실행(%1)</translation>
     </message>
+    <message>
+        <source>行 %1, 列 %2</source>
+        <translation>%1행, %2열</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>列名付きでコピー</source>
+        <translation>열 이름과 함께 복사</translation>
+    </message>
+    <message>
+        <source>形式を指定してコピー</source>
+        <translation>형식을 지정하여 복사</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Markdown 表</source>
+        <translation>Markdown 표</translation>
+    </message>
+    <message>
+        <source>INSERT 文</source>
+        <translation>INSERT 문</translation>
+    </message>
 </context>
 <context>
     <name>SshTunnel</name>
@@ -2030,6 +2062,26 @@ TLS: %2</translation>
         <source>%1（%2 行）</source>
         <translation>%1 (%2행)</translation>
     </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>열 이름 복사</translation>
+    </message>
+    <message>
+        <source>この列を非表示</source>
+        <translation>이 열 숨기기</translation>
+    </message>
+    <message>
+        <source>昇順で並べ替え</source>
+        <translation>오름차순 정렬</translation>
+    </message>
+    <message>
+        <source>降順で並べ替え</source>
+        <translation>내림차순 정렬</translation>
+    </message>
+    <message>
+        <source>並べ替えを解除</source>
+        <translation>정렬 해제</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
@@ -2067,6 +2119,22 @@ TLS: %2</translation>
     <message>
         <source>コミットしていない変更があります。破棄して閉じますか？</source>
         <translation>커밋하지 않은 변경 사항이 있습니다. 폐기하고 닫으시겠습니까?</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>他を閉じる</source>
+        <translation>다른 탭 닫기</translation>
+    </message>
+    <message>
+        <source>右側を閉じる</source>
+        <translation>오른쪽 탭 닫기</translation>
+    </message>
+    <message>
+        <source>すべて閉じる</source>
+        <translation>모두 닫기</translation>
     </message>
 </context>
 </TS>

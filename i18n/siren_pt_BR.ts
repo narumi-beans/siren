@@ -1643,6 +1643,38 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
         <source>カーソル位置の文を実行（%1）</source>
         <translation>Executar a instrução no cursor (%1)</translation>
     </message>
+    <message>
+        <source>行 %1, 列 %2</source>
+        <translation>Linha %1, col. %2</translation>
+    </message>
+    <message>
+        <source>コピー</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>列名付きでコピー</source>
+        <translation>Copiar com nomes de colunas</translation>
+    </message>
+    <message>
+        <source>形式を指定してコピー</source>
+        <translation>Copiar como</translation>
+    </message>
+    <message>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <source>JSON</source>
+        <translation>JSON</translation>
+    </message>
+    <message>
+        <source>Markdown 表</source>
+        <translation>Tabela Markdown</translation>
+    </message>
+    <message>
+        <source>INSERT 文</source>
+        <translation>Instruções INSERT</translation>
+    </message>
 </context>
 <context>
     <name>SshTunnel</name>
@@ -2032,6 +2064,26 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
         <source>%1（%2 行）</source>
         <translation>%1 (%2 linhas)</translation>
     </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>Copiar nome da coluna</translation>
+    </message>
+    <message>
+        <source>この列を非表示</source>
+        <translation>Ocultar esta coluna</translation>
+    </message>
+    <message>
+        <source>昇順で並べ替え</source>
+        <translation>Ordenar em ordem crescente</translation>
+    </message>
+    <message>
+        <source>降順で並べ替え</source>
+        <translation>Ordenar em ordem decrescente</translation>
+    </message>
+    <message>
+        <source>並べ替えを解除</source>
+        <translation>Remover ordenação</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
@@ -2069,6 +2121,22 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
     <message>
         <source>コミットしていない変更があります。破棄して閉じますか？</source>
         <translation>Há alterações não confirmadas. Descartar e fechar?</translation>
+    </message>
+    <message>
+        <source>閉じる</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>他を閉じる</source>
+        <translation>Fechar as outras</translation>
+    </message>
+    <message>
+        <source>右側を閉じる</source>
+        <translation>Fechar as da direita</translation>
+    </message>
+    <message>
+        <source>すべて閉じる</source>
+        <translation>Fechar todas</translation>
     </message>
 </context>
 </TS>

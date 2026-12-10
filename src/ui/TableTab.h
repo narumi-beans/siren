@@ -86,6 +86,8 @@ private:
     void setCellKind(const QModelIndex &index, bool toNull);
     void showContextMenu(const QPoint &pos);
     void sortByColumn(int section);
+    void setSort(const QString &column, Qt::SortOrder order);
+    void showHeaderMenu(const QPoint &pos);
     void updateSortIndicator();
     void showColumnsMenu();
     void showTriggers();

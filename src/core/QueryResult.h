@@ -39,6 +39,17 @@ struct QueryResult {
     qint64 elapsedMs = 0;
 
     bool ok() const { return error.isEmpty(); }
+    // The one table every column comes from; empty for an expression or a join.
+    QString sourceTable() const
+    {
+        QString table;
+        for (const ColumnInfo &c : columns) {
+            if (c.table.isEmpty() || (!table.isEmpty() && c.table != table))
+                return {};
+            table = c.table;
+        }
+        return table;
+    }
     QStringList columnNames() const
     {
         QStringList names;
