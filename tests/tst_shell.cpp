@@ -1802,7 +1802,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 0, 15000);
     }
 
-    void tableRowEstimateFollowsTruncate()
+    void workspaceTableRowEstimateFollowsTruncate()
     {
         execOk("CREATE TABLE siren_shell.est_t (id INT PRIMARY KEY);");
         execOk("INSERT INTO siren_shell.est_t VALUES (1),(2),(3),(4);");
