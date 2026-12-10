@@ -36,7 +36,16 @@ FetchContent_Declare(mariadb_connector_c
     GIT_TAG ${SIREN_MARIADB_TAG}
     GIT_SHALLOW TRUE
     EXCLUDE_FROM_ALL)
+# Connector/C defines WIN32_LEAN_AND_MEAN and NOGDI only when it is the top-level project.
+# Without them, sources that include <windows.h> before <winsock2.h> get <winsock.h> too and
+# every socket declaration is defined twice. Subdirectories copy the directory's definitions
+# when they are added, so set them for the fetch only and restore them afterwards.
+get_directory_property(siren_saved_compile_definitions COMPILE_DEFINITIONS)
+if(MSVC)
+    add_compile_definitions(WIN32_LEAN_AND_MEAN NOGDI)
+endif()
 FetchContent_MakeAvailable(mariadb_connector_c)
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${siren_saved_compile_definitions}")
 unset(CMAKE_POLICY_VERSION_MINIMUM)
 
 add_library(siren_mysqlclient INTERFACE)
