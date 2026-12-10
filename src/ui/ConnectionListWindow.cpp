@@ -9,11 +9,11 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QShortcut>
-#include <algorithm>
 #include <QEvent>
 #include <QMimeData>
+#include <QShortcut>
 #include <QTimer>
+#include <algorithm>
 #include <functional>
 #include <optional>
 #include <QInputDialog>
@@ -259,7 +259,7 @@ ConnectionListWindow::ConnectionListWindow(ConnectionStore *store, QWidget *pare
 #ifndef Q_OS_MACOS
         const auto windows = QApplication::topLevelWidgets();
         if (std::none_of(windows.cbegin(), windows.cend(),
-                         [this](const QWidget *w) { return w != this && w->isWindow() && w->isVisible(); }))
+                         [this](const QWidget *w) { return w != this && w->isVisible(); }))
             return;
 #endif
         close();

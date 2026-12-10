@@ -291,28 +291,23 @@ void TableTab::setupShortcuts()
 
 // Clicking a column header sorts on the server: ascending, then descending, then back to
 // the key order. Only the data tab sorts; the structure grids keep their own order.
+// The header flips its indicator on every click, so it is always set back from m_sort*.
 void TableTab::sortByColumn(int section)
 {
-    if (m_tab != Tab::Data || section < 0 || section >= m_data->columns().size()) {
-        updateSortIndicator();
-        return;
+    if (m_tab == Tab::Data && confirmDiscard()) {
+        const QString column = m_data->columnNames().value(section);
+        if (m_sortColumn != column) {
+            m_sortColumn = column;
+            m_sortOrder = Qt::AscendingOrder;
+        } else if (m_sortOrder == Qt::AscendingOrder) {
+            m_sortOrder = Qt::DescendingOrder;
+        } else {
+            m_sortColumn.clear();
+        }
+        m_offset = 0;
+        loadData();
     }
-    if (!confirmDiscard()) {
-        updateSortIndicator();
-        return;
-    }
-    const QString column = m_data->columns().at(section).name;
-    if (m_sortColumn != column) {
-        m_sortColumn = column;
-        m_sortOrder = Qt::AscendingOrder;
-    } else if (m_sortOrder == Qt::AscendingOrder) {
-        m_sortOrder = Qt::DescendingOrder;
-    } else {
-        m_sortColumn.clear();
-    }
-    m_offset = 0;
     updateSortIndicator();
-    loadData();
 }
 
 void TableTab::updateSortIndicator()

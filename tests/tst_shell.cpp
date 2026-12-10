@@ -22,6 +22,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QFile>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -39,6 +40,7 @@
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QToolButton>
+#include <QTreeView>
 #include <QVBoxLayout>
 #include <QtTest>
 
@@ -354,6 +356,224 @@ private slots:
         query->resultTable()->selectAll();
         QTest::keyClick(query->resultTable(), Qt::Key_C, Qt::ControlModifier);
         QCOMPARE(QApplication::clipboard()->text(), QString("42"));
+    }
+
+    void workspaceRunKeysPickTheStatements()
+    {
+        emit m_ctx->openSqlRequested("SELECT 1 AS first;\nSELECT 2 AS second;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        CodeEditor *editor = query->editor();
+        QAbstractItemModel *result = query->resultTable()->model();
+        auto header = [&] { return result->headerData(0, Qt::Horizontal).toString(); };
+        auto press = [&](Qt::KeyboardModifiers modifiers) {
+            QTRY_VERIFY(!query->isRunning());
+            editor->setFocus();
+            QTest::keyClick(editor, Qt::Key_Return, modifiers);
+        };
+
+        QTextCursor cursor = editor->textCursor();
+        cursor.setPosition(3);
+        editor->setTextCursor(cursor);
+        press(Qt::ControlModifier);
+        QTRY_COMPARE_WITH_TIMEOUT(header(), QString("first"), 15000);
+
+        press(Qt::ControlModifier | Qt::ShiftModifier);
+        QTRY_COMPARE_WITH_TIMEOUT(header(), QString("second"), 15000);
+
+        cursor.setPosition(0);
+        cursor.setPosition(QString("SELECT 1 AS first;").size(), QTextCursor::KeepAnchor);
+        editor->setTextCursor(cursor);
+        press(Qt::ControlModifier);
+        QTRY_COMPARE_WITH_TIMEOUT(header(), QString("first"), 15000);
+    }
+
+    void workspaceResultShowsEmptyApartFromNull()
+    {
+        emit m_ctx->openSqlRequested("SELECT '' AS e, NULL AS n, 'x' AS v;");
+        auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
+        QVERIFY(query);
+        query->runAll();
+        QAbstractItemModel *result = query->resultTable()->model();
+        QTRY_COMPARE_WITH_TIMEOUT(result->rowCount(), 1, 15000);
+        QStringList shown;
+        QList<bool> italic;
+        for (int c = 0; c < 3; ++c) {
+            shown << result->index(0, c).data().toString();
+            italic << result->index(0, c).data(Qt::FontRole).value<QFont>().italic();
+        }
+        QCOMPARE(shown, QStringList({"EMPTY", "NULL", "x"}));
+        QCOMPARE(italic, QList<bool>({true, true, false}));
+    }
+
+    void workspaceHeaderClickSortsOnTheServer()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QHeaderView *header = grid->horizontalHeader();
+        auto click = [&](int section) {
+            QTest::mouseClick(header->viewport(), Qt::LeftButton, {},
+                              QPoint(header->sectionViewportPosition(section) + 5, header->height() / 2));
+        };
+        auto names = [&] {
+            QStringList out;
+            for (int r = 0; r < grid->model()->rowCount(); ++r)
+                out << grid->model()->index(r, 1).data().toString();
+            return out;
+        };
+
+        click(1);
+        QVERIFY(header->isSortIndicatorShown());
+        QCOMPARE(header->sortIndicatorSection(), 1);
+        QCOMPARE(header->sortIndicatorOrder(), Qt::AscendingOrder);
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
+        click(1);
+        QCOMPARE(header->sortIndicatorOrder(), Qt::DescendingOrder);
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+
+        child<QToolButton>(items, "structureTabButton")->click();
+        QVERIFY(!header->isSortIndicatorShown());
+        child<QToolButton>(items, "dataTabButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"c", "b", "a"}), 15000);
+        QVERIFY(header->isSortIndicatorShown());
+        QCOMPARE(header->sortIndicatorSection(), 1);
+
+        click(1);
+        QVERIFY(!header->isSortIndicatorShown());
+        QTRY_COMPARE_WITH_TIMEOUT(names(), QStringList({"a", "b", "c"}), 15000);
+    }
+
+    void workspaceSortSurvivesARenamedColumn()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QHeaderView *header = grid->horizontalHeader();
+        QTest::mouseClick(header->viewport(), Qt::LeftButton, {},
+                          QPoint(header->sectionViewportPosition(1) + 5, header->height() / 2));
+        QVERIFY(header->isSortIndicatorShown());
+
+        auto run = [&](const QString &sql) {
+            QueryResult done;
+            m_session->exec(sql, this, [&](const QueryResult &r) { done = r; });
+            QTRY_VERIFY_WITH_TIMEOUT(done.ok() && !m_session->isBusy(), 15000);
+        };
+        run("ALTER TABLE siren_shell.items RENAME COLUMN name TO label;");
+        QString warning;
+        answerNextMessageBox(this, &warning);
+        child<QToolButton>(items, "filterApplyAllButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->headerData(1, Qt::Horizontal).toString(), QString("label"), 15000);
+        QCOMPARE(grid->model()->rowCount(), 3);
+        QCOMPARE(warning, QString());
+        QVERIFY(!header->isSortIndicatorShown());
+        closeAllTabs();
+        run("ALTER TABLE siren_shell.items RENAME COLUMN label TO name;");
+    }
+
+    void workspaceTableMenuKeepsTheSelection()
+    {
+        auto run = [&](const QString &sql) {
+            QueryResult done;
+            m_session->exec(sql, this, [&](const QueryResult &r) { done = r; });
+            QTRY_VERIFY_WITH_TIMEOUT(done.ok() && !m_session->isBusy(), 15000);
+        };
+        run("CREATE TABLE siren_shell.others (id INT PRIMARY KEY);");
+        emit m_ctx->tablesChanged();
+        auto *tree = child<QTreeView>(m_window, "objectTree");
+        auto find = [&](const QString &name) {
+            QModelIndexList hits = tree->model()->match(tree->model()->index(0, 0), Qt::DisplayRole, name, 1,
+                                                        Qt::MatchExactly | Qt::MatchRecursive);
+            return hits.value(0);
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(find("others").isValid(), 15000);
+        tree->expandAll();
+        tree->selectionModel()->select(find("items"), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+
+        QString heading;
+        QTimer::singleShot(0, this, [&] {
+            if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                heading = menu->actions().value(0)->text();
+                menu->close();
+            }
+        });
+        emit tree->customContextMenuRequested(tree->visualRect(find("others")).center());
+        QStringList selected;
+        for (const QModelIndex &i : tree->selectionModel()->selectedRows())
+            selected << i.data().toString();
+        QCOMPARE(selected, QStringList({"items"}));
+        QCOMPARE(heading, QString("others"));
+        run("DROP TABLE siren_shell.others;");
+        emit m_ctx->tablesChanged();
+    }
+
+    void workspaceFilterTakesTheClickAfterEscape()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        grid->setFocus();
+        QTest::keyClick(grid, Qt::Key_F, Qt::ControlModifier);
+        auto *bar = child<QWidget>(items, "filterBar");
+        QVERIFY(bar->isVisible());
+        auto *value = bar->findChild<QLineEdit *>("valueEdit");
+        QVERIFY(value);
+        value->setFocus();
+        QTest::keyClicks(value, "2");
+        QTest::keyClick(value, Qt::Key_Escape);
+        auto *apply = child<QToolButton>(items, "filterApplyAllButton");
+        QSignalSpy clicked(apply, &QToolButton::clicked);
+        QTest::mouseClick(apply, Qt::LeftButton, {}, QPoint(4, apply->height() / 2));
+        QCOMPARE(clicked.count(), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 1, 15000);
+
+        // The same after Esc closes a list that was open in the row.
+        auto *combo = bar->findChild<QComboBox *>("operatorCombo");
+        QVERIFY(combo);
+        combo->showPopup();
+        QTRY_VERIFY(QApplication::activePopupWidget());
+        QTest::keyClick(QApplication::activePopupWidget(), Qt::Key_Escape);
+        QTRY_VERIFY(!QApplication::activePopupWidget());
+        QTest::mouseClick(apply, Qt::LeftButton, {}, QPoint(4, apply->height() / 2));
+        QCOMPARE(clicked.count(), 2);
+    }
+
+    void workspaceSubTabsFollowAccessibilityToggles()
+    {
+        TableTab *items = openItems();
+        QVERIFY(items);
+        // An accessibility press toggles a checkable button without emitting clicked.
+        child<QToolButton>(items, "indexTabButton")->setChecked(true);
+        QVERIFY(child<QWidget>(items, "indexHeader")->isVisible());
+        child<QToolButton>(items, "dataTabButton")->setChecked(true);
+        QVERIFY(!child<QWidget>(items, "indexHeader")->isVisible());
+        QTRY_COMPARE_WITH_TIMEOUT(child<QTableView>(items, "dataTable")->model()->rowCount(), 3, 15000);
+    }
+
+    void workspaceEmptyPageNamesTheNextStep()
+    {
+        QCOMPARE(m_tabs->count(), 0);
+        QCOMPARE(child<QLabel>(m_window, "emptyTextLabel")->text(),
+                 QString("テーブルを選ぶか、SQL エディタを開いてください"));
+    }
+
+    void connectionListEscapeClearsSearchThenCloses()
+    {
+        ConnectionStore store(m_dir.filePath("escape.json"));
+        ConnectionListWindow list(&store);
+        activate(&list);
+        auto *filter = child<QLineEdit>(&list, "filterEdit");
+        filter->setFocus();
+        QTest::keyClicks(filter, "prod");
+        QTest::keyClick(filter, Qt::Key_Escape);
+        QCOMPARE(filter->text(), QString());
+        QVERIFY(list.isVisible());
+        QTest::keyClick(filter, Qt::Key_Escape);
+#ifdef Q_OS_MACOS
+        QVERIFY(!list.isVisible());
+#else
+        QCOMPARE(list.isVisible(), !(m_window && m_window->isVisible()));
+#endif
     }
 
     void workspaceEditMenuActsOnTheSqlEditor()

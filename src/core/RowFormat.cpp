@@ -88,6 +88,15 @@ QString displayText(const QVariant &cell)
     return cell.toString();
 }
 
+QString placeholder(const QVariant &cell)
+{
+    if (!cell.isValid() || cell.isNull())
+        return QStringLiteral("NULL");
+    if (cell.typeId() != QMetaType::QByteArray && cell.toString().isEmpty())
+        return QStringLiteral("EMPTY");
+    return {};
+}
+
 QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows, const TableRef &table,
                const QStringList &keyColumns)
 {

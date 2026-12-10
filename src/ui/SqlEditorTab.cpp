@@ -86,13 +86,12 @@ QVariant SqlResultModel::data(const QModelIndex &index, int role) const
     if (!index.isValid())
         return {};
     const QVariant cell = m_result.rows.at(index.row()).value(index.column());
-    const bool isNull = !cell.isValid() || cell.isNull();
-    // An empty string is shown as a placeholder like NULL, so that the two can be told apart.
-    const bool isPlaceholder = isNull || RowFormatter::displayText(cell).isEmpty();
+    const QString placeholder = RowFormatter::placeholder(cell);
+    const bool isPlaceholder = !placeholder.isEmpty();
     switch (role) {
     case Qt::DisplayRole: {
-        if (!isNull && isPlaceholder)
-            return QStringLiteral("EMPTY");
+        if (isPlaceholder)
+            return placeholder;
         QString text = RowFormatter::displayText(cell);
         if (text.size() > kMaxCellChars)
             text = text.left(kMaxCellChars) + QChar(0x2026);
@@ -100,7 +99,7 @@ QVariant SqlResultModel::data(const QModelIndex &index, int role) const
         return text;
     }
     case Qt::ToolTipRole:
-        return isNull ? QVariant() : QVariant(RowFormatter::displayText(cell).left(4000));
+        return isPlaceholder ? QVariant() : QVariant(RowFormatter::displayText(cell).left(4000));
     case Qt::ForegroundRole:
         return isPlaceholder ? QVariant(Theme::instance().tokens().gutter) : QVariant();
     case Qt::FontRole:
@@ -111,7 +110,7 @@ QVariant SqlResultModel::data(const QModelIndex &index, int role) const
         }
         return {};
     case Qt::TextAlignmentRole:
-        if (m_result.columns.value(index.column()).numeric && !isNull)
+        if (m_result.columns.value(index.column()).numeric && !isPlaceholder)
             return QVariant(Qt::AlignRight | Qt::AlignVCenter);
         return QVariant(Qt::AlignLeft | Qt::AlignVCenter);
     default:
@@ -221,15 +220,6 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     connect(m_saveButton, &QPushButton::clicked, this, &SqlEditorTab::saveQuery);
     connect(m_exportButton, &QPushButton::clicked, this, &SqlEditorTab::exportResult);
 
-    // Ctrl+Enter runs the statement under the cursor, Ctrl+Shift+Enter the whole editor.
-    for (int key : {int(Qt::Key_Return), int(Qt::Key_Enter)}) {
-        auto *current = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key(key)), this, nullptr, nullptr,
-                                      Qt::WidgetWithChildrenShortcut);
-        connect(current, &QShortcut::activated, this, &SqlEditorTab::runCurrent);
-        auto *all = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key(key)), this, nullptr, nullptr,
-                                  Qt::WidgetWithChildrenShortcut);
-        connect(all, &QShortcut::activated, this, &SqlEditorTab::runAll);
-    }
     // The 編集 menu owns the Copy key and sends it here while the result grid has the focus.
     auto *copy = new QAction(this);
     connect(copy, &QAction::triggered, this, &SqlEditorTab::copySelection);
@@ -239,6 +229,10 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
         auto *shortcut = new QShortcut(key, this, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
         connect(shortcut, &QShortcut::activated, this, slot);
     };
+    for (Qt::Key enter : {Qt::Key_Return, Qt::Key_Enter}) {
+        bind(QKeySequence(Qt::CTRL | enter), &SqlEditorTab::runCurrent);
+        bind(QKeySequence(Qt::CTRL | Qt::SHIFT | enter), &SqlEditorTab::runAll);
+    }
     bind(QKeySequence(Qt::CTRL | Qt::Key_F), &SqlEditorTab::showFind);
 #ifdef Q_OS_MACOS
     bind(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F), &SqlEditorTab::showReplace);

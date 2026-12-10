@@ -307,14 +307,16 @@ QVariant TableEditModel::data(const QModelIndex &index, int role) const
     const EditRow &r = m_rows.at(index.row());
     const Cell &cell = r.cells.at(index.column());
     switch (role) {
-    case Qt::DisplayRole:
+    case Qt::DisplayRole: {
         if (cell.kind == Cell::Kind::Null)
             return QStringLiteral("NULL");
         if (cell.kind == Cell::Kind::Default)
             return QStringLiteral("DEFAULT");
-        if (RowFormatter::displayText(cell.value).isEmpty())
-            return QStringLiteral("EMPTY");  // CellDelegate greys it like NULL
+        const QString placeholder = RowFormatter::placeholder(cell.value);
+        if (!placeholder.isEmpty())
+            return placeholder;
         return RowFormatter::displayText(cell.value).left(1000).replace('\n', QChar(0x21B5));
+    }
     case Qt::EditRole:
         return cell.kind == Cell::Kind::Value ? RowFormatter::displayText(cell.value) : QString();
     case Qt::TextAlignmentRole:

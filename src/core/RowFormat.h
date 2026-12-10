@@ -18,6 +18,9 @@ enum class RowFormat { Tsv, TsvWithHeader, Csv, Json, Markdown, Insert, Update }
 namespace RowFormatter {
 
 QString displayText(const QVariant &cell);  // "NULL" for null, hex for binary
+// What a grid shows in place of a value it cannot show as text: "NULL", or "EMPTY" for an empty
+// string so that the two can be told apart. Empty for any other value.
+QString placeholder(const QVariant &cell);
 QString format(RowFormat format, const QStringList &columns, const QList<Row> &rows,
                const TableRef &table = {}, const QStringList &keyColumns = {});
 
