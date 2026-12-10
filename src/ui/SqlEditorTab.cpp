@@ -445,11 +445,15 @@ void SqlEditorTab::showResults(const QList<QueryResult> &results, int statementC
     if (results.isEmpty())
         return;
     m_results = results;
+    // A failure stops the batch, so it is the last result; it is shown first so that it is not
+    // missed behind an earlier result set. Otherwise the last result set is shown.
     int selected = int(results.size()) - 1;
-    for (int i = selected; i >= 0; --i) {
-        if (results.at(i).hasResultSet) {
-            selected = i;
-            break;
+    if (results.at(selected).ok()) {
+        for (int i = selected; i >= 0; --i) {
+            if (results.at(i).hasResultSet) {
+                selected = i;
+                break;
+            }
         }
     }
     {

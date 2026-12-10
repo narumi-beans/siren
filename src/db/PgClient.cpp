@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHostInfo>
 #include <QLocalSocket>
 #include <QMessageAuthenticationCode>
 #include <QNetworkProxy>
@@ -16,6 +17,12 @@
 #include <QSslSocket>
 #include <QTcpSocket>
 #include <QtEndian>
+
+#ifdef Q_OS_WIN
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <mstcpip.h>
+#endif
 
 namespace {
 
@@ -184,6 +191,110 @@ QString socketFile(const ConnectTarget &t)
     return QFileInfo(path).isDir() ? path + QStringLiteral("/.s.PGSQL.%1").arg(t.port) : path;
 }
 
+// "127.0.0.1:5432", "[::1]:5432"
+QString hostAndPort(const QString &host, int port)
+{
+    return (host.contains(QLatin1Char(':')) ? QLatin1Char('[') + host + QLatin1Char(']') : host)
+           + QLatin1Char(':') + QString::number(port);
+}
+
+#ifdef Q_OS_WIN
+// Windows answers a refused connection only after sending the SYN twice more, about 2 s per
+// address, and "localhost" tries ::1 and then 127.0.0.1. On the loopback interface no packet
+// is lost, so the retries only delay the answer: this connects without them. Returns the
+// connected socket; -1 with *handled false when an address is not loopback (Qt connects
+// then), -1 with *handled true and *error set when every address failed.
+qintptr connectLoopback(const QString &host, quint16 port, int timeoutMs, bool *handled, QString *error)
+{
+    *handled = false;
+    QHostAddress literal;
+    const QList<QHostAddress> addresses =
+        literal.setAddress(host) ? QList<QHostAddress>{literal} : QHostInfo::fromName(host).addresses();
+    if (addresses.isEmpty())
+        return -1;
+    for (const QHostAddress &a : addresses)
+        if (!a.isLoopback())
+            return -1;
+    *handled = true;
+    // Qt starts Winsock only once it opens a socket of its own; it may not have yet.
+    static const int started = [] {
+        WSADATA data;
+        return WSAStartup(MAKEWORD(2, 2), &data);
+    }();
+    if (started != 0) {
+        *error = qt_error_string(started);
+        return -1;
+    }
+    QElapsedTimer clock;
+    clock.start();
+    int lastError = 0;
+    for (const QHostAddress &a : addresses) {
+        sockaddr_storage storage{};
+        int length = 0;
+        if (a.protocol() == QAbstractSocket::IPv6Protocol) {
+            auto *in6 = reinterpret_cast<sockaddr_in6 *>(&storage);
+            in6->sin6_family = AF_INET6;
+            in6->sin6_port = htons(port);
+            const Q_IPV6ADDR bytes = a.toIPv6Address();
+            memcpy(&in6->sin6_addr, bytes.c, 16);
+            length = sizeof(sockaddr_in6);
+        } else {
+            auto *in4 = reinterpret_cast<sockaddr_in *>(&storage);
+            in4->sin_family = AF_INET;
+            in4->sin_port = htons(port);
+            in4->sin_addr.s_addr = htonl(a.toIPv4Address());
+            length = sizeof(sockaddr_in);
+        }
+        const SOCKET s = ::socket(storage.ss_family, SOCK_STREAM, IPPROTO_TCP);
+        if (s == INVALID_SOCKET) {
+            lastError = WSAGetLastError();
+            continue;
+        }
+        TCP_INITIAL_RTO_PARAMETERS rto{TCP_INITIAL_RTO_UNSPECIFIED_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS};
+        DWORD returned = 0;
+        // Best effort: without it the connection still works, only slower to fail.
+        (void)WSAIoctl(s, SIO_TCP_INITIAL_RTO, &rto, sizeof(rto), nullptr, 0, &returned, nullptr, nullptr);
+        u_long nonBlocking = 1;
+        ioctlsocket(s, FIONBIO, &nonBlocking);
+        int result = ::connect(s, reinterpret_cast<const sockaddr *>(&storage), length);
+        if (result == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) {
+            const qint64 left = qMax<qint64>(0, timeoutMs - clock.elapsed());
+            fd_set writable, failed;
+            FD_ZERO(&writable);
+            FD_ZERO(&failed);
+            FD_SET(s, &writable);
+            FD_SET(s, &failed);
+            timeval wait{long(left / 1000), long(left % 1000) * 1000};
+            const int ready = ::select(0, nullptr, &writable, &failed, &wait);
+            if (ready == 0) {
+                result = SOCKET_ERROR;
+                WSASetLastError(WSAETIMEDOUT);
+            } else if (FD_ISSET(s, &failed)) {
+                int code = 0;
+                int size = sizeof(code);
+                getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&code), &size);
+                result = SOCKET_ERROR;
+                WSASetLastError(code ? code : WSAECONNREFUSED);
+            } else {
+                result = 0;
+            }
+        }
+        if (result == 0)
+            return qintptr(s);
+        lastError = WSAGetLastError();
+        closesocket(s);
+    }
+    // Qt's own wording, which QAbstractSocket would have given.
+    if (lastError == WSAECONNREFUSED)
+        *error = QCoreApplication::translate("QNativeSocketEngine", "Connection refused");
+    else if (lastError == WSAETIMEDOUT)
+        *error = QCoreApplication::translate("QNativeSocketEngine", "Network operation timed out");
+    else
+        *error = qt_error_string(lastError);
+    return -1;
+}
+#endif
+
 QByteArray hmac(const QByteArray &key, const QByteArray &data)
 {
     return QMessageAuthenticationCode::hash(data, key, QCryptographicHash::Sha256);
@@ -251,12 +362,34 @@ bool PgClient::openSocket(const ConnectTarget &t, QString *error)
         m_device = m_local.get();
         return true;
     }
+    const QString host = t.host.isEmpty() ? QStringLiteral("127.0.0.1") : t.host;
+    // The socket's own message ("Connection refused") does not say where it tried.
+    const auto fail = [&](const QString &reason) {
+        *error = Text::tr("%1 に接続できません（%2）").arg(hostAndPort(host, t.port), reason);
+        return false;
+    };
     m_tcp = std::make_unique<QSslSocket>();
     m_tcp->setProxy(QNetworkProxy::NoProxy);
-    m_tcp->connectToHost(t.host.isEmpty() ? QStringLiteral("127.0.0.1") : t.host, quint16(t.port));
-    if (!m_tcp->waitForConnected(kConnectTimeoutMs)) {
-        *error = m_tcp->errorString();
-        return false;
+    bool connected = false;
+#ifdef Q_OS_WIN
+    bool handled = false;
+    QString reason;
+    const qintptr fd = connectLoopback(host, quint16(t.port), kConnectTimeoutMs, &handled, &reason);
+    if (handled && fd == -1)
+        return fail(reason);
+    if (handled) {
+        if (!m_tcp->setSocketDescriptor(fd)) {
+            closesocket(SOCKET(fd));
+            return fail(m_tcp->errorString());
+        }
+        m_tcp->setPeerVerifyName(host);  // verify-full checks the certificate against it
+        connected = true;
+    }
+#endif
+    if (!connected) {
+        m_tcp->connectToHost(host, quint16(t.port));
+        if (!m_tcp->waitForConnected(kConnectTimeoutMs))
+            return fail(m_tcp->errorString());
     }
     m_tcp->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     m_tcp->setSocketOption(QAbstractSocket::KeepAliveOption, 1);

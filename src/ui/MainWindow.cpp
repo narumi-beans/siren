@@ -343,6 +343,10 @@ void MainWindow::updateStatus()
     QStringList parts{info.version,
                       info.tlsVersion.isEmpty() ? tr("TLS なし") : info.tlsVersion,
                       config.name};
+    // PostgreSQL's session "database" is a schema inside the database the connection is
+    // fixed to, which the server takes to be the user's name when none is given.
+    if (config.dbType == DbType::PostgreSql)
+        parts << (config.database.isEmpty() ? config.user : config.database);
     if (!m_session->database().isEmpty())
         parts << m_session->database();
     if (const TableTab *table = m_work->currentTable())

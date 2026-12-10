@@ -2288,14 +2288,15 @@ private slots:
         auto *message = child<QLabel>(query, "resultMessageLabel");
         runAndWait(query);
         QCOMPARE(tabs->count(), 2);
-        QCOMPARE(tabs->currentIndex(), 0);
-        QCOMPARE(query->resultTable()->model()->headerData(0, Qt::Horizontal).toString(), QString("a"));
-
-        tabs->setCurrentIndex(1);
+        // The failure is shown, not the result set before it.
+        QCOMPARE(tabs->currentIndex(), 1);
         QCOMPARE(query->resultTable()->model()->rowCount(), 0);
         QVERIFY2(message->text().contains("no_such_table"), qPrintable(message->text()));
         QVERIFY(message->styleSheet().contains(Theme::instance().tokens().danger.name()));
         QVERIFY(child<QLabel>(query, "resultInfoLabel")->text().startsWith("エラー"));
+
+        tabs->setCurrentIndex(0);
+        QCOMPARE(query->resultTable()->model()->headerData(0, Qt::Horizontal).toString(), QString("a"));
     }
 
     void workspaceSingleStatementShowsNoResultTabs()

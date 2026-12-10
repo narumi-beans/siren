@@ -4,6 +4,7 @@
 #include "core/ConnectionStore.h"
 #include "core/TableEditModel.h"
 #include "db/DbSession.h"
+#include "ui/CodeEditor.h"
 #include "ui/ConnectionDialogs.h"
 #include "ui/FilterRowWidget.h"
 #include "ui/MainWindow.h"
@@ -17,6 +18,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -241,6 +243,15 @@ private slots:
         QCOMPARE(results->model()->rowCount(), 1);
         QCOMPARE(results->model()->index(0, 0).data().toString(), QString("carol"));
 
+        // A failure part way through is the result shown, not the result set before it.
+        editor->editor()->setPlainText("SELECT 1 AS a; SELEC broken; SELECT 2 AS b;");
+        child<QPushButton>(editor, "runButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 15000);
+        auto *resultTabs = child<QTabBar>(editor, "resultTabs");
+        QCOMPARE(resultTabs->count(), 2);
+        QCOMPARE(resultTabs->currentIndex(), 1);
+        QVERIFY(child<QLabel>(editor, "resultInfoLabel")->text().startsWith("エラー"));
+
         // Not closed: an unsaved query tab would ask about its text. The process ends with the test.
     }
 
@@ -281,7 +292,10 @@ private slots:
         QCOMPARE(session->database(), QString("siren_ui"));
         auto *objectTree = child<QTreeView>(window, "objectTree");
         QTRY_VERIFY_WITH_TIMEOUT(modelContains(objectTree->model(), "items"), 15000);
-        QVERIFY(child<QLabel>(window, "statusLabel")->text().contains("PostgreSQL"));
+        const QString status = child<QLabel>(window, "statusLabel")->text();
+        QVERIFY(status.contains("PostgreSQL"));
+        // The database the connection is fixed to, then the schema.
+        QVERIFY2(status.contains(QStringLiteral(" : pg : %1 : siren_ui").arg(config.database)), qPrintable(status));
 
         emit ctx->openTableRequested("items");
         auto *workTabs = child<QTabWidget>(window, "workTabs");

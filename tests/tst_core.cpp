@@ -9,9 +9,11 @@
 #include "core/TableStructure.h"
 #include "core/TextSearch.h"
 #include "core/SqlDump.h"
+#include "db/PgClient.h"
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QTcpServer>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <algorithm>
@@ -135,6 +137,34 @@ QStringList addSecretFixture(ConnectionStore &store)
 class TestCore : public QObject {
     Q_OBJECT
 private slots:
+    // Needs no server: the port is one that was just free.
+    void postgresRefusedConnectionNamesTheAddressAndFailsFast()
+    {
+        quint16 port = 0;
+        {
+            QTcpServer server;
+            QVERIFY(server.listen(QHostAddress::LocalHost));
+            port = server.serverPort();
+        }
+        for (const QString &host : {QStringLiteral("127.0.0.1"), QStringLiteral("localhost")}) {
+            ConnectTarget target;
+            target.type = DbType::PostgreSql;
+            target.host = host;
+            target.port = port;
+            target.user = "postgres";
+            target.ssl.mode = SslMode::Preferred;
+            PgClient client;
+            QString error;
+            QElapsedTimer clock;
+            clock.start();
+            QVERIFY(!client.connect(target, &error));
+            // Windows waits about 2 s per address unless the SYN retries are turned off.
+            QVERIFY2(clock.elapsed() < 1500, qPrintable(QString::number(clock.elapsed())));
+            QVERIFY2(error.contains(QStringLiteral("%1:%2").arg(host).arg(port)), qPrintable(error));
+            QVERIFY2(error.contains("refused", Qt::CaseInsensitive), qPrintable(error));
+        }
+    }
+
     void quoteIdent()
     {
         QCOMPARE(SqlText::quoteIdent("a`b"), QString("`a``b`"));
