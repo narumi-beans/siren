@@ -2,7 +2,6 @@
 
 #include "core/RowFormat.h"
 #include "core/SqlDialect.h"
-#include "core/SqlText.h"
 #include "ui/Theme.h"
 #include "ui/WorkspaceContext.h"
 #include "ui_MainWindow.h"

@@ -1,7 +1,7 @@
 #include "ui/ToolDialogs.h"
 
+#include "core/Filter.h"
 #include "core/SqlDialect.h"
-#include "core/SqlText.h"
 #include "db/DbSession.h"
 #include "ui/Theme.h"
 
@@ -243,13 +243,9 @@ void DatabaseSearchDialog::step(quint64 run)
     const QString table = m_columns.at(m_next).first;
     const QString column = m_columns.at(m_next).second;
     const DbType type = m_session->config().dbType;
-    // MySQL's LIKE ignores case under the usual collations; PostgreSQL needs ILIKE for the same.
-    const QString like = type == DbType::PostgreSql ? QStringLiteral("ILIKE") : QStringLiteral("LIKE");
-    const QString test = m_exact ? QStringLiteral("%1 = %2").arg(SqlDialect::quoteIdent(type, column), SqlDialect::literal(type, m_text))
-                                 : QStringLiteral("%1 %2 %3%4")
-                                       .arg(SqlDialect::quoteIdent(type, column), like,
-                                            SqlDialect::literal(type, QLatin1Char('%') + SqlText::escapeLike(m_text) + QLatin1Char('%')),
-                                            SqlDialect::likeEscape(type));
+    // Contains ignores case on every type, as the filter bar's does.
+    const QString test = FilterSql::predicate(
+        {true, FilterTarget::Column, column, m_exact ? FilterOp::Eq : FilterOp::Contains, m_text}, {}, type);
     m_session->exec(
         QStringLiteral("SELECT COUNT(*) FROM (SELECT 1 FROM %1 WHERE %2 LIMIT %3) AS hits;")
             .arg(SqlDialect::qualified(type, m_database, table), test)

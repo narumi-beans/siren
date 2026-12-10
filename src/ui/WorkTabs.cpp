@@ -3,7 +3,6 @@
 #include "ui/AppMenu.h"
 
 #include "core/SqlDialect.h"
-#include "core/SqlText.h"
 #include "ui/CodeEditor.h"
 #include "ui/SqlEditorTab.h"
 #include "ui/TableTab.h"

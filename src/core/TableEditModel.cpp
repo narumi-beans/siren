@@ -270,8 +270,7 @@ QStringList TableEditModel::pendingStatements() const
             }
             // A row of nothing but defaults.
             if (cols.isEmpty()) {
-                inserts << (type == DbType::MySql ? QStringLiteral("INSERT INTO %1 () VALUES ();").arg(target)
-                                                  : QStringLiteral("INSERT INTO %1 DEFAULT VALUES;").arg(target));
+                inserts << SqlDialect::insertDefaults(type, target);
                 break;
             }
             inserts << QStringLiteral("INSERT INTO %1 (%2) VALUES (%3);").arg(target, cols.join(", "), vals.join(", "));

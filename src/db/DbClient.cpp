@@ -1,5 +1,6 @@
 #include "db/DbClient.h"
 
+#include "core/SqlDialect.h"
 #include "db/MySqlClient.h"
 #include "db/PgClient.h"
 #include "db/SqliteClient.h"
@@ -30,6 +31,14 @@ ConnectTarget ConnectTarget::viaTunnel(const ConnectionConfig &c, int localPort)
     return t;
 }
 
+ConnectTarget ConnectTarget::withoutSelectedDatabase() const
+{
+    ConnectTarget t = *this;
+    if (type == DbType::MySql)
+        t.database.clear();
+    return t;
+}
+
 std::unique_ptr<DbClient> DbClient::create(DbType type)
 {
     switch (type) {
@@ -47,7 +56,31 @@ QueryResult DbClient::query(const QString &sql, const Fetch &fetch)
     return result;
 }
 
-QStringList DbClient::clientLibraries()
+bool DbClient::open(const ConnectTarget &target, const QString &database, QString *error, ErrorKind *errorKind)
 {
-    return {MySqlClient::clientLibrary(), PgClient::clientLibrary(), SqliteClient::clientLibrary()};
+    // MySQL's ConnectTarget::database is the database to select; PostgreSQL's is the one to
+    // connect to, and its "database" level is a schema chosen afterwards.
+    const bool atConnect = type() == DbType::MySql;
+    ConnectTarget t = target;
+    if (atConnect && !database.isEmpty())
+        t.database = database;
+    if (!connect(t, error, errorKind))
+        return false;
+    const QString use = atConnect || database.isEmpty() ? QString() : SqlDialect::use(type(), database);
+    if (use.isEmpty())
+        return true;
+    const QueryResult selected = query(use);
+    if (selected.ok())
+        return true;
+    if (error)
+        *error = selected.error;
+    if (errorKind)
+        *errorKind = ErrorKind::UnknownDatabase;
+    return false;
+}
+
+QString DbClient::currentDatabase()
+{
+    const QueryResult r = query(SqlDialect::currentDatabase(type()));
+    return r.ok() ? r.rows.value(0).value(0).toString() : QString();
 }

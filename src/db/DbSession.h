@@ -73,6 +73,7 @@ public:
     struct ServerInfo {
         QString version;     // "MySQL 8.4.3", "PostgreSQL 17.6", "SQLite 3.51.0"
         QString tlsVersion;  // "TLSv1.3", empty when not encrypted
+        QString connectedDatabase;  // DbClient::connectedDatabase
     };
 
     using OpenCallback = std::function<void(const QString &error)>;

@@ -14,7 +14,9 @@
 #include "ui/WorkspaceContext.h"
 
 #include <QApplication>
+#include <QFrame>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -216,7 +218,15 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(0, 1).data().toString(), QString("alicia"), 15000);
 
         // Structure: shown, not editable, no triggers button; the index is listed.
+        auto *footer = child<QFrame>(users, "tableFooter");
+        const int dataFooterWidth = footer->layout()->minimumSize().width();
         child<QToolButton>(users, "structureTabButton")->click();
+        // The data-only buttons give way, so the footer needs no more room than on the data tab.
+        QVERIFY(!child<QToolButton>(users, "toggleFilterButton")->isVisible());
+        QVERIFY(!child<QToolButton>(users, "nextPageButton")->isVisible());
+        const int structureFooterWidth = footer->layout()->minimumSize().width();
+        QVERIFY2(structureFooterWidth <= dataFooterWidth,
+                 qPrintable(QStringLiteral("%1 > %2").arg(structureFooterWidth).arg(dataFooterWidth)));
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(1, 1).data().toString(), QString("name"), 15000);
         QCOMPARE(grid->model()->index(1, 2).data().toString(), QString("TEXT"));

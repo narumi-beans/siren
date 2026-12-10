@@ -22,7 +22,6 @@ public:
     quint64 threadId() const;
     QString serverVersion() const override;  // "MySQL 8.4.3" / "MariaDB 10.11.6"
     QString tlsVersion() const override;
-    QString currentDatabase() override;
     Canceller canceller() const override;
 
     // The client library in use, e.g. "MariaDB Connector/C 3.4.11".

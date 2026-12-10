@@ -80,9 +80,9 @@ QString globEscape(const QString &value)
 QString columnPredicate(const QString &column, FilterOp op, const QString &value, DbType type, bool asText)
 {
     const QString name = quoteIdent(column, type);
-    const bool postgres = type == DbType::PostgreSql;
-    const QString c = postgres && asText ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
-    const QString text = postgres ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
+    // `text` is the column as text, for LIKE; `c` is what the comparisons use.
+    const QString text = type == DbType::PostgreSql ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
+    const QString c = asText ? text : name;
     auto like = [&](const QString &pattern, bool negate, bool caseSensitive) {
         const QString no = negate ? QStringLiteral("NOT ") : QString();
         switch (type) {
@@ -133,7 +133,7 @@ QString columnPredicate(const QString &column, FilterOp op, const QString &value
                + literal(hi, type);
     }
     case FilterOp::Like:
-        return (postgres ? text : c) + " LIKE " + literal(value, type) + SqlDialect::likeEscape(type);
+        return text + " LIKE " + literal(value, type) + SqlDialect::likeEscape(type);
     case FilterOp::Contains: return like('%' + v + '%', false, false);
     case FilterOp::NotContains: return like('%' + v + '%', true, false);
     case FilterOp::ContainsCs: return like('%' + v + '%', false, true);

@@ -12,16 +12,16 @@
         <translation>版本 %1</translation>
     </message>
     <message>
-        <source>MySQL と MariaDB のためのデスクトップクライアント</source>
-        <translation>适用于 MySQL 和 MariaDB 的桌面客户端</translation>
-    </message>
-    <message>
         <source>Qt %1</source>
         <translation>Qt %1</translation>
     </message>
     <message>
         <source>ライセンス</source>
         <translation>许可证</translation>
+    </message>
+    <message>
+        <source>MySQL・MariaDB・PostgreSQL・SQLite のためのデスクトップクライアント</source>
+        <translation>适用于 MySQL、MariaDB、PostgreSQL 和 SQLite 的桌面客户端</translation>
     </message>
 </context>
 <context>
@@ -682,14 +682,6 @@ ERROR %4: %5
     <message>
         <source>接続一覧</source>
         <translation>连接列表</translation>
-    </message>
-    <message>
-        <source>未対応</source>
-        <translation>不支持</translation>
-    </message>
-    <message>
-        <source>この種類のデータベースにはまだ対応していません。</source>
-        <translation>暂不支持此类数据库。</translation>
     </message>
     <message>
         <source>%1 に接続しています…</source>
@@ -1461,10 +1453,6 @@ SQL の作成を頼めます</source>
         <translation>连接</translation>
     </message>
     <message>
-        <source>MySQL 接続の編集</source>
-        <translation>编辑 MySQL 连接</translation>
-    </message>
-    <message>
         <source>SSL Key を選択</source>
         <translation>选择 SSL 密钥</translation>
     </message>
@@ -1522,6 +1510,18 @@ TLS：%2</translation>
         <source>保存できません</source>
         <translation>无法保存</translation>
     </message>
+    <message>
+        <source>%1 接続</source>
+        <translation>%1 连接</translation>
+    </message>
+    <message>
+        <source>%1 接続の編集</source>
+        <translation>编辑 %1 连接</translation>
+    </message>
+    <message>
+        <source>%1 接続の新規登録</source>
+        <translation>新建 %1 连接</translation>
+    </message>
 </context>
 <context>
     <name>NewConnectionDialog</name>
@@ -1558,10 +1558,6 @@ TLS：%2</translation>
         <translation>创建</translation>
     </message>
     <message>
-        <source>この種類の登録画面はまだありません（SPEC §9-1）</source>
-        <translation>尚无此类型的连接配置界面（SPEC §9-1）</translation>
-    </message>
-    <message>
         <source>グループ名</source>
         <translation>分组名称</translation>
     </message>
@@ -1589,20 +1585,75 @@ TLS：%2</translation>
         <translation>打开</translation>
     </message>
     <message>
-        <source>新しいデータベース</source>
-        <translation>新建数据库</translation>
+        <source>新しい%1</source>
+        <translation>新建%1</translation>
     </message>
     <message>
-        <source>データベース名</source>
-        <translation>数据库名</translation>
+        <source>%1名</source>
+        <translation>%1名</translation>
     </message>
     <message>
-        <source>データベースを作成できません</source>
-        <translation>无法创建数据库</translation>
+        <source>%1を作成できません</source>
+        <translation>无法创建%1</translation>
     </message>
     <message>
-        <source>データベース一覧を取得できません</source>
-        <translation>无法获取数据库列表</translation>
+        <source>%1一覧を取得できません</source>
+        <translation>无法获取%1列表</translation>
+    </message>
+</context>
+<context>
+    <name>PgClient</name>
+    <message>
+        <source>サーバーとの接続が切れました。</source>
+        <translation>与服务器的连接已断开。</translation>
+    </message>
+    <message>
+        <source>%1 に接続できません（%2）</source>
+        <translation>无法连接到 %1（%2）</translation>
+    </message>
+    <message>
+        <source>この環境では TLS を使えません。SSL モードを PREFERRED か DISABLED にしてください。</source>
+        <translation>此环境无法使用 TLS。请将 SSL 模式设为 PREFERRED 或 DISABLED。</translation>
+    </message>
+    <message>
+        <source>サーバーが TLS 接続を受け付けていません。</source>
+        <translation>服务器不接受 TLS 连接。</translation>
+    </message>
+    <message>
+        <source>サーバーから想定外の応答がありました。</source>
+        <translation>服务器返回了意外的响应。</translation>
+    </message>
+    <message>
+        <source>CA 証明書を読み込めません: %1</source>
+        <translation>无法读取 CA 证书：%1</translation>
+    </message>
+    <message>
+        <source>クライアント証明書か秘密鍵を読み込めません。</source>
+        <translation>无法读取客户端证书或私钥。</translation>
+    </message>
+    <message>
+        <source>秘密鍵を読み込めません: %1</source>
+        <translation>无法读取私钥：%1</translation>
+    </message>
+    <message>
+        <source>このサーバーの認証方式（%1）には対応していません。</source>
+        <translation>不支持此服务器的认证方式（%1）。</translation>
+    </message>
+    <message>
+        <source>認証の途中でサーバーとの接続が切れました。</source>
+        <translation>认证过程中与服务器的连接已断开。</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 応答が正しくありません。</source>
+        <translation>服务器的 SCRAM 响应无效。</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 署名が一致しません。</source>
+        <translation>服务器的 SCRAM 签名不匹配。</translation>
+    </message>
+    <message>
+        <source>Lost connection to server</source>
+        <translation>与服务器的连接已中断</translation>
     </message>
 </context>
 <context>
@@ -1670,6 +1721,17 @@ TLS：%2</translation>
     <message>
         <source>プロセスを終了できません</source>
         <translation>无法终止进程</translation>
+    </message>
+</context>
+<context>
+    <name>QNativeSocketEngine</name>
+    <message>
+        <source>Connection refused</source>
+        <translation>连接被拒绝</translation>
+    </message>
+    <message>
+        <source>Network operation timed out</source>
+        <translation>网络操作超时</translation>
     </message>
 </context>
 <context>
@@ -1927,6 +1989,17 @@ TLS：%2</translation>
     </message>
 </context>
 <context>
+    <name>SqlDialect</name>
+    <message>
+        <source>データベース</source>
+        <translation>数据库</translation>
+    </message>
+    <message>
+        <source>スキーマ</source>
+        <translation>模式</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditorTab</name>
     <message>
         <source>実行</source>
@@ -2148,6 +2221,120 @@ TLS：%2</translation>
     </message>
 </context>
 <context>
+    <name>SqliteClient</name>
+    <message>
+        <source>データベースファイルが指定されていません。</source>
+        <translation>未指定数据库文件。</translation>
+    </message>
+    <message>
+        <source>データベースファイルが見つかりません: %1</source>
+        <translation>找不到数据库文件：%1</translation>
+    </message>
+    <message>
+        <source>データベースは閉じられています。</source>
+        <translation>数据库已关闭。</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteConnectionDialog</name>
+    <message>
+        <source>SQLite 接続</source>
+        <translation>SQLite 连接</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の編集</source>
+        <translation>编辑 SQLite 连接</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の新規登録</source>
+        <translation>新建 SQLite 连接</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>ラベル</source>
+        <translation>标签</translation>
+    </message>
+    <message>
+        <source>開く…</source>
+        <translation>打开…</translation>
+    </message>
+    <message>
+        <source>新規作成…</source>
+        <translation>新建…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>テスト</source>
+        <translation>测试</translation>
+    </message>
+    <message>
+        <source>保存</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>SQLite データベース (*.sqlite *.sqlite3 *.db *.db3);;すべてのファイル (*)</source>
+        <translation>SQLite 数据库 (*.sqlite *.sqlite3 *.db *.db3);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>データベースファイルを開く</source>
+        <translation>打开数据库文件</translation>
+    </message>
+    <message>
+        <source>新しいデータベースファイル</source>
+        <translation>新建数据库文件</translation>
+    </message>
+    <message>
+        <source>ファイルを作成できません</source>
+        <translation>无法创建文件</translation>
+    </message>
+    <message>
+        <source>接続テスト</source>
+        <translation>测试连接</translation>
+    </message>
+    <message>
+        <source>開けませんでした。
+
+%1</source>
+        <translation>无法打开。
+
+%1</translation>
+    </message>
+    <message>
+        <source>入力エラー</source>
+        <translation>输入错误</translation>
+    </message>
+    <message>
+        <source>接続名を入力してください。</source>
+        <translation>请输入连接名称。</translation>
+    </message>
+    <message>
+        <source>データベースファイルを選んでください。</source>
+        <translation>请选择数据库文件。</translation>
+    </message>
+    <message>
+        <source>開けました。
+
+%1</source>
+        <translation>打开成功。
+
+%1</translation>
+    </message>
+</context>
+<context>
     <name>SshTunnel</name>
     <message>
         <source>ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。</source>
@@ -2271,6 +2458,10 @@ TLS：%2</translation>
     <message>
         <source>インデックス名をコピー</source>
         <translation>复制索引名</translation>
+    </message>
+    <message>
+        <source>（式）</source>
+        <translation>（表达式）</translation>
     </message>
 </context>
 <context>

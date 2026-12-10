@@ -139,6 +139,22 @@ int dollarTag(const QString &s, int i)
     return j < s.size() && s[j] == '$' ? j + 1 - i : 0;
 }
 
+// White space, and the invisible characters a paste can bring along (NUL, zero-width space,
+// BOM): none of them is SQL.
+bool isBlank(QChar c)
+{
+    return c.isSpace() || c.category() == QChar::Other_Control || c.category() == QChar::Other_Format;
+}
+
+QStringView trimmedBlank(QStringView s)
+{
+    while (!s.isEmpty() && isBlank(s.front()))
+        s = s.sliced(1);
+    while (!s.isEmpty() && isBlank(s.back()))
+        s.chop(1);
+    return s;
+}
+
 } // namespace
 
 QList<Token> tokenize(const QString &s, DbType type)
@@ -151,8 +167,8 @@ QList<Token> tokenize(const QString &s, DbType type)
         const QChar c = s[i];
         const int start = i;
         int tag = 0;
-        if (c.isSpace()) {
-            while (i < n && s[i].isSpace())
+        if (isBlank(c)) {
+            while (i < n && isBlank(s[i]))
                 ++i;
             out << Token{Tok::Space, start, i};
         } else if (c == '\'' || c == '"' || c == '`') {
@@ -274,29 +290,12 @@ QList<Statement> splitStatements(const QString &sql, DbType type)
 {
     QList<Statement> out;
     int start = 0;
-    // Invisible characters a paste can bring along (NUL, zero-width space, BOM) are trimmed
-    // like spaces: a statement of nothing else is not sent.
-    const auto blank = [](QChar c) {
-        return c.isSpace() || c.category() == QChar::Other_Control || c.category() == QChar::Other_Format;
-    };
+    bool content = false;  // a token since `start` other than space and comments
+    // A statement of nothing but space and comments is not sent.
     auto flush = [&](int end) {
-        QString text = sql.mid(start, end - start);
-        qsizetype from = 0, to = text.size();
-        while (from < to && blank(text.at(from)))
-            ++from;
-        while (to > from && blank(text.at(to - 1)))
-            --to;
-        text = text.mid(from, to - from);
-        bool onlyComments = true;
-        for (const Token &t : tokenize(text, type)) {
-            if (t.kind == Tok::Space || t.kind == Tok::Comment)
-                continue;
-            for (qsizetype i = t.start; i < t.end && onlyComments; ++i)
-                if (!blank(text.at(i)))
-                    onlyComments = false;
-        }
-        if (!text.isEmpty() && !onlyComments)
-            out << Statement{start, end, text};
+        if (content)
+            out << Statement{start, end, trimmedBlank(QStringView(sql).sliced(start, end - start)).toString()};
+        content = false;
     };
     // A ; inside BEGIN ... END of an SQLite trigger belongs to the trigger.
     int blockDepth = 0;
@@ -304,17 +303,20 @@ QList<Statement> splitStatements(const QString &sql, DbType type)
     bool first = true;
     for (const Token &t : tokenize(sql, type)) {
         if (type == DbType::Sqlite && t.kind == Tok::Word) {
-            const QString word = sql.mid(t.start, t.end - t.start).toUpper();
+            const QStringView word = QStringView(sql).sliced(t.start, t.end - t.start);
+            const auto is = [&word](const char *keyword) { return word.compare(QLatin1String(keyword), Qt::CaseInsensitive) == 0; };
             if (first)
                 trigger = false;
-            if (word == QLatin1String("TRIGGER"))
+            if (is("TRIGGER"))
                 trigger = true;
-            else if (trigger && (word == QLatin1String("BEGIN") || word == QLatin1String("CASE")))
+            else if (trigger && (is("BEGIN") || is("CASE")))
                 ++blockDepth;
-            else if (trigger && word == QLatin1String("END") && blockDepth > 0)
+            else if (trigger && is("END") && blockDepth > 0)
                 --blockDepth;
             first = false;
         }
+        if (t.kind != Tok::Space && t.kind != Tok::Comment && t.kind != Tok::Semicolon)
+            content = true;
         if (t.kind == Tok::Semicolon && blockDepth == 0) {
             flush(t.start);
             start = t.end;

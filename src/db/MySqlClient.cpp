@@ -189,7 +189,7 @@ MYSQL *openHandle(const ConnectTarget &t, QString *error, unsigned int *errorCod
     const QByteArray password = utf8OrNull(t.password);
     const QByteArray database = utf8OrNull(t.database);
     const bool socket = t.hostType == HostType::Socket;
-    const QByteArray host = socket ? QByteArray("localhost") : (t.host.isEmpty() ? QByteArray("127.0.0.1") : t.host.toUtf8());
+    const QByteArray host = socket ? QByteArray("localhost") : t.effectiveHost().toUtf8();
     const QByteArray socketPath = t.socketPath.toUtf8();
 
 #if defined(MARIADB_BASE_VERSION) || defined(MARIADB_PACKAGE_VERSION)
@@ -282,12 +282,6 @@ QString MySqlClient::tlsVersion() const
         mysql_free_result(res);
     }
     return version;
-}
-
-QString MySqlClient::currentDatabase()
-{
-    const QueryResult r = query(QStringLiteral("SELECT DATABASE()"));
-    return r.ok() ? r.rows.value(0).value(0).toString() : QString();
 }
 
 Canceller MySqlClient::canceller() const
@@ -385,10 +379,8 @@ QueryResult MySqlClient::queryBytes(const QByteArray &bytes, const Fetch &fetch)
             more = false;
             break;
         }
-        if (!fetch.sink && fetch.rowLimit > 0 && result.rows.size() >= fetch.rowLimit) {
-            result.truncated = true;
+        if (fetch.atLimit(result))
             break;
-        }
         const unsigned long *lengths = mysql_fetch_lengths(res);
         Row r;
         r.reserve(int(fieldCount));
@@ -400,12 +392,8 @@ QueryResult MySqlClient::queryBytes(const QByteArray &bytes, const Fetch &fetch)
             else
                 r << QVariant(QString::fromUtf8(row[i], int(lengths[i])));
         }
-        if (!fetch.sink) {
-            result.rows << r;
-        } else if (!fetch.sink(result, r)) {
-            result.truncated = true;
+        if (!fetch.take(result, std::move(r)))
             break;
-        }
     }
     if (more) {
         abandon(res);

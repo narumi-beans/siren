@@ -3,7 +3,6 @@
 #include "core/AppSettings.h"
 #include "core/QueryStore.h"
 #include "core/SqlDialect.h"
-#include "core/SqlText.h"
 #include "db/DbSession.h"
 #include "ui/ConnectionDialogs.h"
 #include "ui/LeftPane.h"
@@ -291,9 +290,10 @@ void MainWindow::setupConsole()
                 QString entry = QStringLiteral("-- ") + at.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")) + '\n' + sql;
                 if (!entry.trimmed().endsWith(';'))
                     entry += ';';
-                if (!result.ok())
-                    entry += QStringLiteral("\n-- %1: %2").arg(result.errorLabel().isEmpty() ? QStringLiteral("ERROR") : result.errorLabel(),
-                                                                result.error);
+                if (!result.ok()) {
+                    const QString label = result.errorLabel();
+                    entry += QStringLiteral("\n-- %1: %2").arg(label.isEmpty() ? QStringLiteral("ERROR") : label, result.error);
+                }
                 ui->consoleLog->appendPlainText(entry + '\n');
                 ui->consoleLog->verticalScrollBar()->setValue(ui->consoleLog->verticalScrollBar()->maximum());
             });
@@ -343,10 +343,9 @@ void MainWindow::updateStatus()
     QStringList parts{info.version,
                       info.tlsVersion.isEmpty() ? tr("TLS なし") : info.tlsVersion,
                       config.name};
-    // PostgreSQL's session "database" is a schema inside the database the connection is
-    // fixed to, which the server takes to be the user's name when none is given.
-    if (config.dbType == DbType::PostgreSql)
-        parts << (config.database.isEmpty() ? config.user : config.database);
+    // PostgreSQL's "database" below is a schema inside this one.
+    if (!info.connectedDatabase.isEmpty())
+        parts << info.connectedDatabase;
     if (!m_session->database().isEmpty())
         parts << m_session->database();
     if (const TableTab *table = m_work->currentTable())

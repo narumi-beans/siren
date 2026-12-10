@@ -432,9 +432,12 @@ void TableTab::setTab(Tab tab)
     ui->structureHeader->setVisible(tab == Tab::Structure);
     ui->indexHeader->setVisible(tab == Tab::Indexes);
     ui->filterBar->setVisible(data && ui->toggleFilterButton->isChecked());
-    ui->toggleFilterButton->setEnabled(data);
-    ui->rowFilterSettingsButton->setEnabled(data);
-    ui->columnsButton->setEnabled(data);
+    // Hidden, not disabled: the structure buttons take their place in the footer, which would
+    // otherwise be too narrow for both in longer languages and clip the buttons.
+    QWidget *const dataOnly[] = {ui->toggleFilterButton, ui->rowFilterSettingsButton, ui->columnsButton,
+                                 ui->prevPageButton, ui->nextPageButton};
+    for (QWidget *w : dataOnly)
+        w->setVisible(data);
     ui->triggersButton->setVisible(tab == Tab::Structure && SqlDialect::supports(m_ctx->dbType(), SqlDialect::Feature::Triggers));
     ui->ddlButton->setVisible(tab == Tab::Structure);
     ui->moveUpButton->setVisible(tab == Tab::Structure);

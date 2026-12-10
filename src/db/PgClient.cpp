@@ -1,11 +1,12 @@
 #include "db/PgClient.h"
 
+#include "db/LoopbackConnect.h"
+
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
-#include <QHostInfo>
 #include <QLocalSocket>
 #include <QMessageAuthenticationCode>
 #include <QNetworkProxy>
@@ -17,12 +18,6 @@
 #include <QSslSocket>
 #include <QTcpSocket>
 #include <QtEndian>
-
-#ifdef Q_OS_WIN
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <mstcpip.h>
-#endif
 
 namespace {
 
@@ -74,26 +69,8 @@ class Reader {
 public:
     explicit Reader(const QByteArray &body) : m_body(body) {}
 
-    qint32 int32()
-    {
-        if (m_pos + 4 > m_body.size()) {
-            m_pos = int(m_body.size());
-            return 0;
-        }
-        const qint32 v = qFromBigEndian<qint32>(m_body.constData() + m_pos);
-        m_pos += 4;
-        return v;
-    }
-    qint16 int16()
-    {
-        if (m_pos + 2 > m_body.size()) {
-            m_pos = int(m_body.size());
-            return 0;
-        }
-        const qint16 v = qFromBigEndian<qint16>(m_body.constData() + m_pos);
-        m_pos += 2;
-        return v;
-    }
+    qint32 int32() { return integer<qint32>(); }
+    qint16 int16() { return integer<qint16>(); }
     char byte() { return m_pos < m_body.size() ? m_body[m_pos++] : '\0'; }
     QByteArray cstring()
     {
@@ -113,6 +90,18 @@ public:
     bool atEnd() const { return m_pos >= m_body.size(); }
 
 private:
+    template <typename T>
+    T integer()
+    {
+        if (m_pos + int(sizeof(T)) > m_body.size()) {
+            m_pos = int(m_body.size());
+            return 0;
+        }
+        const T v = qFromBigEndian<T>(m_body.constData() + m_pos);
+        m_pos += int(sizeof(T));
+        return v;
+    }
+
     const QByteArray &m_body;
     int m_pos = 0;
 };
@@ -198,103 +187,6 @@ QString hostAndPort(const QString &host, int port)
            + QLatin1Char(':') + QString::number(port);
 }
 
-#ifdef Q_OS_WIN
-// Windows answers a refused connection only after sending the SYN twice more, about 2 s per
-// address, and "localhost" tries ::1 and then 127.0.0.1. On the loopback interface no packet
-// is lost, so the retries only delay the answer: this connects without them. Returns the
-// connected socket; -1 with *handled false when an address is not loopback (Qt connects
-// then), -1 with *handled true and *error set when every address failed.
-qintptr connectLoopback(const QString &host, quint16 port, int timeoutMs, bool *handled, QString *error)
-{
-    *handled = false;
-    QHostAddress literal;
-    const QList<QHostAddress> addresses =
-        literal.setAddress(host) ? QList<QHostAddress>{literal} : QHostInfo::fromName(host).addresses();
-    if (addresses.isEmpty())
-        return -1;
-    for (const QHostAddress &a : addresses)
-        if (!a.isLoopback())
-            return -1;
-    *handled = true;
-    // Qt starts Winsock only once it opens a socket of its own; it may not have yet.
-    static const int started = [] {
-        WSADATA data;
-        return WSAStartup(MAKEWORD(2, 2), &data);
-    }();
-    if (started != 0) {
-        *error = qt_error_string(started);
-        return -1;
-    }
-    QElapsedTimer clock;
-    clock.start();
-    int lastError = 0;
-    for (const QHostAddress &a : addresses) {
-        sockaddr_storage storage{};
-        int length = 0;
-        if (a.protocol() == QAbstractSocket::IPv6Protocol) {
-            auto *in6 = reinterpret_cast<sockaddr_in6 *>(&storage);
-            in6->sin6_family = AF_INET6;
-            in6->sin6_port = htons(port);
-            const Q_IPV6ADDR bytes = a.toIPv6Address();
-            memcpy(&in6->sin6_addr, bytes.c, 16);
-            length = sizeof(sockaddr_in6);
-        } else {
-            auto *in4 = reinterpret_cast<sockaddr_in *>(&storage);
-            in4->sin_family = AF_INET;
-            in4->sin_port = htons(port);
-            in4->sin_addr.s_addr = htonl(a.toIPv4Address());
-            length = sizeof(sockaddr_in);
-        }
-        const SOCKET s = ::socket(storage.ss_family, SOCK_STREAM, IPPROTO_TCP);
-        if (s == INVALID_SOCKET) {
-            lastError = WSAGetLastError();
-            continue;
-        }
-        TCP_INITIAL_RTO_PARAMETERS rto{TCP_INITIAL_RTO_UNSPECIFIED_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS};
-        DWORD returned = 0;
-        // Best effort: without it the connection still works, only slower to fail.
-        (void)WSAIoctl(s, SIO_TCP_INITIAL_RTO, &rto, sizeof(rto), nullptr, 0, &returned, nullptr, nullptr);
-        u_long nonBlocking = 1;
-        ioctlsocket(s, FIONBIO, &nonBlocking);
-        int result = ::connect(s, reinterpret_cast<const sockaddr *>(&storage), length);
-        if (result == SOCKET_ERROR && WSAGetLastError() == WSAEWOULDBLOCK) {
-            const qint64 left = qMax<qint64>(0, timeoutMs - clock.elapsed());
-            fd_set writable, failed;
-            FD_ZERO(&writable);
-            FD_ZERO(&failed);
-            FD_SET(s, &writable);
-            FD_SET(s, &failed);
-            timeval wait{long(left / 1000), long(left % 1000) * 1000};
-            const int ready = ::select(0, nullptr, &writable, &failed, &wait);
-            if (ready == 0) {
-                result = SOCKET_ERROR;
-                WSASetLastError(WSAETIMEDOUT);
-            } else if (FD_ISSET(s, &failed)) {
-                int code = 0;
-                int size = sizeof(code);
-                getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&code), &size);
-                result = SOCKET_ERROR;
-                WSASetLastError(code ? code : WSAECONNREFUSED);
-            } else {
-                result = 0;
-            }
-        }
-        if (result == 0)
-            return qintptr(s);
-        lastError = WSAGetLastError();
-        closesocket(s);
-    }
-    // Qt's own wording, which QAbstractSocket would have given.
-    if (lastError == WSAECONNREFUSED)
-        *error = QCoreApplication::translate("QNativeSocketEngine", "Connection refused");
-    else if (lastError == WSAETIMEDOUT)
-        *error = QCoreApplication::translate("QNativeSocketEngine", "Network operation timed out");
-    else
-        *error = qt_error_string(lastError);
-    return -1;
-}
-#endif
-
 QByteArray hmac(const QByteArray &key, const QByteArray &data)
 {
     return QMessageAuthenticationCode::hash(data, key, QCryptographicHash::Sha256);
@@ -362,7 +254,7 @@ bool PgClient::openSocket(const ConnectTarget &t, QString *error)
         m_device = m_local.get();
         return true;
     }
-    const QString host = t.host.isEmpty() ? QStringLiteral("127.0.0.1") : t.host;
+    const QString host = t.effectiveHost();
     // The socket's own message ("Connection refused") does not say where it tried.
     const auto fail = [&](const QString &reason) {
         *error = Text::tr("%1 に接続できません（%2）").arg(hostAndPort(host, t.port), reason);
@@ -370,23 +262,11 @@ bool PgClient::openSocket(const ConnectTarget &t, QString *error)
     };
     m_tcp = std::make_unique<QSslSocket>();
     m_tcp->setProxy(QNetworkProxy::NoProxy);
-    bool connected = false;
-#ifdef Q_OS_WIN
-    bool handled = false;
-    QString reason;
-    const qintptr fd = connectLoopback(host, quint16(t.port), kConnectTimeoutMs, &handled, &reason);
-    if (handled && fd == -1)
-        return fail(reason);
-    if (handled) {
-        if (!m_tcp->setSocketDescriptor(fd)) {
-            closesocket(SOCKET(fd));
-            return fail(m_tcp->errorString());
-        }
+    if (const std::optional<QString> loopback = connectLoopback(m_tcp.get(), host, quint16(t.port), kConnectTimeoutMs)) {
+        if (!loopback->isEmpty())
+            return fail(*loopback);
         m_tcp->setPeerVerifyName(host);  // verify-full checks the certificate against it
-        connected = true;
-    }
-#endif
-    if (!connected) {
+    } else {
         m_tcp->connectToHost(host, quint16(t.port));
         if (!m_tcp->waitForConnected(kConnectTimeoutMs))
             return fail(m_tcp->errorString());
@@ -600,11 +480,6 @@ bool PgClient::authenticate(const ConnectTarget &t, QString *error, ErrorKind *e
             }
             break;
         }
-        case 'S': {
-            const QByteArray name = r.cstring();
-            m_parameters.insert(name, QString::fromUtf8(r.cstring()));
-            break;
-        }
         case 'K':
             m_pid = quint32(r.int32());
             m_secret = quint32(r.int32());
@@ -617,9 +492,10 @@ bool PgClient::authenticate(const ConnectTarget &t, QString *error, ErrorKind *e
             return false;
         }
         case 'Z':
-            m_transaction = m.body.isEmpty() ? 'I' : m.body.at(0);
+            noteReady(m);
             return true;
-        default:  // NoticeResponse, NegotiateProtocolVersion
+        default:  // ParameterStatus; NoticeResponse, NegotiateProtocolVersion
+            handleCommon(m);
             break;
         }
     }
@@ -687,7 +563,12 @@ void PgClient::receive() const
         m_buffer.remove(0, m_read);
         m_read = 0;
     }
-    m_buffer += m_device->readAll();
+    // Straight into the buffer: readAll() would allocate a copy first.
+    const qint64 available = m_device->bytesAvailable();
+    const qsizetype old = m_buffer.size();
+    m_buffer.resize(old + available);
+    const qint64 got = m_device->read(m_buffer.data() + old, available);
+    m_buffer.resize(old + qMax<qint64>(0, got));
 }
 
 bool PgClient::readMessage(Message *m) const
@@ -725,6 +606,28 @@ bool PgClient::isAlive() const
     if (m_tcp)
         return m_tcp->state() == QAbstractSocket::ConnectedState;
     return m_local && m_local->state() == QLocalSocket::ConnectedState;
+}
+
+bool PgClient::handleCommon(const Message &m)
+{
+    switch (m.type) {
+    case 'S': {
+        Reader r(m.body);
+        const QByteArray name = r.cstring();
+        m_parameters.insert(name, QString::fromUtf8(r.cstring()));
+        return true;
+    }
+    case 'G':  // CopyInResponse: there is no data to send
+        sendMessage('f', cstring("COPY FROM STDIN is not supported"));
+        return true;
+    default:
+        return false;
+    }
+}
+
+void PgClient::noteReady(const Message &m)
+{
+    m_transaction = m.body.isEmpty() ? 'I' : m.body.at(0);
 }
 
 void PgClient::lost(QueryResult *result, Delivery delivery)
@@ -829,53 +732,37 @@ QueryResult PgClient::extendedQuery(const QByteArray &sql, const Fetch &fetch, b
     bool synced = false;
     bool stopped = false;
     QByteArray tag;
-    const auto sync = [&] {
+    // The statement is over (or abandoned): one Sync ends it, ReadyForQuery follows.
+    const auto syncOnce = [&] {
+        if (synced)
+            return true;
         synced = true;
         return sendMessage('S', {});
     };
+    const auto lostMidway = [&] {
+        lost(&result, Delivery::Unknown);
+        return result;
+    };
     while (true) {
         Message m;
-        if (!readMessage(&m)) {
-            lost(&result, Delivery::Unknown);
-            return result;
-        }
+        if (!readMessage(&m))
+            return lostMidway();
         switch (m.type) {
         case 'T': describeColumns(&result, m.body, &columns); break;
-        case 'D': {
-            if (stopped)
-                break;
-            const Row row = decodeRow(m.body, columns);
-            if (fetch.sink) {
-                if (!fetch.sink(result, row)) {
-                    stopped = true;
-                    result.truncated = true;
-                }
-            } else if (limited && result.rows.size() >= fetch.rowLimit) {
-                result.truncated = true;
-            } else {
-                result.rows << row;
-            }
+        case 'D':
+            if (!stopped && !fetch.atLimit(result))
+                stopped = !fetch.take(result, decodeRow(m.body, columns));
             break;
-        }
         case 's':  // PortalSuspended: the batch is out
-            if (fetch.sink && !stopped) {
-                if (!send(execute())) {
-                    lost(&result, Delivery::Unknown);
-                    return result;
-                }
-            } else if (!synced && !sync()) {
-                lost(&result, Delivery::Unknown);
-                return result;
-            }
+            if (!(fetch.sink && !stopped ? send(execute()) : syncOnce()))
+                return lostMidway();
             break;
         case 'C':
             tag = Reader(m.body).cstring();
             [[fallthrough]];
         case 'I':  // EmptyQueryResponse
-            if (!synced && !sync()) {
-                lost(&result, Delivery::Unknown);
-                return result;
-            }
+            if (!syncOnce())
+                return lostMidway();
             break;
         case 'E': {
             const ServerError e = parseError(m.body);
@@ -883,23 +770,12 @@ QueryResult PgClient::extendedQuery(const QByteArray &sql, const Fetch &fetch, b
             if (e.code == QLatin1String("42601") && !e.hasPosition && !result.hasResultSet && tag.isEmpty())
                 *multipleStatements = true;
             applyError(&result, e);
-            if (!synced && !sync()) {
-                lost(&result, Delivery::Unknown);
-                return result;
-            }
-            break;
-        }
-        case 'G':  // CopyInResponse: there is no data to send
-            sendMessage('f', cstring("COPY FROM STDIN is not supported"));
-            break;
-        case 'S': {
-            Reader r(m.body);
-            const QByteArray name = r.cstring();
-            m_parameters.insert(name, QString::fromUtf8(r.cstring()));
+            if (!syncOnce())
+                return lostMidway();
             break;
         }
         case 'Z':
-            m_transaction = m.body.isEmpty() ? 'I' : m.body.at(0);
+            noteReady(m);
             if (changesSchema(tag))
                 m_tables.clear();
             if (result.ok() && !result.hasResultSet)
@@ -907,7 +783,8 @@ QueryResult PgClient::extendedQuery(const QByteArray &sql, const Fetch &fetch, b
             if (result.ok() && result.hasResultSet)
                 fillTableMeta(&result, columns);
             return result;
-        default:  // ParseComplete, BindComplete, NoData, notices, COPY OUT data
+        default:  // ParameterStatus, COPY IN; ParseComplete, BindComplete, NoData, notices, COPY OUT data
+            handleCommon(m);
             break;
         }
     }
@@ -938,22 +815,11 @@ QueryResult PgClient::simpleQuery(const QByteArray &sql, const Fetch &fetch, boo
             if (keeping)
                 describeColumns(&result, m.body, &columns);
             break;
-        case 'D': {
-            if (!keeping || stopped)
-                break;
-            const Row row = decodeRow(m.body, columns);
-            if (fetch.sink) {
-                if (!fetch.sink(result, row)) {
-                    stopped = true;
-                    result.truncated = true;
-                }
-            } else if (fetch.rowLimit > 0 && result.rows.size() >= fetch.rowLimit) {
-                result.truncated = true;
-            } else {
-                result.rows << row;
-            }
+        case 'D':
+            // All rows arrive regardless: past the limit they are only skipped, not decoded.
+            if (keeping && !stopped && !fetch.atLimit(result))
+                stopped = !fetch.take(result, decodeRow(m.body, columns));
             break;
-        }
         case 'C': {
             const QByteArray tag = Reader(m.body).cstring();
             schemaChanged = schemaChanged || changesSchema(tag);
@@ -965,21 +831,14 @@ QueryResult PgClient::simpleQuery(const QByteArray &sql, const Fetch &fetch, boo
             break;
         }
         case 'E': applyError(&result, parseError(m.body)); break;
-        case 'G': sendMessage('f', cstring("COPY FROM STDIN is not supported")); break;
-        case 'S': {
-            Reader r(m.body);
-            const QByteArray name = r.cstring();
-            m_parameters.insert(name, QString::fromUtf8(r.cstring()));
-            break;
-        }
         case 'Z':
-            m_transaction = m.body.isEmpty() ? 'I' : m.body.at(0);
+            noteReady(m);
             if (schemaChanged)
                 m_tables.clear();
             if (describeTables && result.ok() && result.hasResultSet)
                 fillTableMeta(&result, columns);
             return result;
-        default: break;
+        default: handleCommon(m); break;
         }
     }
 }
@@ -1053,12 +912,6 @@ QString PgClient::tlsVersion() const
     }
 }
 
-QString PgClient::currentDatabase()
-{
-    const QueryResult r = query(QStringLiteral("SELECT current_schema()"));
-    return r.ok() ? r.rows.value(0).value(0).toString() : QString();
-}
-
 Canceller PgClient::canceller() const
 {
     return [target = m_target, pid = m_pid, secret = m_secret]() -> QString {
@@ -1070,24 +923,22 @@ Canceller PgClient::canceller() const
         appendInt32(packet, qint32(pid));
         appendInt32(packet, qint32(secret));
         // The server reads the request and closes the connection without answering.
-        if (target.hostType == HostType::Socket) {
-            QLocalSocket socket;
-            socket.connectToServer(socketFile(target));
+        const auto sendOn = [&packet](auto &socket) -> QString {
             if (!socket.waitForConnected(kConnectTimeoutMs))
                 return socket.errorString();
             socket.write(packet);
             socket.waitForBytesWritten(kConnectTimeoutMs);
             socket.waitForDisconnected(1000);
             return {};
+        };
+        if (target.hostType == HostType::Socket) {
+            QLocalSocket socket;
+            socket.connectToServer(socketFile(target));
+            return sendOn(socket);
         }
         QTcpSocket socket;
         socket.setProxy(QNetworkProxy::NoProxy);
-        socket.connectToHost(target.host.isEmpty() ? QStringLiteral("127.0.0.1") : target.host, quint16(target.port));
-        if (!socket.waitForConnected(kConnectTimeoutMs))
-            return socket.errorString();
-        socket.write(packet);
-        socket.waitForBytesWritten(kConnectTimeoutMs);
-        socket.waitForDisconnected(1000);
-        return {};
+        socket.connectToHost(target.effectiveHost(), quint16(target.port));
+        return sendOn(socket);
     };
 }

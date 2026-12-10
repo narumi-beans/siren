@@ -69,6 +69,10 @@ private:
     QString m_createdGroup;
 };
 
+// What a connection form does once its fields are valid: gives a new connection its id and
+// stores it. Shows why and returns false when the store refuses.
+bool storeConnection(QWidget *parent, ConnectionStore *store, ConnectionConfig *config);
+
 // S3. SPEC §5. Also used to edit an existing connection.
 class MySqlConnectionDialog : public QDialog {
     Q_OBJECT

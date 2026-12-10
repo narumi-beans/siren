@@ -35,7 +35,8 @@ public:
     quint64 connectionId() const override { return m_pid; }
     QString serverVersion() const override;
     QString tlsVersion() const override;
-    QString currentDatabase() override;
+    // The server takes the user's name when the startup message names no database.
+    QString connectedDatabase() const override { return m_target.database.isEmpty() ? m_target.user : m_target.database; }
     Canceller canceller() const override;
 
     static QString clientLibrary();
@@ -68,7 +69,10 @@ private:
     // Reads leftover asynchronous messages between statements. False when one of them says
     // the server is closing the connection.
     bool drainUnsolicited() const;
-
+    // Messages any exchange may carry: ParameterStatus is noted, a COPY FROM STDIN refused.
+    // False for every other type.
+    bool handleCommon(const Message &m);
+    void noteReady(const Message &m);  // ReadyForQuery: the transaction status
     QueryResult extendedQuery(const QByteArray &sql, const Fetch &fetch, bool *multipleStatements);
     // describeTables == false leaves the columns without table names and key flags: the
     // catalog lookup that finds them runs through here, and must not look itself up.

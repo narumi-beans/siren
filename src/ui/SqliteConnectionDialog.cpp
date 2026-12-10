@@ -14,7 +14,6 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
-#include <QUuid>
 #include <QVBoxLayout>
 
 namespace {
@@ -55,15 +54,11 @@ SqliteConnectionDialog::SqliteConnectionDialog(ConnectionStore *store, Connectio
 
     auto *labels = new QHBoxLayout;
     m_labels = new QButtonGroup(this);
-    const std::pair<EnvLabel, QString> choices[] = {{EnvLabel::Local, QStringLiteral("Local")},
-                                                    {EnvLabel::Development, QStringLiteral("Development")},
-                                                    {EnvLabel::Staging, QStringLiteral("Staging")},
-                                                    {EnvLabel::Production, QStringLiteral("Production")}};
-    for (const auto &choice : choices) {
-        auto *button = new QRadioButton(choice.second, this);
-        m_labels->addButton(button, int(choice.first));
+    for (const EnvLabelInfo &info : envLabels()) {
+        auto *button = new QRadioButton(QString::fromLatin1(info.display), this);
+        m_labels->addButton(button, int(info.label));
         labels->addWidget(button);
-        button->setChecked(choice.first == m_initial.label);
+        button->setChecked(info.label == m_initial.label);
     }
     labels->addStretch(1);
     form->addRow(tr("ラベル"), labels);
@@ -159,8 +154,8 @@ void SqliteConnectionDialog::runTest()
             QMessageBox::warning(this, tr("接続テスト"), tr("開けませんでした。\n\n%1").arg(error));
             return;
         }
-        QMessageBox::information(this, tr("接続テスト"),
-                                 tr("開けました。\n\nSQLite %1").arg(m_testSession->serverInfo().version));
+        // The version reads "SQLite 3.51.0" already.
+        QMessageBox::information(this, tr("接続テスト"), tr("開けました。\n\n%1").arg(m_testSession->serverInfo().version));
     });
 }
 
@@ -177,13 +172,8 @@ void SqliteConnectionDialog::submit(Outcome outcome)
         m_file->setFocus();
         return;
     }
-    if (config.id.isEmpty())
-        config.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    QString error;
-    if (!m_store->upsert(config, &error)) {
-        QMessageBox::warning(this, tr("保存できません"), error);
+    if (!storeConnection(this, m_store, &config))
         return;
-    }
     m_saved = config;
     m_outcome = outcome;
     accept();

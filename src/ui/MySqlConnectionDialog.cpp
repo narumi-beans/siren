@@ -16,6 +16,17 @@ const QStringList SslModes = {sslModeKey(SslMode::Preferred), sslModeKey(SslMode
                               sslModeKey(SslMode::VerifyCa), sslModeKey(SslMode::VerifyIdentity)};
 }
 
+bool storeConnection(QWidget *parent, ConnectionStore *store, ConnectionConfig *config)
+{
+    if (config->id.isEmpty())
+        config->id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QString error;
+    if (store->upsert(*config, &error))
+        return true;
+    QMessageBox::warning(parent, QCoreApplication::translate("MySqlConnectionDialog", "保存できません"), error);
+    return false;
+}
+
 MySqlConnectionDialog::MySqlConnectionDialog(ConnectionStore *store, ConnectionConfig initial, QWidget *parent)
     : QDialog(parent), ui(new Ui::MySqlConnectionDialog), m_store(store), m_initial(std::move(initial))
 {
@@ -245,13 +256,8 @@ void MySqlConnectionDialog::submit(Outcome outcome)
         ui->hostEdit->setFocus();
         return;
     }
-    if (config.id.isEmpty())
-        config.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    QString error;
-    if (!m_store->upsert(config, &error)) {
-        QMessageBox::warning(this, tr("保存できません"), error);
+    if (!storeConnection(this, m_store, &config))
         return;
-    }
     m_saved = config;
     m_outcome = outcome;
     accept();

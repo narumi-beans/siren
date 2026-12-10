@@ -12,16 +12,16 @@
         <translation>Versão %1</translation>
     </message>
     <message>
-        <source>MySQL と MariaDB のためのデスクトップクライアント</source>
-        <translation>Um cliente desktop para MySQL e MariaDB</translation>
-    </message>
-    <message>
         <source>Qt %1</source>
         <translation>Qt %1</translation>
     </message>
     <message>
         <source>ライセンス</source>
         <translation>Licenças</translation>
+    </message>
+    <message>
+        <source>MySQL・MariaDB・PostgreSQL・SQLite のためのデスクトップクライアント</source>
+        <translation>Um cliente desktop para MySQL, MariaDB, PostgreSQL e SQLite</translation>
     </message>
 </context>
 <context>
@@ -682,14 +682,6 @@ ERROR %4: %5
     <message>
         <source>接続一覧</source>
         <translation>Conexões</translation>
-    </message>
-    <message>
-        <source>未対応</source>
-        <translation>Não suportado</translation>
-    </message>
-    <message>
-        <source>この種類のデータベースにはまだ対応していません。</source>
-        <translation>Este tipo de banco de dados ainda não é suportado.</translation>
     </message>
     <message>
         <source>%1 に接続しています…</source>
@@ -1461,10 +1453,6 @@ ou peça para escrever SQL</translation>
         <translation>Conectar</translation>
     </message>
     <message>
-        <source>MySQL 接続の編集</source>
-        <translation>Editar conexão MySQL</translation>
-    </message>
-    <message>
         <source>SSL Key を選択</source>
         <translation>Selecionar SSL Key</translation>
     </message>
@@ -1522,6 +1510,18 @@ TLS: %2</translation>
         <source>保存できません</source>
         <translation>Não foi possível salvar</translation>
     </message>
+    <message>
+        <source>%1 接続</source>
+        <translation>Conexão %1</translation>
+    </message>
+    <message>
+        <source>%1 接続の編集</source>
+        <translation>Editar conexão %1</translation>
+    </message>
+    <message>
+        <source>%1 接続の新規登録</source>
+        <translation>Nova conexão %1</translation>
+    </message>
 </context>
 <context>
     <name>NewConnectionDialog</name>
@@ -1558,10 +1558,6 @@ TLS: %2</translation>
         <translation>Criar</translation>
     </message>
     <message>
-        <source>この種類の登録画面はまだありません（SPEC §9-1）</source>
-        <translation>Ainda não há tela de cadastro para este tipo (SPEC §9-1)</translation>
-    </message>
-    <message>
         <source>グループ名</source>
         <translation>Nome do grupo</translation>
     </message>
@@ -1589,20 +1585,75 @@ TLS: %2</translation>
         <translation>Abrir</translation>
     </message>
     <message>
-        <source>新しいデータベース</source>
-        <translation>Novo banco de dados</translation>
+        <source>新しい%1</source>
+        <translation>%1: criar</translation>
     </message>
     <message>
-        <source>データベース名</source>
-        <translation>Nome do banco de dados</translation>
+        <source>%1名</source>
+        <translation>Nome (%1)</translation>
     </message>
     <message>
-        <source>データベースを作成できません</source>
-        <translation>Não foi possível criar o banco de dados</translation>
+        <source>%1を作成できません</source>
+        <translation>Não foi possível criar: %1</translation>
     </message>
     <message>
-        <source>データベース一覧を取得できません</source>
-        <translation>Não foi possível obter a lista de bancos de dados</translation>
+        <source>%1一覧を取得できません</source>
+        <translation>Não foi possível obter a lista: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PgClient</name>
+    <message>
+        <source>サーバーとの接続が切れました。</source>
+        <translation>A conexão com o servidor foi encerrada.</translation>
+    </message>
+    <message>
+        <source>%1 に接続できません（%2）</source>
+        <translation>Não foi possível conectar a %1 (%2)</translation>
+    </message>
+    <message>
+        <source>この環境では TLS を使えません。SSL モードを PREFERRED か DISABLED にしてください。</source>
+        <translation>O TLS não está disponível neste sistema. Defina o modo SSL como PREFERRED ou DISABLED.</translation>
+    </message>
+    <message>
+        <source>サーバーが TLS 接続を受け付けていません。</source>
+        <translation>O servidor não aceita conexões TLS.</translation>
+    </message>
+    <message>
+        <source>サーバーから想定外の応答がありました。</source>
+        <translation>O servidor enviou uma resposta inesperada.</translation>
+    </message>
+    <message>
+        <source>CA 証明書を読み込めません: %1</source>
+        <translation>Não foi possível ler o certificado da CA: %1</translation>
+    </message>
+    <message>
+        <source>クライアント証明書か秘密鍵を読み込めません。</source>
+        <translation>Não foi possível ler o certificado do cliente ou a chave privada.</translation>
+    </message>
+    <message>
+        <source>秘密鍵を読み込めません: %1</source>
+        <translation>Não foi possível ler a chave privada: %1</translation>
+    </message>
+    <message>
+        <source>このサーバーの認証方式（%1）には対応していません。</source>
+        <translation>O método de autenticação deste servidor (%1) não é suportado.</translation>
+    </message>
+    <message>
+        <source>認証の途中でサーバーとの接続が切れました。</source>
+        <translation>A conexão com o servidor foi encerrada durante a autenticação.</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 応答が正しくありません。</source>
+        <translation>A resposta SCRAM do servidor é inválida.</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 署名が一致しません。</source>
+        <translation>A assinatura SCRAM do servidor não confere.</translation>
+    </message>
+    <message>
+        <source>Lost connection to server</source>
+        <translation>A conexão com o servidor foi perdida</translation>
     </message>
 </context>
 <context>
@@ -1670,6 +1721,17 @@ TLS: %2</translation>
     <message>
         <source>プロセスを終了できません</source>
         <translation>Não é possível encerrar o processo</translation>
+    </message>
+</context>
+<context>
+    <name>QNativeSocketEngine</name>
+    <message>
+        <source>Connection refused</source>
+        <translation>Conexão recusada</translation>
+    </message>
+    <message>
+        <source>Network operation timed out</source>
+        <translation>A operação de rede expirou</translation>
     </message>
 </context>
 <context>
@@ -1927,6 +1989,17 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>SqlDialect</name>
+    <message>
+        <source>データベース</source>
+        <translation>Banco de dados</translation>
+    </message>
+    <message>
+        <source>スキーマ</source>
+        <translation>Esquema</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditorTab</name>
     <message>
         <source>実行</source>
@@ -2148,6 +2221,120 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     </message>
 </context>
 <context>
+    <name>SqliteClient</name>
+    <message>
+        <source>データベースファイルが指定されていません。</source>
+        <translation>Nenhum arquivo de banco de dados foi informado.</translation>
+    </message>
+    <message>
+        <source>データベースファイルが見つかりません: %1</source>
+        <translation>Arquivo de banco de dados não encontrado: %1</translation>
+    </message>
+    <message>
+        <source>データベースは閉じられています。</source>
+        <translation>O banco de dados está fechado.</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteConnectionDialog</name>
+    <message>
+        <source>SQLite 接続</source>
+        <translation>Conexão SQLite</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の編集</source>
+        <translation>Editar conexão SQLite</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の新規登録</source>
+        <translation>Nova conexão SQLite</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>ラベル</source>
+        <translation>Rótulo</translation>
+    </message>
+    <message>
+        <source>開く…</source>
+        <translation>Abrir…</translation>
+    </message>
+    <message>
+        <source>新規作成…</source>
+        <translation>Novo…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>テスト</source>
+        <translation>Testar</translation>
+    </message>
+    <message>
+        <source>保存</source>
+        <translation>Salvar</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>Conectar</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>SQLite データベース (*.sqlite *.sqlite3 *.db *.db3);;すべてのファイル (*)</source>
+        <translation>Bancos de dados SQLite (*.sqlite *.sqlite3 *.db *.db3);;Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>データベースファイルを開く</source>
+        <translation>Abrir arquivo de banco de dados</translation>
+    </message>
+    <message>
+        <source>新しいデータベースファイル</source>
+        <translation>Novo arquivo de banco de dados</translation>
+    </message>
+    <message>
+        <source>ファイルを作成できません</source>
+        <translation>Não foi possível criar o arquivo</translation>
+    </message>
+    <message>
+        <source>接続テスト</source>
+        <translation>Teste de conexão</translation>
+    </message>
+    <message>
+        <source>開けませんでした。
+
+%1</source>
+        <translation>Não foi possível abrir.
+
+%1</translation>
+    </message>
+    <message>
+        <source>入力エラー</source>
+        <translation>Erro de entrada</translation>
+    </message>
+    <message>
+        <source>接続名を入力してください。</source>
+        <translation>Informe o nome da conexão.</translation>
+    </message>
+    <message>
+        <source>データベースファイルを選んでください。</source>
+        <translation>Escolha um arquivo de banco de dados.</translation>
+    </message>
+    <message>
+        <source>開けました。
+
+%1</source>
+        <translation>Aberto com sucesso.
+
+%1</translation>
+    </message>
+</context>
+<context>
     <name>SshTunnel</name>
     <message>
         <source>ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。</source>
@@ -2271,6 +2458,10 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     <message>
         <source>インデックス名をコピー</source>
         <translation>Copiar nome do índice</translation>
+    </message>
+    <message>
+        <source>（式）</source>
+        <translation>(expressão)</translation>
     </message>
 </context>
 <context>

@@ -4,29 +4,14 @@
 #include "db/SshTunnel.h"
 
 #include <QElapsedTimer>
-#include <QRegularExpression>
 #include <QThreadPool>
 
 namespace {
 
-// USE db (MySQL); SET search_path / SET SCHEMA (PostgreSQL).
-bool selectsDatabase(DbType type, const QString &sql)
-{
-    static const QRegularExpression use(QStringLiteral("^\\s*use\\s"), QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression path(QStringLiteral("^\\s*set\\s+(session\\s+|local\\s+)?(search_path|schema)\\b"),
-                                         QRegularExpression::CaseInsensitiveOption);
-    switch (type) {
-    case DbType::MySql: return use.match(sql).hasMatch();
-    case DbType::PostgreSql: return path.match(sql).hasMatch();
-    case DbType::Sqlite: return false;
-    }
-    return false;
-}
-
 // The server-side current database is the source of truth; re-read it after any USE.
 std::optional<QString> databaseAfter(DbClient &client, const QueryResult &result)
 {
-    if (!result.ok() || !selectsDatabase(client.type(), result.sql))
+    if (!result.ok() || !SqlDialect::selectsDatabase(client.type(), result.sql))
         return std::nullopt;
     return client.currentDatabase();
 }
@@ -164,33 +149,21 @@ void DbSession::connectWorker(const ConnectTarget &target, std::function<void(co
     // worker knows for certain (a USE may have run in the job that lost the connection).
     const bool restoreDatabase = m_state == State::Reconnecting;
     QMetaObject::invokeMethod(m_worker, [this, target, restoreDatabase, done = std::move(done)]() mutable {
-        ConnectTarget t = target;
-        const DbType type = t.type;
-        // MySQL selects the database while connecting; PostgreSQL's connection database is
-        // fixed, and its schema is selected with a statement afterwards.
-        if (restoreDatabase && type == DbType::MySql)
-            t.database = m_workerDatabase;
+        const QString database = restoreDatabase ? m_workerDatabase : QString();
         Connected c;
         ErrorKind kind = ErrorKind::Other;
-        bool ok = m_client->connect(t, &c.error, &kind);
-        if (!ok && restoreDatabase && type == DbType::MySql && kind == ErrorKind::UnknownDatabase) {
+        bool ok = m_client->open(target, database, &c.error, &kind);
+        if (!ok && !database.isEmpty() && kind == ErrorKind::UnknownDatabase) {
             // The database was dropped meanwhile: better connected without one than not at all.
-            t.database.clear();
             c.error.clear();
-            ok = m_client->connect(t, &c.error);
+            ok = m_client->open(target.withoutSelectedDatabase(), {}, &c.error);
         }
         if (ok) {
-            if (type == DbType::MySql) {
-                c.database = t.database;
-            } else {
-                const QString use = restoreDatabase ? SqlDialect::use(type, m_workerDatabase) : QString();
-                if (!use.isEmpty() && !m_workerDatabase.isEmpty())
-                    m_client->query(use);
-                c.database = m_client->currentDatabase();
-            }
+            c.database = m_client->currentDatabase();
             m_workerDatabase = c.database;
             c.info.version = m_client->serverVersion();
             c.info.tlsVersion = m_client->tlsVersion();
+            c.info.connectedDatabase = m_client->connectedDatabase();
             c.threadId = m_client->connectionId();
             c.canceller = m_client->canceller();
         }

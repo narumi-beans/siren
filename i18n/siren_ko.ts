@@ -12,16 +12,16 @@
         <translation>버전 %1</translation>
     </message>
     <message>
-        <source>MySQL と MariaDB のためのデスクトップクライアント</source>
-        <translation>MySQL 및 MariaDB용 데스크톱 클라이언트</translation>
-    </message>
-    <message>
         <source>Qt %1</source>
         <translation>Qt %1</translation>
     </message>
     <message>
         <source>ライセンス</source>
         <translation>라이선스</translation>
+    </message>
+    <message>
+        <source>MySQL・MariaDB・PostgreSQL・SQLite のためのデスクトップクライアント</source>
+        <translation>MySQL, MariaDB, PostgreSQL, SQLite용 데스크톱 클라이언트</translation>
     </message>
 </context>
 <context>
@@ -682,14 +682,6 @@ ERROR %4: %5
     <message>
         <source>接続一覧</source>
         <translation>연결 목록</translation>
-    </message>
-    <message>
-        <source>未対応</source>
-        <translation>지원되지 않음</translation>
-    </message>
-    <message>
-        <source>この種類のデータベースにはまだ対応していません。</source>
-        <translation>이 유형의 데이터베이스는 아직 지원하지 않습니다.</translation>
     </message>
     <message>
         <source>%1 に接続しています…</source>
@@ -1461,10 +1453,6 @@ SQL 작성을 요청할 수 있습니다</translation>
         <translation>연결</translation>
     </message>
     <message>
-        <source>MySQL 接続の編集</source>
-        <translation>MySQL 연결 편집</translation>
-    </message>
-    <message>
         <source>SSL Key を選択</source>
         <translation>SSL 키 선택</translation>
     </message>
@@ -1522,6 +1510,18 @@ TLS: %2</translation>
         <source>保存できません</source>
         <translation>저장할 수 없음</translation>
     </message>
+    <message>
+        <source>%1 接続</source>
+        <translation>%1 연결</translation>
+    </message>
+    <message>
+        <source>%1 接続の編集</source>
+        <translation>%1 연결 편집</translation>
+    </message>
+    <message>
+        <source>%1 接続の新規登録</source>
+        <translation>새 %1 연결 등록</translation>
+    </message>
 </context>
 <context>
     <name>NewConnectionDialog</name>
@@ -1558,10 +1558,6 @@ TLS: %2</translation>
         <translation>만들기</translation>
     </message>
     <message>
-        <source>この種類の登録画面はまだありません（SPEC §9-1）</source>
-        <translation>이 유형의 등록 화면은 아직 없습니다(SPEC §9-1)</translation>
-    </message>
-    <message>
         <source>グループ名</source>
         <translation>그룹 이름</translation>
     </message>
@@ -1589,20 +1585,75 @@ TLS: %2</translation>
         <translation>열기</translation>
     </message>
     <message>
-        <source>新しいデータベース</source>
-        <translation>새 데이터베이스</translation>
+        <source>新しい%1</source>
+        <translation>새 %1</translation>
     </message>
     <message>
-        <source>データベース名</source>
-        <translation>데이터베이스 이름</translation>
+        <source>%1名</source>
+        <translation>%1 이름</translation>
     </message>
     <message>
-        <source>データベースを作成できません</source>
-        <translation>데이터베이스를 만들 수 없음</translation>
+        <source>%1を作成できません</source>
+        <translation>%1을(를) 만들 수 없음</translation>
     </message>
     <message>
-        <source>データベース一覧を取得できません</source>
-        <translation>데이터베이스 목록을 가져올 수 없음</translation>
+        <source>%1一覧を取得できません</source>
+        <translation>%1 목록을 가져올 수 없음</translation>
+    </message>
+</context>
+<context>
+    <name>PgClient</name>
+    <message>
+        <source>サーバーとの接続が切れました。</source>
+        <translation>서버와의 연결이 끊어졌습니다.</translation>
+    </message>
+    <message>
+        <source>%1 に接続できません（%2）</source>
+        <translation>%1에 연결할 수 없습니다 (%2)</translation>
+    </message>
+    <message>
+        <source>この環境では TLS を使えません。SSL モードを PREFERRED か DISABLED にしてください。</source>
+        <translation>이 환경에서는 TLS를 사용할 수 없습니다. SSL 모드를 PREFERRED 또는 DISABLED로 설정하세요.</translation>
+    </message>
+    <message>
+        <source>サーバーが TLS 接続を受け付けていません。</source>
+        <translation>서버가 TLS 연결을 허용하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>サーバーから想定外の応答がありました。</source>
+        <translation>서버에서 예기치 않은 응답이 왔습니다.</translation>
+    </message>
+    <message>
+        <source>CA 証明書を読み込めません: %1</source>
+        <translation>CA 인증서를 읽을 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>クライアント証明書か秘密鍵を読み込めません。</source>
+        <translation>클라이언트 인증서나 개인 키를 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>秘密鍵を読み込めません: %1</source>
+        <translation>개인 키를 읽을 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>このサーバーの認証方式（%1）には対応していません。</source>
+        <translation>이 서버의 인증 방식(%1)은 지원하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>認証の途中でサーバーとの接続が切れました。</source>
+        <translation>인증 중에 서버와의 연결이 끊어졌습니다.</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 応答が正しくありません。</source>
+        <translation>서버의 SCRAM 응답이 올바르지 않습니다.</translation>
+    </message>
+    <message>
+        <source>サーバーの SCRAM 署名が一致しません。</source>
+        <translation>서버의 SCRAM 서명이 일치하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Lost connection to server</source>
+        <translation>서버와의 연결이 끊어졌습니다</translation>
     </message>
 </context>
 <context>
@@ -1670,6 +1721,17 @@ TLS: %2</translation>
     <message>
         <source>プロセスを終了できません</source>
         <translation>프로세스를 종료할 수 없습니다</translation>
+    </message>
+</context>
+<context>
+    <name>QNativeSocketEngine</name>
+    <message>
+        <source>Connection refused</source>
+        <translation>연결이 거부되었습니다</translation>
+    </message>
+    <message>
+        <source>Network operation timed out</source>
+        <translation>네트워크 작업 시간이 초과되었습니다</translation>
     </message>
 </context>
 <context>
@@ -1927,6 +1989,17 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>SqlDialect</name>
+    <message>
+        <source>データベース</source>
+        <translation>데이터베이스</translation>
+    </message>
+    <message>
+        <source>スキーマ</source>
+        <translation>스키마</translation>
+    </message>
+</context>
+<context>
     <name>SqlEditorTab</name>
     <message>
         <source>実行</source>
@@ -2148,6 +2221,120 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>SqliteClient</name>
+    <message>
+        <source>データベースファイルが指定されていません。</source>
+        <translation>데이터베이스 파일이 지정되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>データベースファイルが見つかりません: %1</source>
+        <translation>데이터베이스 파일을 찾을 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>データベースは閉じられています。</source>
+        <translation>데이터베이스가 닫혀 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>SqliteConnectionDialog</name>
+    <message>
+        <source>SQLite 接続</source>
+        <translation>SQLite 연결</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の編集</source>
+        <translation>SQLite 연결 편집</translation>
+    </message>
+    <message>
+        <source>SQLite 接続の新規登録</source>
+        <translation>새 SQLite 연결 등록</translation>
+    </message>
+    <message>
+        <source>名前</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>ラベル</source>
+        <translation>레이블</translation>
+    </message>
+    <message>
+        <source>開く…</source>
+        <translation>열기…</translation>
+    </message>
+    <message>
+        <source>新規作成…</source>
+        <translation>새로 만들기…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>파일</translation>
+    </message>
+    <message>
+        <source>テスト</source>
+        <translation>테스트</translation>
+    </message>
+    <message>
+        <source>保存</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>연결</translation>
+    </message>
+    <message>
+        <source>キャンセル</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>SQLite データベース (*.sqlite *.sqlite3 *.db *.db3);;すべてのファイル (*)</source>
+        <translation>SQLite 데이터베이스 (*.sqlite *.sqlite3 *.db *.db3);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>データベースファイルを開く</source>
+        <translation>데이터베이스 파일 열기</translation>
+    </message>
+    <message>
+        <source>新しいデータベースファイル</source>
+        <translation>새 데이터베이스 파일</translation>
+    </message>
+    <message>
+        <source>ファイルを作成できません</source>
+        <translation>파일을 만들 수 없음</translation>
+    </message>
+    <message>
+        <source>接続テスト</source>
+        <translation>연결 테스트</translation>
+    </message>
+    <message>
+        <source>開けませんでした。
+
+%1</source>
+        <translation>열 수 없습니다.
+
+%1</translation>
+    </message>
+    <message>
+        <source>入力エラー</source>
+        <translation>입력 오류</translation>
+    </message>
+    <message>
+        <source>接続名を入力してください。</source>
+        <translation>연결 이름을 입력하세요.</translation>
+    </message>
+    <message>
+        <source>データベースファイルを選んでください。</source>
+        <translation>데이터베이스 파일을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>開けました。
+
+%1</source>
+        <translation>열었습니다.
+
+%1</translation>
+    </message>
+</context>
+<context>
     <name>SshTunnel</name>
     <message>
         <source>ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。</source>
@@ -2271,6 +2458,10 @@ TLS: %2</translation>
     <message>
         <source>インデックス名をコピー</source>
         <translation>인덱스 이름 복사</translation>
+    </message>
+    <message>
+        <source>（式）</source>
+        <translation>(식)</translation>
     </message>
 </context>
 <context>

@@ -422,12 +422,14 @@ private slots:
         spec.database = "siren_pg";
         spec.table = "users";
         spec.type = kType;
-        spec.orderBy = "name";
+        // Sorted on lower-case emails: names in mixed case order differently under C and en_US collations.
+        // Descending puts Carol's NULL first.
+        spec.orderBy = "email";
         spec.descending = true;
         spec.thenBy = "id";
         spec.limit = 2;
         spec.offset = 1;
-        QCOMPARE(column(run(*session, FilterSql::select(spec)), 1), (QStringList{"Carol", "Alice"}));
+        QCOMPARE(column(run(*session, FilterSql::select(spec)), 1), (QStringList{"bob", "Alice"}));
         QCOMPARE(run(*session, FilterSql::count(spec)).rows.value(0).value(0).toInt(), 3);
     }
 

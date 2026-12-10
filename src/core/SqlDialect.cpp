@@ -1,6 +1,7 @@
 #include "core/SqlDialect.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 namespace SqlDialect {
 
@@ -151,6 +152,16 @@ QString currentDatabase(DbType type)
     return {};
 }
 
+bool selectsDatabase(DbType type, const QString &sql)
+{
+    static const QRegularExpression use(QStringLiteral("^\\s*use\\s"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression path(QStringLiteral("^\\s*set\\s+(session\\s+|local\\s+)?(search_path|schema)\\b"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    if (!supports(type, Feature::SwitchDatabase))
+        return false;
+    return (type == DbType::MySql ? use : path).match(sql).hasMatch();
+}
+
 QString begin(DbType type)
 {
     return type == DbType::Sqlite ? QStringLiteral("BEGIN;") : QStringLiteral("START TRANSACTION;");
@@ -215,6 +226,12 @@ QString killProcess(DbType type, quint64 id)
     case DbType::Sqlite: return {};
     }
     return {};
+}
+
+QString insertDefaults(DbType type, const QString &target)
+{
+    return type == DbType::MySql ? QStringLiteral("INSERT INTO %1 () VALUES ();").arg(target)
+                                 : QStringLiteral("INSERT INTO %1 DEFAULT VALUES;").arg(target);
 }
 
 QString oneRowWhere(DbType type, const QString &target, const QString &where, QString *suffix)

@@ -29,7 +29,7 @@ target_link_libraries(siren_core PUBLIC Qt6::Core Qt6::Network Siren::MySQLClien
 target_link_libraries(siren_core PRIVATE Siren::SQLite)
 target_link_libraries(siren_core PRIVATE Siren::QtKeychain)
 if(WIN32)
-    target_link_libraries(siren_core PRIVATE ws2_32)  # PgClient connects to loopback itself
+    target_link_libraries(siren_core PRIVATE ws2_32)  # LoopbackConnect uses Winsock directly
 endif()
 
 file(GLOB SIREN_UI_SOURCES CONFIGURE_DEPENDS src/ui/*.cpp src/ui/*.h)

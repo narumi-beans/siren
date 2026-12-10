@@ -1,6 +1,5 @@
 #include "db/DataTransfer.h"
 
-#include "core/SqlDialect.h"
 #include "core/SqlDump.h"
 #include "core/SqlText.h"
 #include "db/MySqlClient.h"
@@ -232,18 +231,9 @@ QString importSql(DbTask &task, const ImportRequest &request, ImportSummary *sum
         return fileError(file);
     const DbType type = request.target.type;
     std::unique_ptr<DbClient> client = DbClient::create(type);
-    ConnectTarget target = request.target;
-    if (type == DbType::MySql)
-        target.database = request.database;
     QString error;
-    if (!client->connect(target, &error))
+    if (!client->open(request.target, request.database, &error))
         return error;
-    const QString use = type == DbType::MySql ? QString() : SqlDialect::use(type, request.database);
-    if (!use.isEmpty() && !request.database.isEmpty()) {
-        const QueryResult selected = client->query(use);
-        if (!selected.ok())
-            return selected.error;
-    }
     task.setCanceller(client->canceller());
 
     const qint64 total = file.size();
@@ -284,6 +274,7 @@ QString importSql(DbTask &task, const ImportRequest &request, ImportSummary *sum
         if (bytes.startsWith("\xEF\xBB\xBF"))
             bytes.remove(0, 3);
         const QString text = QString::fromUtf8(bytes);
+        bytes = {};  // not needed past here; a large script would hold it twice otherwise
         int line = 1;
         int counted = 0;  // text before this offset has been counted into `line`
         for (const SqlText::Statement &s : SqlText::splitStatements(text, type)) {

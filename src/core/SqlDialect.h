@@ -40,6 +40,9 @@ QString databaseNoun(DbType type);
 // --- statements -------------------------------------------------------------------------
 QString use(DbType type, const QString &database);  // empty when the type has none (SQLite)
 QString currentDatabase(DbType type);               // one row, one column
+// Whether a statement selects another database: USE (MySQL), SET search_path / SET SCHEMA
+// (PostgreSQL). Always false without Feature::SwitchDatabase.
+bool selectsDatabase(DbType type, const QString &sql);
 QString begin(DbType type);
 // Tables are named without their database: the statements run in the current one.
 QString truncate(DbType type, const QString &table);
@@ -47,6 +50,8 @@ QString renameTable(DbType type, const QString &from, const QString &to);
 QStringList duplicateTable(DbType type, const QString &from, const QString &to);
 QString createDatabase(DbType type, const QString &name);
 QString killProcess(DbType type, quint64 id);
+// A row of nothing but default values; target is a quoted, possibly qualified table name.
+QString insertDefaults(DbType type, const QString &target);
 
 // For an UPDATE or DELETE on a table without a key, which must touch one row only:
 // MySQL appends LIMIT 1; the others match the row's physical address.

@@ -22,6 +22,10 @@ struct ConnectTarget {
 
     static ConnectTarget direct(const ConnectionConfig &config);
     static ConnectTarget viaTunnel(const ConnectionConfig &config, int localPort);
+    // MySQL: connects without selecting a database. The others keep theirs, which is the one
+    // connected to rather than a selection.
+    ConnectTarget withoutSelectedDatabase() const;
+    QString effectiveHost() const { return host.isEmpty() ? QStringLiteral("127.0.0.1") : host; }
 };
 
 // How DbClient::query reads a result set. Rows are always streamed off the wire;
@@ -33,6 +37,29 @@ struct Fetch {
     // When set, each row is handed over instead of being kept (rowLimit is ignored).
     // `header` carries the columns. Return false to stop reading.
     std::function<bool(const QueryResult &header, const Row &row)> sink;
+
+    // Before reading a row: true when `result` already holds rowLimit rows, which marks it
+    // truncated; the row is then not wanted. Never true with a sink.
+    bool atLimit(QueryResult &result) const
+    {
+        if (sink || rowLimit <= 0 || result.rows.size() < rowLimit)
+            return false;
+        result.truncated = true;
+        return true;
+    }
+    // Keeps the row, or hands it to the sink. False when the sink asks to stop, which marks
+    // `result` truncated.
+    bool take(QueryResult &result, Row &&row) const
+    {
+        if (!sink) {
+            result.rows << std::move(row);
+            return true;
+        }
+        if (sink(result, row))
+            return true;
+        result.truncated = true;
+        return false;
+    }
 };
 
 // Stops whatever statement a connection is running. Callable from any thread, also after the
@@ -53,6 +80,10 @@ public:
 
     // errorKind tells a database that does not exist (ErrorKind::UnknownDatabase) from other failures.
     virtual bool connect(const ConnectTarget &target, QString *error, ErrorKind *errorKind = nullptr) = 0;
+    // connect(), with `database` as the one statements without one refer to; empty keeps the
+    // target's. MySQL selects it while connecting, the others run SqlDialect::use afterwards.
+    // A database that cannot be selected fails with ErrorKind::UnknownDatabase.
+    bool open(const ConnectTarget &target, const QString &database, QString *error, ErrorKind *errorKind = nullptr);
     virtual void close() = 0;
     virtual bool isOpen() const = 0;
 
@@ -74,11 +105,11 @@ public:
     virtual QString serverVersion() const = 0;  // "MySQL 8.4.3", "PostgreSQL 17.6", "SQLite 3.51.0"
     virtual QString tlsVersion() const = 0;     // "TLSv1.3"; empty when not encrypted
     // The database (MySQL) or schema (PostgreSQL) statements without one refer to.
-    virtual QString currentDatabase() = 0;
+    virtual QString currentDatabase();
+    // The database a connection is fixed to, when the level above is a schema inside it
+    // (PostgreSQL); empty for the others.
+    virtual QString connectedDatabase() const { return {}; }
     virtual Canceller canceller() const = 0;
-
-    // The client library behind each type, e.g. "MariaDB Connector/C 3.4.11".
-    static QStringList clientLibraries();
 
 protected:
     DbClient() = default;

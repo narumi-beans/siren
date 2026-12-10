@@ -106,7 +106,7 @@ bool SqliteClient::isOpen() const
 
 QString SqliteClient::serverVersion() const
 {
-    return QStringLiteral("SQLite ") + QString::fromLatin1(sqlite3_libversion());
+    return clientLibrary();  // the library is the database engine
 }
 
 QString SqliteClient::clientLibrary()
@@ -209,10 +209,8 @@ QueryResult SqliteClient::queryBytes(const QByteArray &bytes, const Fetch &fetch
                 continue;
             if (!described)
                 describe(true);
-            if (!fetch.sink && fetch.rowLimit > 0 && result.rows.size() >= fetch.rowLimit) {
-                result.truncated = true;
+            if (fetch.atLimit(result))
                 break;
-            }
             Row row;
             row.reserve(columnCount);
             for (int i = 0; i < columnCount; ++i) {
@@ -229,12 +227,8 @@ QueryResult SqliteClient::queryBytes(const QByteArray &bytes, const Fetch &fetch
                 }
                 }
             }
-            if (!fetch.sink) {
-                result.rows << row;
-            } else if (!fetch.sink(result, row)) {
-                result.truncated = true;
+            if (!fetch.take(result, std::move(row)))
                 break;
-            }
         }
         if (keep) {
             if (!described)
