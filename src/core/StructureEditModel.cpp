@@ -446,6 +446,23 @@ int StructureEditModel::addColumn(int afterRow)
     return at;
 }
 
+int StructureEditModel::duplicateColumn(int row)
+{
+    if (!m_editable || row < 0 || row >= m_staged.columns.size() || m_staged.columns.at(row).dropped
+        || m_staged.columns.at(row).def.isGenerated())
+        return -1;
+    StagedStructure next = m_staged;
+    ColumnDef def = next.columns.at(row).def;
+    const QString base = def.name + QStringLiteral("_copy");
+    def.name = base;
+    for (int n = 2; columnNames().contains(def.name, Qt::CaseInsensitive); ++n)
+        def.name = base + QStringLiteral("_%1").arg(n);
+    def.autoIncrement = false;  // a table has one
+    next.columns.insert(row + 1, StagedColumn{QString(), def, false});
+    apply(next);
+    return row + 1;
+}
+
 void StructureEditModel::setColumnsDropped(const QList<int> &rows, bool dropped)
 {
     StagedStructure next = m_staged;

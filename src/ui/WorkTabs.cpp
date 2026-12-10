@@ -11,6 +11,7 @@
 #include "ui_MainWindow.h"
 
 #include <QEvent>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -44,6 +45,7 @@ WorkTabs::WorkTabs(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent) :
     connect(m_addButton, &QToolButton::clicked, this, [this] { addQueryTab({}); });
 
     connect(ui->workTabs, &QTabWidget::tabCloseRequested, this, &WorkTabs::closeTab);
+    connect(m_ctx, &WorkspaceContext::tableRenamed, this, &WorkTabs::onTableRenamed);
     connect(ui->workTabs, &QTabWidget::currentChanged, this, &WorkTabs::onCurrentChanged);
     connect(m_tabBar, &QTabBar::tabMoved, this, &WorkTabs::placeAddButton);
     placeAddButton();
@@ -139,15 +141,28 @@ int WorkTabs::addPage(QWidget *page, const QIcon &icon, const QString &title)
     return index;
 }
 
-void WorkTabs::openTable(const QString &table)
+// A tab with pending edits is kept: closing it would drop edits nobody confirmed.
+void WorkTabs::onTableRenamed(const QString &table, const QString &name, QWidget *origin)
+{
+    for (TableTab *tab : tableTabs()) {
+        if (tab->database() != m_ctx->database() || tab->table() != table || (tab->hasPendingChanges() && tab != origin))
+            continue;
+        const bool current = tab == currentTable();
+        removePage(tab);
+        if (current)
+            openTable(name);
+    }
+}
+
+TableTab *WorkTabs::openTable(const QString &table)
 {
     if (table.isEmpty())
-        return;
+        return nullptr;
     const QString database = m_ctx->database();
     for (TableTab *tab : tableTabs()) {
         if (tab->database() == database && tab->table() == table) {
             ui->workTabs->setCurrentWidget(tab);
-            return;
+            return tab;
         }
     }
     auto *tab = new TableTab(m_ctx, database, table, ui->workTabs);
@@ -155,6 +170,7 @@ void WorkTabs::openTable(const QString &table)
     connect(tab, &TableTab::undoStateChanged, this, [] { AppMenu::instance().refresh(); });
     const int index = addPage(tab, Theme::icon(QStringLiteral("table")), table);
     ui->workTabs->setTabToolTip(index, SqlText::qualified(database, table));
+    return tab;
 }
 
 void WorkTabs::focusEditor(SqlEditorTab *tab)
@@ -164,20 +180,25 @@ void WorkTabs::focusEditor(SqlEditorTab *tab)
     QTimer::singleShot(0, tab->editor(), [editor = tab->editor()] { editor->setFocus(); });
 }
 
-SqlEditorTab *WorkTabs::addQueryTab(const QString &sql)
+SqlEditorTab *WorkTabs::addQueryTab(const QString &sql, int cursor, const QString &title)
 {
     auto *tab = new SqlEditorTab(m_ctx, ui->workTabs);
     if (!sql.isEmpty())
         tab->editor()->setSql(sql);
-    addPage(tab, QIcon(), tr("クエリ %1").arg(m_nextQueryNumber++));
+    if (cursor >= 0) {
+        QTextCursor at = tab->editor()->textCursor();
+        at.setPosition(cursor);
+        tab->editor()->setTextCursor(at);
+    }
+    addPage(tab, QIcon(), title.isEmpty() ? tr("クエリ %1").arg(m_nextQueryNumber++) : title);
     focusEditor(tab);
     return tab;
 }
 
-void WorkTabs::openSql(const QString &sql)
+void WorkTabs::openSql(const QString &sql, int cursor)
 {
     if (!sql.isEmpty()) {
-        addQueryTab(sql);
+        addQueryTab(sql, cursor);
         return;
     }
     SqlEditorTab *tab = currentQuery();
@@ -189,6 +210,12 @@ void WorkTabs::openSql(const QString &sql)
         focusEditor(tab);
     else
         addQueryTab({});
+}
+
+void WorkTabs::openSqlFile(const QString &path, const QString &sql)
+{
+    const int index = ui->workTabs->indexOf(addQueryTab(sql, -1, QFileInfo(path).fileName()));
+    ui->workTabs->setTabToolTip(index, path);
 }
 
 void WorkTabs::newQueryTab()
@@ -283,12 +310,18 @@ void WorkTabs::onCurrentChanged()
     if (m_activeTable && m_activeTable != table)
         m_activeTable->setActive(false);
     m_activeTable = table;
-    if (SqlEditorTab *query = currentQuery())
+    SqlEditorTab *query = currentQuery();
+    if (m_activeQuery && m_activeQuery != query)
+        m_activeQuery->setActive(false);
+    m_activeQuery = query;
+    if (query)
         m_lastQuery = query;
 
     emit m_ctx->tableShown(table ? table->database() : QString(), table ? table->table() : QString());
     emit m_ctx->selectionCleared();
     if (table)
         table->setActive(true);
+    if (query)
+        query->setActive(true);
     emit currentChanged();
 }

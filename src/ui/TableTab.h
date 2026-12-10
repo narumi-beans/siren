@@ -7,10 +7,12 @@
 #include <QSet>
 #include <QStringList>
 #include <functional>
+#include <optional>
 
 class FilterRowWidget;
 class QAbstractItemModel;
 class QAction;
+class QDialog;
 class QModelIndex;
 class QPoint;
 class StructureEditor;
@@ -35,6 +37,11 @@ public:
     QString table() const { return m_table; }
     // Only the current tab publishes its row selection to the right pane.
     void setActive(bool active);
+
+    void showStructure() { setTab(Tab::Structure); }
+    // Shows the rows where `column` matches. Columns arrive with the first load, so a tab that
+    // has not loaded yet applies the filter when it has.
+    void filterBy(const QString &column, FilterOp op, const QString &value);
 
     bool hasPendingChanges() const;
     QStringList pendingStatements() const;
@@ -84,13 +91,21 @@ private:
     void deleteSelected();
     void addRow();
     void setCellKind(const QModelIndex &index, bool toNull);
+    void pasteCells(const QModelIndex &index);
+    void quickFilter(const QModelIndex &index, FilterOp op);
+    void applyPendingFilter();
+    void copyColumnValues(int column);
+    void showCellValue(const QModelIndex &index);
+    void exportPage();
     void showContextMenu(const QPoint &pos);
     void sortByColumn(int section);
     void setSort(const QString &column, Qt::SortOrder order);
     void showHeaderMenu(const QPoint &pos);
     void updateSortIndicator();
     void showColumnsMenu();
+    void renameFromHeader();
     void showTriggers();
+    void reloadTriggers(QDialog *dialog);
     void showDdl();
 
     void setFilterBarVisible(bool visible);
@@ -122,6 +137,7 @@ private:
     // Sorting chosen by clicking a column header; empty column = the key order.
     QString m_sortColumn;
     Qt::SortOrder m_sortOrder = Qt::AscendingOrder;
+    std::optional<FilterCondition> m_pendingFilter;
     QStringList m_keys;
     bool m_keysLoaded = false;
     QSet<QString> m_hiddenColumns;

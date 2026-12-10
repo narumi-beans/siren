@@ -14,14 +14,16 @@ class QMenuBar;
 class QWidget;
 
 enum class Command {
-    NewConnection, NewQueryTab, OpenDatabase, Commit, CloseTab, CloseWindow, Preferences, Quit,
+    NewConnection, NewQueryTab, OpenDatabase, OpenSqlFile, ClearRecentFiles, SaveSqlAs, ImportSqlFile, ExportDatabase,
+    Commit, CloseTab, CloseWindow, Preferences, Quit,
     Undo, Redo, Cut, Copy, Paste, SelectAll,
     ThemeLight, ThemeDark, ToggleLeftPane, ToggleRightPane, ToggleConsole,
+    QuickOpen, ProcessList, SearchDatabase,
     Minimize, Zoom, ShowConnectionList,
     About, AboutQt, Licenses,
 };
 
-enum class MenuId { File, Edit, View, Window, Help };
+enum class MenuId { File, Edit, View, Go, Tools, Window, Help };
 
 // Who carries a command out. The item is disabled while that party is missing.
 enum class CommandOwner {
@@ -53,6 +55,8 @@ public:
     virtual bool canRun(Command command) const = 0;
     virtual bool isChecked(Command) const { return false; }
     virtual void run(Command command) = 0;
+    // An entry of the recent files submenu.
+    virtual void openFile(const QString &) {}
 };
 
 // The menu bar, built from one table. macOS shows a single application-wide bar that follows the
@@ -84,6 +88,7 @@ private:
         QPointer<QWidget> window;  // null: the application-wide bar, which follows the active window
         QHash<Command, QAction *> actions;
         QPointer<QMenu> windowMenu;
+        QPointer<QMenu> recentMenu;
         QList<QAction *> windowItems;
         QStringList windowTitles;
     };
@@ -104,6 +109,7 @@ private:
     void trigger(const Bar &bar, const MenuEntry &entry);
     void runAppCommand(Command command);
     void onFocusChanged(QWidget *old, QWidget *now);
+    void fillRecentMenu(const Bar &bar);
 
     QList<Attached> m_attached;
     Bar *m_globalBar = nullptr;

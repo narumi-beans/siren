@@ -23,7 +23,8 @@ QString fileError(const QFileDevice &file)
 
 } // namespace
 
-QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items)
+QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items,
+                   const ExportOptions &options)
 {
     QStringList errors;
     for (const RowExport &item : items) {
@@ -34,7 +35,7 @@ QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QL
             errors << fileError(file);
             continue;
         }
-        RowWriter writer(format, &file);
+        RowWriter writer(format, &file, options);
         bool begun = false;
         Fetch fetch;
         fetch.sink = [&](const QueryResult &header, const Row &row) {

@@ -1,5 +1,6 @@
 #include "ui/StructureEditor.h"
 
+#include "core/RowFormat.h"
 #include "core/SqlText.h"
 #include "core/StructureEditModel.h"
 #include "core/TableEditModel.h"
@@ -7,6 +8,8 @@
 #include "ui/Theme.h"
 #include "ui/WorkspaceContext.h"
 
+#include <QApplication>
+#include <QClipboard>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -347,6 +350,20 @@ void StructureEditor::moveSelected(int delta)
     selectSourceRow(m_model->moveColumn(selectedSourceRows().first(), delta), column);
 }
 
+// One cell per selected row, or the whole row as TSV.
+void StructureEditor::copySelected(int column, bool wholeRow)
+{
+    const auto *proxy = qobject_cast<QSortFilterProxyModel *>(m_view->model());
+    QList<Row> values;
+    for (int row : selectedSourceRows()) {
+        Row cells;
+        for (int c = wholeRow ? 0 : column; c < (wholeRow ? proxy->sourceModel()->columnCount() : column + 1); ++c)
+            cells << proxy->sourceModel()->index(row, c).data();
+        values << cells;
+    }
+    QApplication::clipboard()->setText(RowFormatter::format(RowFormat::Tsv, {}, values));
+}
+
 void StructureEditor::showContextMenu(const QPoint &pos)
 {
     if (!m_model->isEditable())
@@ -375,6 +392,12 @@ void StructureEditor::showContextMenu(const QPoint &pos)
         else if (rows.size() > 1)
             Theme::addMenuHeading(&menu, tr("%1 列を選択中").arg(rows.size()));
         menu.addAction(tr("列を追加"), this, &StructureEditor::addColumn);
+        const bool single = rows.size() == 1;
+        menu.addAction(tr("列を複製"), this, [this, rows] { selectSourceRow(m_model->duplicateColumn(rows.first()), StructureEditModel::Name); })
+            ->setEnabled(single && !m_model->staged().columns.at(rows.first()).dropped
+                         && !m_model->staged().columns.at(rows.first()).def.isGenerated());
+        menu.addAction(tr("列名をコピー"), this, [this] { copySelected(StructureEditModel::Name, false); })->setEnabled(!rows.isEmpty());
+        menu.addAction(tr("行をコピー"), this, [this] { copySelected(0, true); })->setEnabled(!rows.isEmpty());
         const bool onDefault = index.isValid() && index.column() == StructureEditModel::Default
                                && (index.flags() & Qt::ItemIsEditable);
         const int row = index.isValid() ? m_columns->mapToSource(index).row() : -1;
@@ -392,15 +415,17 @@ void StructureEditor::showContextMenu(const QPoint &pos)
         menu.addAction(tr("下へ移動"), this, [this] { moveSelected(1); })->setEnabled(canMoveSelected(1));
     } else {
         menu.addAction(tr("インデックスを追加…"), this, &StructureEditor::addIndex);
-        menu.addAction(tr("編集…"), this, [this, index] { editIndex(index.row()); })
-            ->setEnabled(index.isValid() && m_model->isIndexRow(m_indexes->mapToSource(index).row()));
+        const int row = rows.size() == 1 ? rows.first() : -1;
+        menu.addAction(tr("インデックスを編集…"), this, [this, index] { editIndex(index.row()); })
+            ->setEnabled(m_model->isIndexRow(row) && !m_model->staged().indexes.at(row).dropped);
+        menu.addAction(tr("インデックス名をコピー"), this, [this] { copySelected(StructureEditModel::IndexName, false); })
+            ->setEnabled(!rows.isEmpty());
     }
     menu.addSeparator();
     if (anyDeleted)
         menu.addAction(tr("削除を取り消す"), this, [this] { setSelectedDropped(false); });
-    if (anyLive && anyEditable) {
-        QAction *remove = Theme::addDangerAction(&menu, columns ? tr("列を削除") : tr("インデックスを削除"));
-        connect(remove, &QAction::triggered, this, &StructureEditor::deleteSelected, Qt::QueuedConnection);
-    }
+    QAction *remove = Theme::addDangerAction(&menu, columns ? tr("列を削除") : tr("インデックスを削除"));
+    remove->setEnabled(anyLive && anyEditable);
+    connect(remove, &QAction::triggered, this, &StructureEditor::deleteSelected, Qt::QueuedConnection);
     menu.exec(m_view->viewport()->mapToGlobal(pos));
 }

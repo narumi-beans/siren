@@ -13,8 +13,11 @@
 #include "ui/TransferUi.h"
 #include "ui/WorkspaceContext.h"
 
+#include <QActionGroup>
 #include <QApplication>
 #include <QClipboard>
+#include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -27,10 +30,14 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QSplitter>
+#include <QTabBar>
 #include <QTableView>
 #include <QTextDocumentFragment>
+#include <QToolButton>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <algorithm>
 
 namespace {
@@ -42,6 +49,17 @@ QPushButton *makeButton(const QString &name, const QString &text, QWidget *paren
     auto *b = new QPushButton(text, parent);
     b->setObjectName(name);
     b->setAutoDefault(false);
+    return b;
+}
+
+QToolButton *makeMenuButton(const QString &name, const QString &icon, const QString &tooltip, QWidget *parent)
+{
+    auto *b = new QToolButton(parent);
+    b->setObjectName(name);
+    b->setPopupMode(QToolButton::InstantPopup);
+    b->setMenu(new QMenu(b));
+    b->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
+    Theme::setIconButton(b, icon, tooltip);
     return b;
 }
 
@@ -153,10 +171,49 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
         tr("カーソル位置の文を実行（%1）").arg(runCurrentKey.toString(QKeySequence::NativeText)));
     m_formatButton = makeButton(QStringLiteral("formatButton"), tr("整形"), toolbar);
     m_saveButton = makeButton(QStringLiteral("saveQueryButton"), tr("保存…"), toolbar);
+    auto *runMenuButton = makeMenuButton(QStringLiteral("runMenuButton"), QStringLiteral("chevron-down"), tr("実行のメニュー"), toolbar);
+    QMenu *runMenu = runMenuButton->menu();
+    runMenu->addAction(tr("すべて実行"), this, &SqlEditorTab::runAll);
+    runMenu->addAction(tr("カーソル位置の文を実行"), this, &SqlEditorTab::runCurrent);
+    runMenu->addSeparator();
+    runMenu->addAction(tr("クエリに追加"), this, &SqlEditorTab::saveQuery);
+    runMenu->addAction(tr("SQL をファイルに保存…"), this, &SqlEditorTab::saveSqlFile);
+
+    auto *formatMenuButton = makeMenuButton(QStringLiteral("formatMenuButton"), QStringLiteral("chevron-down"), tr("整形のメニュー"), toolbar);
+    QMenu *formatMenu = formatMenuButton->menu();
+    formatMenu->addAction(tr("整形"), this, &SqlEditorTab::formatSql);
+    formatMenu->addAction(tr("圧縮"), this, &SqlEditorTab::compressSql);
+    QMenu *indentMenu = formatMenu->addMenu(tr("インデント"));
+    auto *indentGroup = new QActionGroup(indentMenu);
+    const QList<QPair<QString, int>> indents = {{tr("スペース 2"), 2}, {tr("スペース 4"), 4}, {tr("スペース 8"), 8}, {tr("タブ"), 0}};
+    for (const auto &item : indents) {
+        QAction *action = indentMenu->addAction(item.first);
+        action->setCheckable(true);
+        action->setActionGroup(indentGroup);
+        action->setData(item.second);
+        connect(action, &QAction::triggered, this, [spaces = item.second] { AppSettings::setFormatIndent(spaces); });
+    }
+    // Other tabs and the settings file may have changed it since the menu was last open.
+    connect(indentMenu, &QMenu::aboutToShow, this, [indentMenu] {
+        for (QAction *action : indentMenu->actions())
+            action->setChecked(action->data().toInt() == AppSettings::formatIndent());
+    });
+
+    m_rowLimit = new QComboBox(toolbar);
+    m_rowLimit->setObjectName(QStringLiteral("rowLimitCombo"));
+    m_rowLimit->setToolTip(tr("結果の最大行数"));
+    syncRowLimit();
+    auto *settingsButton = makeMenuButton(QStringLiteral("editorSettingsButton"), QStringLiteral("settings"), tr("エディタの設定"), toolbar);
+    buildEditorSettingsMenu(settingsButton->menu());
+
     toolbarLayout->addWidget(m_runButton);
+    toolbarLayout->addWidget(runMenuButton);
     toolbarLayout->addWidget(m_runCurrentButton);
     toolbarLayout->addWidget(m_formatButton);
+    toolbarLayout->addWidget(formatMenuButton);
     toolbarLayout->addStretch(1);
+    toolbarLayout->addWidget(m_rowLimit);
+    toolbarLayout->addWidget(settingsButton);
     toolbarLayout->addWidget(m_saveButton);
     layout->addWidget(toolbar);
 
@@ -167,7 +224,17 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     m_editor->setCompleter(new SqlCompleter(m_editor, m_ctx));
     m_findBar = new FindBar(m_editor, this);
     layout->addWidget(m_findBar);
-    m_resultTable = new QTableView(splitter);
+    auto *results = new QWidget(splitter);
+    auto *resultsLayout = new QVBoxLayout(results);
+    resultsLayout->setContentsMargins(0, 0, 0, 0);
+    resultsLayout->setSpacing(0);
+    m_resultTabs = new QTabBar(results);
+    m_resultTabs->setObjectName(QStringLiteral("resultTabs"));
+    m_resultTabs->setExpanding(false);
+    m_resultTabs->hide();
+    m_resultTable = new QTableView(results);
+    resultsLayout->addWidget(m_resultTabs);
+    resultsLayout->addWidget(m_resultTable);
     m_resultTable->setObjectName(QStringLiteral("resultTable"));
     m_resultTable->setAlternatingRowColors(true);
     m_resultTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -182,8 +249,12 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     m_resultTable->setModel(m_model);
     m_resultTable->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_resultTable, &QWidget::customContextMenuRequested, this, &SqlEditorTab::showResultMenu);
+    connect(m_resultTable->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            &SqlEditorTab::onSelectionChanged);
+    // A reset clears the selection without a signal.
+    connect(m_model, &QAbstractItemModel::modelReset, this, &SqlEditorTab::onSelectionChanged);
     splitter->addWidget(m_editor);
-    splitter->addWidget(m_resultTable);
+    splitter->addWidget(results);
     splitter->setStretchFactor(0, 0);
     splitter->setStretchFactor(1, 1);
     splitter->setSizes({200, 400});
@@ -224,6 +295,12 @@ SqlEditorTab::SqlEditorTab(WorkspaceContext *ctx, QWidget *parent) : QWidget(par
     connect(m_runButton, &QPushButton::clicked, this, &SqlEditorTab::runAll);
     connect(m_runCurrentButton, &QPushButton::clicked, this, &SqlEditorTab::runCurrent);
     connect(m_formatButton, &QPushButton::clicked, this, &SqlEditorTab::formatSql);
+    connect(m_rowLimit, &QComboBox::currentIndexChanged, this, [this] { AppSettings::setResultRowLimit(m_rowLimit->currentData().toInt()); });
+    connect(&AppSettings::notifier(), &AppSettings::Notifier::changed, this, &SqlEditorTab::syncRowLimit);
+    connect(m_resultTabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (index >= 0 && index < m_results.size())
+            showResult(m_results.at(index));
+    });
     connect(m_saveButton, &QPushButton::clicked, this, &SqlEditorTab::saveQuery);
     connect(m_exportButton, &QPushButton::clicked, this, &SqlEditorTab::exportResult);
     connect(m_editor, &QPlainTextEdit::cursorPositionChanged, this, &SqlEditorTab::updateCursorLabel);
@@ -314,6 +391,8 @@ void SqlEditorTab::run(const QString &sql)
     QStringList list;
     for (const auto &s : statements)
         list << s.text;
+    if (!passesSafeMode(list))
+        return;
     m_ctx->queries()->addHistory({QDateTime::currentDateTime(), sql.trimmed()});
     setRunning(true);
     m_info->setText(tr("実行中…"));
@@ -331,6 +410,30 @@ void SqlEditorTab::run(const QString &sql)
         AppSettings::resultRowLimit());
 }
 
+bool SqlEditorTab::passesSafeMode(const QStringList &statements)
+{
+    const AppSettings::SafeMode mode = AppSettings::safeMode();
+    if (mode == AppSettings::SafeMode::ReadOnly) {
+        if (std::all_of(statements.begin(), statements.end(), SqlText::isReadOnly))
+            return true;
+        QMessageBox::warning(this, tr("セーフモード"),
+                             tr("読み取り専用モードです。SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は実行できません。"));
+        return false;
+    }
+    if (mode != AppSettings::SafeMode::Confirm)
+        return true;
+    QStringList kinds;
+    for (const QString &statement : statements) {
+        const QString kind = SqlText::destructiveKind(statement);
+        if (!kind.isEmpty() && !kinds.contains(kind))
+            kinds << kind;
+    }
+    return kinds.isEmpty()
+           || QMessageBox::question(this, tr("セーフモード"), tr("%1 を実行しますか？").arg(kinds.join(QLatin1String("、"))),
+                                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                  == QMessageBox::Yes;
+}
+
 void SqlEditorTab::setRunning(bool running)
 {
     m_running = running;
@@ -340,47 +443,60 @@ void SqlEditorTab::setRunning(bool running)
 
 void SqlEditorTab::showResults(const QList<QueryResult> &results, int statementCount)
 {
-    qint64 elapsed = 0;
-    for (const auto &r : results)
-        elapsed += r.elapsedMs;
-    m_overlayError = false;
-    restyleOverlay();
-
     if (results.isEmpty())
         return;
-    const QueryResult &last = results.last();
-    if (!last.ok()) {
+    m_results = results;
+    int selected = int(results.size()) - 1;
+    for (int i = selected; i >= 0; --i) {
+        if (results.at(i).hasResultSet) {
+            selected = i;
+            break;
+        }
+    }
+    {
+        const QSignalBlocker blocker(m_resultTabs);
+        while (m_resultTabs->count() > 0)
+            m_resultTabs->removeTab(0);
+        for (int i = 0; i < results.size(); ++i)
+            m_resultTabs->addTab(tr("結果 %1").arg(i + 1));
+        m_resultTabs->setCurrentIndex(selected);
+    }
+    m_resultTabs->setVisible(statementCount > 1);
+    showResult(results.at(selected));
+}
+
+void SqlEditorTab::showResult(const QueryResult &result)
+{
+    m_overlayError = false;
+    restyleOverlay();
+    if (!result.ok()) {
         m_model->clear();
         m_exportButton->setEnabled(false);
-        QString message = last.errorCode ? QStringLiteral("ERROR %1: %2").arg(last.errorCode).arg(last.error) : last.error;
-        if (statementCount > 1)
-            message = tr("%1 文目でエラーが発生しました").arg(results.size()) + QStringLiteral("\n") + message;
-        showOverlay(message, true);
-        m_info->setText(tr("エラー　%1 ms").arg(elapsed));
+        showOverlay(result.errorCode ? QStringLiteral("ERROR %1: %2").arg(result.errorCode).arg(result.error) : result.error, true);
+        m_info->setText(tr("エラー　%1 ms").arg(result.elapsedMs));
         return;
     }
 
-    auto withResultSet = std::find_if(results.rbegin(), results.rend(), [](const QueryResult &r) { return r.hasResultSet; });
-    if (withResultSet != results.rend()) {
-        m_model->setResult(*withResultSet);
+    if (result.hasResultSet) {
+        m_model->setResult(result);
         m_overlay->hide();
         m_exportButton->setEnabled(true);
         m_resultTable->resizeColumnsToContents();
         for (int c = 0; c < m_model->columnCount(); ++c)
             m_resultTable->setColumnWidth(c, qMin(m_resultTable->columnWidth(c) + 8, 360));
-        m_info->setText(withResultSet->truncated
+        m_info->setText(result.truncated
                             ? tr("先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms")
-                                  .arg(withResultSet->rows.size())
-                                  .arg(elapsed)
-                            : tr("%1 行　%2 ms").arg(withResultSet->rows.size()).arg(elapsed));
+                                  .arg(result.rows.size())
+                                  .arg(result.elapsedMs)
+                            : tr("%1 行　%2 ms").arg(result.rows.size()).arg(result.elapsedMs));
         return;
     }
 
     m_model->clear();
     m_exportButton->setEnabled(false);
-    const QString affected = tr("%1 行に影響しました").arg(last.affectedRows);
+    const QString affected = tr("%1 行に影響しました").arg(result.affectedRows);
     showOverlay(affected, false);
-    m_info->setText(tr("%1　%2 ms").arg(affected).arg(elapsed));
+    m_info->setText(tr("%1　%2 ms").arg(affected).arg(result.elapsedMs));
 }
 
 void SqlEditorTab::showOverlay(const QString &text, bool error)
@@ -400,15 +516,28 @@ void SqlEditorTab::restyleOverlay()
     m_info->setStyleSheet(color);
 }
 
-void SqlEditorTab::formatSql()
+void SqlEditorTab::rewriteSql(const std::function<QString(const QString &)> &rewrite)
 {
     QTextCursor cursor = m_editor->textCursor();
     const QString source = cursor.hasSelection() ? cursor.selection().toPlainText() : m_editor->toPlainText();
     if (source.trimmed().isEmpty())
         return;
-    const QString formatted = SqlText::format(source);
-    if (formatted != source)
-        m_editor->replaceSelectionOrAll(formatted);
+    const QString result = rewrite(source);
+    if (result != source)
+        m_editor->replaceSelectionOrAll(result);
+}
+
+void SqlEditorTab::formatSql()
+{
+    const int spaces = AppSettings::formatIndent();
+    rewriteSql([indent = spaces ? QString(spaces, QLatin1Char(' ')) : QString(QLatin1Char('\t'))](const QString &sql) {
+        return SqlText::format(sql, indent);
+    });
+}
+
+void SqlEditorTab::compressSql()
+{
+    rewriteSql(SqlText::compress);
 }
 
 void SqlEditorTab::saveQuery()
@@ -423,21 +552,105 @@ void SqlEditorTab::saveQuery()
     m_ctx->queries()->saveQuery({name, sql});
 }
 
+void SqlEditorTab::saveSqlFile()
+{
+    const auto target = TransferUi::askSaveFile(this, tr("SQL をファイルに保存"), QStringLiteral("query"), {TransferUi::FileFormat::Sql});
+    if (target)
+        saveSqlFileTo(target->path);
+}
+
+void SqlEditorTab::saveSqlFileTo(const QString &path)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(m_editor->toPlainText().toUtf8()) < 0 || !file.commit())
+        QMessageBox::warning(this, tr("保存できません"), file.errorString());
+    else
+        AppSettings::addRecentSqlFile(path);
+}
+
+void SqlEditorTab::syncRowLimit()
+{
+    const int limit = AppSettings::resultRowLimit();
+    const QSignalBlocker blocker(m_rowLimit);
+    if (m_rowLimit->count() == 0) {
+        m_rowLimit->addItem(tr("制限なし"), 0);
+        for (int rows : {100, 500, 1000, 5000, 10000, 50000, 100000, 500000})
+            m_rowLimit->addItem(QLocale().toString(rows), rows);
+    }
+    // A value from the settings dialog that the list does not offer gets an entry of its own.
+    while (m_rowLimit->count() > 9)
+        m_rowLimit->removeItem(9);
+    if (m_rowLimit->findData(limit) < 0)
+        m_rowLimit->addItem(QLocale().toString(limit), limit);
+    m_rowLimit->setCurrentIndex(m_rowLimit->findData(limit));
+}
+
+void SqlEditorTab::buildEditorSettingsMenu(QMenu *menu)
+{
+    auto *sizeRow = new QWidget(menu);
+    auto *sizeLayout = new QHBoxLayout(sizeRow);
+    sizeLayout->setContentsMargins(12, 4, 12, 4);
+    auto *size = new QDoubleSpinBox(sizeRow);
+    size->setObjectName(QStringLiteral("editorFontSizeSpin"));
+    size->setRange(AppSettings::kMinEditorFontSize, AppSettings::kMaxEditorFontSize);
+    size->setDecimals(1);
+    size->setSingleStep(0.5);
+    size->setSuffix(QStringLiteral(" px"));
+    sizeLayout->addWidget(new QLabel(tr("フォントサイズ"), sizeRow));
+    sizeLayout->addWidget(size);
+    auto *sizeAction = new QWidgetAction(menu);
+    sizeAction->setDefaultWidget(sizeRow);
+    menu->addAction(sizeAction);
+
+    struct Toggle {
+        const char *name;
+        QString text;
+        bool (*get)();
+        void (*set)(bool);
+    };
+    const QList<Toggle> toggles = {
+        {"editorWrapAction", tr("行の折り返し"), AppSettings::editorWrap, AppSettings::setEditorWrap},
+        {"editorWhitespaceAction", tr("不可視文字の表示"), AppSettings::editorShowWhitespace, AppSettings::setEditorShowWhitespace},
+        {"editorHighlightLineAction", tr("現在の行を強調"), AppSettings::editorHighlightLine, AppSettings::setEditorHighlightLine},
+    };
+    QList<QAction *> actions;
+    for (const Toggle &toggle : toggles) {
+        QAction *action = menu->addAction(toggle.text);
+        action->setObjectName(QLatin1String(toggle.name));
+        action->setCheckable(true);
+        connect(action, &QAction::triggered, this, [set = toggle.set](bool on) { set(on); });
+        actions << action;
+    }
+    // The settings may change from another tab; the menu shows them whenever it opens too.
+    const auto show = [=] {
+        const QSignalBlocker blocker(size);
+        size->setValue(AppSettings::editorFontSize());
+        for (int i = 0; i < actions.size(); ++i)
+            actions[i]->setChecked(toggles[i].get());
+    };
+    show();
+    connect(&AppSettings::notifier(), &AppSettings::Notifier::changed, menu, show);
+    connect(size, &QDoubleSpinBox::valueChanged, this, [](double pixels) { AppSettings::setEditorFontSize(pixels); });
+}
+
 void SqlEditorTab::exportResult()
 {
     if (!m_model->result().hasResultSet)
         return;
-    const auto target = TransferUi::askSaveFile(this, tr("結果をエクスポート"), QStringLiteral("result"),
-                                                {TransferUi::FileFormat::Csv, TransferUi::FileFormat::Json});
-    if (target)
-        exportResultTo(target->path, target->format == TransferUi::FileFormat::Json ? RowFormat::Json : RowFormat::Csv);
+    const QueryResult &result = m_model->result();
+    const auto request = TransferUi::askExport(this, tr("結果をエクスポート"), QStringLiteral("result"),
+                                               result.columnNames(), {{}, result.sourceTable()});
+    if (request)
+        exportResultTo(request->path, request->format, request->options);
 }
 
-void SqlEditorTab::exportResultTo(const QString &path, RowFormat format)
+void SqlEditorTab::exportResultTo(const QString &path, RowFormat format, ExportOptions options)
 {
     const QueryResult &result = m_model->result();
     if (!result.hasResultSet)
         return;
+    if (options.table.table.isEmpty())
+        options.table = {{}, result.sourceTable()};
     if (result.truncated) {
         QMessageBox box(QMessageBox::Question, tr("結果をエクスポート"),
                         tr("表示しているのは結果の先頭 %L1 行だけです。\n"
@@ -455,7 +668,9 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format)
         if (box.clickedButton() == all) {
             const QList<DataTransfer::RowExport> items{{tr("結果"), result.sql, path}};
             DbTask *task = m_ctx->session()->runTask(
-                [format, items](MySqlClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items); });
+                [format, items, options](MySqlClient &client, DbTask &t) {
+                    return DataTransfer::exportRows(client, t, format, items, options);
+                });
             TransferUi::track(this, tr("結果をエクスポート"), tr("エクスポートできません"), task);
             return;
         }
@@ -464,7 +679,7 @@ void SqlEditorTab::exportResultTo(const QString &path, RowFormat format)
     }
     QSaveFile file(path);
     if (file.open(QIODevice::WriteOnly)) {
-        RowWriter writer(format, &file);
+        RowWriter writer(format, &file, options);
         writer.begin(result.columnNames());
         for (const Row &row : result.rows)
             writer.row(row);
@@ -478,6 +693,28 @@ void SqlEditorTab::updateCursorLabel()
 {
     const QTextCursor cursor = m_editor->textCursor();
     m_cursorLabel->setText(tr("行 %1, 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1));
+}
+
+void SqlEditorTab::setActive(bool active)
+{
+    m_active = active;
+    if (active)
+        onSelectionChanged();
+}
+
+void SqlEditorTab::onSelectionChanged()
+{
+    if (!m_active)
+        return;
+    const QItemSelectionModel *sm = m_resultTable->selectionModel();
+    const QModelIndexList selected = sm->selectedIndexes();
+    if (selected.isEmpty()) {
+        emit m_ctx->selectionCleared();
+        return;
+    }
+    const int current = m_resultTable->currentIndex().row();
+    const int row = sm->rowIntersectsSelection(current) ? current : selected.first().row();
+    emit m_ctx->rowSelected(m_model->result().columnNames(), m_model->result().rows.value(row));
 }
 
 void SqlEditorTab::showResultMenu(const QPoint &pos)

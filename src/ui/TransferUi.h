@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/RowFormat.h"
+
 #include <QList>
 #include <QString>
 #include <functional>
@@ -28,6 +30,18 @@ FileFormat formatFor(const QString &path, const QString &selectedFilter, const Q
 // Save dialog offering `formats` (the first is the default); nullopt when cancelled.
 std::optional<SaveTarget> askSaveFile(QWidget *parent, const QString &title, const QString &baseName,
                                       const QList<FileFormat> &formats);
+
+struct ExportRequest {
+    QString path;
+    RowFormat format;  // Csv, Json or Insert
+    ExportOptions options;
+};
+
+// The data export dialog: file, format and the options of ExportOptions, remembered in AppSettings.
+// `columns` are offered for selection (none: no list), `table` names the INSERT target. With
+// `sqlIsDump` the SQL format is a whole-table dump the caller writes itself, and has no options.
+std::optional<ExportRequest> askExport(QWidget *parent, const QString &title, const QString &baseName,
+                                       const QStringList &columns, const TableRef &table, bool sqlIsDump = false);
 
 // A message box that does not block the caller (window-modal, deletes itself).
 void notify(QWidget *parent, bool failure, const QString &title, const QString &text);

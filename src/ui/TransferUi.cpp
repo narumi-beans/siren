@@ -1,12 +1,25 @@
 #include "ui/TransferUi.h"
 
+#include "core/AppSettings.h"
 #include "db/DbSession.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QPushButton>
+#include <QStandardPaths>
 
 namespace TransferUi {
 
@@ -74,6 +87,165 @@ std::optional<SaveTarget> askSaveFile(QWidget *parent, const QString &title, con
     if (path.isEmpty())
         return std::nullopt;
     return SaveTarget{path, formatFor(path, selected, formats)};
+}
+
+namespace {
+
+FileFormat fileFormat(RowFormat format)
+{
+    return format == RowFormat::Json ? FileFormat::Json : format == RowFormat::Insert ? FileFormat::Sql : FileFormat::Csv;
+}
+
+QComboBox *choice(QDialog *dialog, const char *name, const QList<QPair<QString, QVariant>> &items, const QVariant &current)
+{
+    auto *combo = new QComboBox(dialog);
+    combo->setObjectName(QLatin1String(name));
+    for (const auto &item : items)
+        combo->addItem(item.first, item.second);
+    combo->setCurrentIndex(qMax(0, combo->findData(current)));
+    return combo;
+}
+
+} // namespace
+
+std::optional<ExportRequest> askExport(QWidget *parent, const QString &title, const QString &baseName,
+                                       const QStringList &columns, const TableRef &table, bool sqlIsDump)
+{
+    const ExportOptions saved = AppSettings::exportOptions();
+    QDialog dialog(parent);
+    dialog.setObjectName(QStringLiteral("exportDialog"));
+    dialog.setWindowTitle(title);
+    auto *form = new QFormLayout(&dialog);
+
+    auto *path = new QLineEdit(&dialog);
+    path->setObjectName(QStringLiteral("exportPath"));
+    path->setMinimumWidth(360);
+    auto *browse = new QPushButton(Text::tr("参照…"), &dialog);
+    browse->setObjectName(QStringLiteral("exportBrowse"));
+    auto *pathRow = new QHBoxLayout;
+    pathRow->addWidget(path, 1);
+    pathRow->addWidget(browse);
+    form->addRow(Text::tr("ファイル"), pathRow);
+
+    const RowFormat lastFormat = AppSettings::exportFormat();
+    auto *format = choice(&dialog, "exportFormat",
+                          {{formatName(FileFormat::Csv), int(RowFormat::Csv)},
+                           {formatName(FileFormat::Json), int(RowFormat::Json)},
+                           {formatName(FileFormat::Sql), int(RowFormat::Insert)}},
+                          int(lastFormat));
+    form->addRow(Text::tr("形式"), format);
+
+    QListWidget *list = nullptr;
+    if (!columns.isEmpty()) {
+        list = new QListWidget(&dialog);
+        list->setObjectName(QStringLiteral("exportColumns"));
+        list->setMaximumHeight(130);
+        for (const QString &c : columns) {
+            auto *item = new QListWidgetItem(c, list);
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(Qt::Checked);
+        }
+        form->addRow(Text::tr("列の選択"), list);
+    }
+
+    auto *delimiter = choice(&dialog, "exportDelimiter",
+                             {{Text::tr("カンマ"), QStringLiteral(",")}, {Text::tr("タブ"), QStringLiteral("\t")},
+                              {Text::tr("セミコロン"), QStringLiteral(";")}, {Text::tr("パイプ"), QStringLiteral("|")}},
+                             QString(saved.delimiter));
+    auto *quote = choice(&dialog, "exportQuote",
+                         {{Text::tr("ダブル"), QStringLiteral("\"")}, {Text::tr("シングル"), QStringLiteral("'")},
+                          {Text::tr("なし"), QString()}},
+                         saved.quote.isNull() ? QString() : QString(saved.quote));
+    auto *header = new QCheckBox(Text::tr("ヘッダー行を含める"), &dialog);
+    header->setObjectName(QStringLiteral("exportHeader"));
+    header->setChecked(saved.header);
+    auto *nullText = choice(&dialog, "exportNull",
+                            {{QStringLiteral("NULL"), int(ExportOptions::NullText::Keyword)},
+                             {Text::tr("空欄"), int(ExportOptions::NullText::Empty)},
+                             {QStringLiteral("\\N"), int(ExportOptions::NullText::Backslash)}},
+                            int(saved.nullText));
+    auto *newline = choice(&dialog, "exportNewline", {{QStringLiteral("LF"), false}, {QStringLiteral("CRLF"), true}}, saved.crlf);
+    auto *encoding = choice(&dialog, "exportEncoding", {{QStringLiteral("UTF-8"), false}, {QStringLiteral("UTF-8 BOM"), true}},
+                            saved.bom);
+    form->addRow(Text::tr("区切り文字"), delimiter);
+    form->addRow(Text::tr("引用符"), quote);
+    form->addRow(QString(), header);
+    form->addRow(Text::tr("NULL の表現"), nullText);
+    form->addRow(Text::tr("改行"), newline);
+    form->addRow(Text::tr("文字コード"), encoding);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(Text::tr("エクスポート"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(Text::tr("キャンセル"));
+    form->addRow(buttons);
+
+    const auto currentFormat = [&] { return RowFormat(format->currentData().toInt()); };
+    const auto checkedColumns = [&] {
+        QStringList checked;
+        for (int i = 0; list && i < list->count(); ++i)
+            if (list->item(i)->checkState() == Qt::Checked)
+                checked << list->item(i)->text();
+        return checked;
+    };
+    const auto refresh = [&] {
+        const RowFormat f = currentFormat();
+        const bool dump = sqlIsDump && f == RowFormat::Insert;
+        for (QWidget *w : {static_cast<QWidget *>(delimiter), static_cast<QWidget *>(quote), static_cast<QWidget *>(header),
+                           static_cast<QWidget *>(nullText)})
+            w->setEnabled(f == RowFormat::Csv);
+        newline->setEnabled(!dump);
+        encoding->setEnabled(!dump);
+        if (list)
+            list->setEnabled(!dump);
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(!path->text().trimmed().isEmpty() && (dump || !list || !checkedColumns().isEmpty()));
+    };
+    QString previousSuffix = formatSuffix(fileFormat(lastFormat));
+    path->setText(QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath(baseName + previousSuffix));
+    QObject::connect(format, &QComboBox::currentIndexChanged, &dialog, [&] {
+        const QString suffix = formatSuffix(fileFormat(currentFormat()));
+        if (path->text().endsWith(previousSuffix, Qt::CaseInsensitive))
+            path->setText(path->text().chopped(previousSuffix.size()) + suffix);
+        previousSuffix = suffix;
+        refresh();
+    });
+    QObject::connect(path, &QLineEdit::textChanged, &dialog, refresh);
+    if (list)
+        QObject::connect(list, &QListWidget::itemChanged, &dialog, refresh);
+    QObject::connect(browse, &QPushButton::clicked, &dialog, [&] {
+        const FileFormat f = fileFormat(currentFormat());
+        const QString chosen = QFileDialog::getSaveFileName(&dialog, title, path->text(), QLatin1String(info(f).filter));
+        if (!chosen.isEmpty())
+            path->setText(chosen);
+    });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        if (QFileInfo::exists(path->text())
+            && QMessageBox::question(&dialog, title, Text::tr("%1 は既にあります。上書きしますか？").arg(path->text()),
+                                     QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+            return;
+        dialog.accept();
+    });
+    refresh();
+    if (dialog.exec() != QDialog::Accepted)
+        return std::nullopt;
+
+    ExportRequest request;
+    request.path = path->text().trimmed();
+    request.format = currentFormat();
+    ExportOptions &o = request.options;
+    o.delimiter = delimiter->currentData().toString().front();
+    const QString quoteText = quote->currentData().toString();
+    o.quote = quoteText.isEmpty() ? QChar() : quoteText.front();
+    o.header = header->isChecked();
+    o.nullText = ExportOptions::NullText(nullText->currentData().toInt());
+    o.crlf = newline->currentData().toBool();
+    o.bom = encoding->currentData().toBool();
+    AppSettings::setExportFormat(request.format);
+    AppSettings::setExportOptions(o);
+    if (list && checkedColumns().size() < columns.size())
+        o.columns = checkedColumns();
+    o.table = table;
+    return request;
 }
 
 void notify(QWidget *parent, bool failure, const QString &title, const QString &text)

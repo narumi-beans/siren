@@ -1,5 +1,6 @@
 #include "ui/LeftPane.h"
 
+#include "core/AppSettings.h"
 #include "core/RowFormat.h"
 #include "core/SqlText.h"
 #include "db/DataTransfer.h"
@@ -11,12 +12,16 @@
 #include <QApplication>
 #include <QButtonGroup>
 #include <QClipboard>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QLabel>
 #include <QMenu>
+#include <QPointer>
 #include <QMessageBox>
 #include <QPainter>
 #include <QSaveFile>
@@ -25,6 +30,8 @@
 #include <QSortFilterProxyModel>
 #include <QStandardItemModel>
 #include <QStyledItemDelegate>
+#include <QVBoxLayout>
+#include <algorithm>
 #include <memory>
 
 namespace {
@@ -36,6 +43,7 @@ enum Role {
     FilterRole,                   // list: text matched by the search box
     SqlRole,                      // list: full SQL
     NameRole,                     // saved query name
+    PinnedRole,                   // table: kept at the top of the list
 };
 
 enum class Kind { Section, Table, View, Routine, Message };
@@ -84,6 +92,12 @@ public:
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
     {
         QStyledItemDelegate::paint(painter, option, index);
+        if (index.data(PinnedRole).toBool()) {
+            painter->save();
+            painter->setPen(Theme::instance().tokens().sub);
+            painter->drawText(option.rect.adjusted(0, 0, -8, 0), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("★"));
+            painter->restore();
+        }
         if (kindOf(index) != Kind::Section)
             return;
         QStyleOptionViewItem opt = option;
@@ -203,6 +217,17 @@ QList<QList<CsvField>> parseCsv(const QString &data)
     return records;
 }
 
+// One statement about a table: "drop", "truncate" or "select".
+QString scriptLine(const QString &kind, const QString &table, bool view)
+{
+    const QString name = SqlText::quoteIdent(table);
+    if (kind == QLatin1String("drop"))
+        return QStringLiteral("%1 %2;").arg(view ? QStringLiteral("DROP VIEW") : QStringLiteral("DROP TABLE"), name);
+    if (kind == QLatin1String("truncate"))
+        return QStringLiteral("TRUNCATE TABLE %1;").arg(name);
+    return QStringLiteral("SELECT * FROM %1 LIMIT 100;").arg(name);
+}
+
 QString tableList(const QStringList &tables)
 {
     QStringList lines;
@@ -218,6 +243,7 @@ LeftPane::LeftPane(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent) :
     setupTabs();
     setupObjectTree();
     setupQueryLists();
+    connect(m_ctx, &WorkspaceContext::renameTableRequested, this, &LeftPane::renameTableTo);
     reload();
 }
 
@@ -399,13 +425,22 @@ void LeftPane::rebuildObjects(const QueryResult &routines, const QueryResult &ta
     QStandardItem *tablesSection = section(tr("テーブル"));
     if (!tables.ok())
         addMessage(tablesSection, tables.error);
-    for (const Row &row : tables.rows) {
+    const QStringList pinned = AppSettings::pinnedTables(m_ctx->session()->config().id, m_ctx->database());
+    QList<Row> rows = tables.rows;
+    std::stable_partition(rows.begin(), rows.end(), [&](const Row &row) { return pinned.contains(row.value(0).toString()); });
+    for (const Row &row : rows) {
         const bool view = row.value(1).toString().contains(QLatin1String("VIEW"));
         auto *item = new QStandardItem(Theme::icon(QStringLiteral("table")), row.value(0).toString());
         item->setData(int(view ? Kind::View : Kind::Table), KindRole);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+        QStringList notes;
         if (view)
-            item->setToolTip(tr("ビュー"));
+            notes << tr("ビュー");
+        if (pinned.contains(item->text())) {
+            item->setData(true, PinnedRole);
+            notes << tr("固定済み");
+        }
+        item->setToolTip(notes.join(QStringLiteral("・")));
         tablesSection->appendRow(item);
     }
     tablesSection->setData(int(tables.rows.size()), CountRole);
@@ -457,6 +492,17 @@ QStringList LeftPane::selectedTables() const
     return names;
 }
 
+QStringList LeftPane::viewNames() const
+{
+    QStringList names;
+    if (const QStandardItem *section = m_objects->item(1)) {
+        for (int i = 0; i < section->rowCount(); ++i)
+            if (Kind(section->child(i)->data(KindRole).toInt()) == Kind::View)
+                names << section->child(i)->text();
+    }
+    return names;
+}
+
 QStringList LeftPane::allTables() const
 {
     QStringList names;
@@ -498,15 +544,31 @@ void LeftPane::showTableMenu(const QPoint &pos)
     auto add = [&](const QString &text, const QString &action) {
         return menu.addAction(text, this, [this, action, tables] { runTableAction(action, tables); });
     };
+    add(label(tr("テーブルを開く"), false), QStringLiteral("open"));
+    add(label(tr("構造を開く"), false), QStringLiteral("openStructure"));
+    menu.addSeparator();
     add(tr("インポート…"), QStringLiteral("import"));
     add(label(tr("エクスポート"), true), QStringLiteral("export"));
     menu.addSeparator();
     add(label(tr("SELECT 文を SQL エディタで開く"), false), QStringLiteral("select"));
     add(label(tr("テーブル名をコピー"), false), QStringLiteral("copyName"));
     add(label(tr("CREATE TABLE 文をコピー"), false), QStringLiteral("copyCreate"));
+    QMenu *scripts = menu.addMenu(label(tr("スクリプトをコピー"), false));
+    const std::pair<QString, QString> scriptKinds[] = {{QStringLiteral("CREATE TABLE"), QStringLiteral("copyCreate")},
+                                                       {QStringLiteral("DROP TABLE"), QStringLiteral("scriptDrop")},
+                                                       {QStringLiteral("TRUNCATE"), QStringLiteral("scriptTruncate")},
+                                                       {tr("SELECT 先頭 100 行"), QStringLiteral("scriptSelect")}};
+    for (const auto &item : scriptKinds)
+        scripts->addAction(item.first, this, [this, kind = item.second, tables] { runTableAction(kind, tables); });
     add(label(tr("複製"), false), QStringLiteral("duplicate"));
     if (!multi)
         add(tr("名前を変更…"), QStringLiteral("rename"))->setShortcut(QKeySequence(Qt::Key_F2));
+    menu.addSeparator();
+    const QStringList pinned = AppSettings::pinnedTables(m_ctx->session()->config().id, m_ctx->database());
+    const bool allPinned = std::all_of(tables.begin(), tables.end(), [&](const QString &t) { return pinned.contains(t); });
+    add(label(allPinned ? tr("固定を解除") : tr("先頭に固定"), false), allPinned ? QStringLiteral("unpin") : QStringLiteral("pin"));
+    if (!multi)
+        add(tr("項目の概要"), QStringLiteral("overview"));
     menu.addSeparator();
     connect(Theme::addDangerAction(&menu, label(tr("データを空にする（TRUNCATE）"), true)), &QAction::triggered, this,
             [this, tables] { runTableAction(QStringLiteral("truncate"), tables); });
@@ -536,12 +598,25 @@ void LeftPane::runTableAction(const QString &action, const QStringList &tables)
     } else if (action == QLatin1String("select")) {
         QStringList lines;
         for (const QString &t : tables)
-            lines << QStringLiteral("SELECT * FROM %1 LIMIT 100;").arg(SqlText::quoteIdent(t));
+            lines << scriptLine(action, t, false);
         emit m_ctx->openSqlRequested(lines.join(QLatin1Char('\n')));
     } else if (action == QLatin1String("copyName")) {
         QApplication::clipboard()->setText(tables.join(QLatin1Char('\n')));
     } else if (action == QLatin1String("copyCreate")) {
         copyCreateStatements(tables);
+    } else if (action.startsWith(QLatin1String("script"))) {
+        copyScript(action.mid(6).toLower(), tables);
+    } else if (action == QLatin1String("open")) {
+        for (const QString &t : tables)
+            emit m_ctx->openTableRequested(t);
+    } else if (action == QLatin1String("openStructure")) {
+        for (const QString &t : tables)
+            emit m_ctx->openStructureRequested(t);
+    } else if (action == QLatin1String("pin") || action == QLatin1String("unpin")) {
+        setPinned(tables, action == QLatin1String("pin"));
+    } else if (action == QLatin1String("overview")) {
+        if (tables.size() == 1)
+            showOverview(tables.first());
     } else if (action == QLatin1String("duplicate")) {
         duplicateTables(tables);
     } else if (action == QLatin1String("rename")) {
@@ -630,11 +705,20 @@ void LeftPane::exportTables(const QStringList &tables)
     FileFormat format = formats.first();
     QStringList paths;
     if (tables.size() == 1) {
-        const auto target = TransferUi::askSaveFile(window, tr("%1 をエクスポート").arg(tables.first()), tables.first(), formats);
-        if (!target)
-            return;
-        format = target->format;
-        paths << target->path;
+        // The dialog lists the columns, which only the server knows.
+        const QString table = tables.first();
+        m_ctx->session()->exec(QStringLiteral("SELECT * FROM %1 LIMIT 0;").arg(SqlText::qualified(m_ctx->database(), table)),
+                               this, [this, window, table](const QueryResult &r) {
+            const auto request = TransferUi::askExport(window, tr("%1 をエクスポート").arg(table), table, r.columnNames(),
+                                                       {m_ctx->database(), table}, true);
+            if (!request)
+                return;
+            if (request->format == RowFormat::Insert)
+                exportSql({table}, request->path);
+            else
+                exportTablesAsRows({table}, request->format, {request->path}, request->options);
+        });
+        return;
     } else {
         QStringList names;
         for (FileFormat f : formats)
@@ -725,7 +809,8 @@ void LeftPane::importSqlFile(const QString &path)
     });
 }
 
-void LeftPane::exportTablesAsRows(const QStringList &tables, RowFormat format, const QStringList &paths)
+void LeftPane::exportTablesAsRows(const QStringList &tables, RowFormat format, const QStringList &paths,
+                                  const ExportOptions &options)
 {
     QList<DataTransfer::RowExport> items;
     for (int i = 0; i < tables.size(); ++i)
@@ -733,7 +818,7 @@ void LeftPane::exportTablesAsRows(const QStringList &tables, RowFormat format, c
                                          QStringLiteral("SELECT * FROM %1;").arg(SqlText::qualified(m_ctx->database(), tables[i])),
                                          paths.value(i)};
     DbTask *task = m_ctx->session()->runTask(
-        [format, items](MySqlClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items); });
+        [format, items, options](MySqlClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items, options); });
     TransferUi::track(ui->objectTree->window(), tr("エクスポート"), tr("エクスポートに失敗しました"), task);
 }
 
@@ -756,6 +841,62 @@ void LeftPane::copyCreateStatements(const QStringList &tables)
             },
             false);
     }
+}
+
+void LeftPane::copyScript(const QString &kind, const QStringList &tables)
+{
+    const QStringList views = viewNames();
+    QStringList lines;
+    for (const QString &t : tables)
+        lines << scriptLine(kind, t, views.contains(t));
+    QApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
+}
+
+void LeftPane::setPinned(const QStringList &tables, bool pinned)
+{
+    const QString connection = m_ctx->session()->config().id;
+    QStringList list = AppSettings::pinnedTables(connection, m_ctx->database());
+    for (const QString &t : tables) {
+        list.removeAll(t);
+        if (pinned)
+            list << t;
+    }
+    AppSettings::setPinnedTables(connection, m_ctx->database(), list);
+    reload();
+}
+
+void LeftPane::showOverview(const QString &table)
+{
+    QWidget *window = ui->objectTree->window();
+    m_ctx->session()->exec(
+        QStringLiteral("SELECT ENGINE, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, TABLE_COLLATION, TABLE_COMMENT, "
+                       "CREATE_TIME, UPDATE_TIME FROM information_schema.TABLES WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
+            .arg(SqlText::literal(m_ctx->database()), SqlText::literal(table)),
+        this,
+        [window, table](const QueryResult &r) {
+            const Row info = r.rows.value(0);
+            const auto field = [&info](int i) { return info.value(i).isNull() ? QStringLiteral("-") : info.value(i).toString(); };
+            const auto size = [&info](int i) {
+                return info.value(i).isNull() ? QStringLiteral("-") : QLocale().formattedDataSize(info.value(i).toLongLong());
+            };
+            auto *dialog = new QDialog(window);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->setWindowTitle(tr("項目の概要 — %1").arg(table));
+            auto *layout = new QVBoxLayout(dialog);
+            auto *text = new QLabel(r.ok() ? tr("エンジン: %1\n推定行数: %2\nデータサイズ: %3\nインデックスサイズ: %4\n照合順序: %5\n"
+                                                "コメント: %6\n作成日時: %7\n更新日時: %8")
+                                                 .arg(field(0), field(1), size(2), size(3), field(4), field(5), field(6), field(7))
+                                           : r.error,
+                                    dialog);
+            text->setObjectName(QStringLiteral("overviewInfo"));
+            text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            layout->addWidget(text);
+            auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+            connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+            layout->addWidget(buttons);
+            dialog->open();
+        },
+        false);
 }
 
 void LeftPane::duplicateTables(const QStringList &tables)
@@ -782,9 +923,22 @@ void LeftPane::renameTable(const QString &table)
     bool ok = false;
     const QString name = QInputDialog::getText(window, tr("名前を変更"), tr("新しいテーブル名"), QLineEdit::Normal, table, &ok)
                              .trimmed();
-    if (!ok || name.isEmpty() || name == table)
+    if (ok)
+        renameTableTo(table, name);
+}
+
+void LeftPane::renameTableTo(const QString &table, const QString &name, QWidget *origin)
+{
+    if (name.isEmpty() || name == table)
         return;
-    runChange({QStringLiteral("RENAME TABLE %1 TO %2;").arg(SqlText::quoteIdent(table), SqlText::quoteIdent(name))}, {name});
+    const QStringList taken = allTables();
+    const auto same = [&](const QString &t) { return t != table && t.compare(name, Qt::CaseInsensitive) == 0; };
+    if (std::any_of(taken.begin(), taken.end(), same)) {
+        QMessageBox::warning(ui->objectTree->window(), tr("名前を変更できません"), tr("「%1」という名前のテーブルは既にあります。").arg(name));
+        return;
+    }
+    runChange({QStringLiteral("RENAME TABLE %1 TO %2;").arg(SqlText::quoteIdent(table), SqlText::quoteIdent(name))}, {name},
+              [this, table, name, origin = QPointer<QWidget>(origin)] { emit m_ctx->tableRenamed(table, name, origin); });
 }
 
 void LeftPane::runDestructive(const QString &action, const QStringList &tables)
@@ -809,37 +963,29 @@ void LeftPane::runDestructive(const QString &action, const QStringList &tables)
     if (box.clickedButton() != confirm)
         return;
 
-    QStringList views;
-    if (QStandardItem *section = m_objects->item(1)) {
-        for (int i = 0; i < section->rowCount(); ++i) {
-            if (Kind(section->child(i)->data(KindRole).toInt()) == Kind::View)
-                views << section->child(i)->text();
-        }
-    }
+    const QStringList views = viewNames();
     QStringList statements;
-    for (const QString &t : tables) {
-        if (!drop)
-            statements << QStringLiteral("TRUNCATE TABLE %1;").arg(SqlText::quoteIdent(t));
-        else if (views.contains(t))
-            statements << QStringLiteral("DROP VIEW %1;").arg(SqlText::quoteIdent(t));
-        else
-            statements << QStringLiteral("DROP TABLE %1;").arg(SqlText::quoteIdent(t));
-    }
+    for (const QString &t : tables)
+        statements << scriptLine(action, t, views.contains(t));
     runChange(statements, drop ? QStringList() : tables);
 }
 
-void LeftPane::runChange(const QStringList &statements, const QStringList &reselect)
+void LeftPane::runChange(const QStringList &statements, const QStringList &reselect, const std::function<void()> &onOk)
 {
     QWidget *window = ui->objectTree->window();
-    m_ctx->session()->execBatch(statements, false, this, [this, window, reselect](const QList<QueryResult> &results) {
+    m_ctx->session()->execBatch(statements, false, this, [this, window, reselect, onOk](const QList<QueryResult> &results) {
+        bool ok = true;
         for (const QueryResult &r : results) {
             if (!r.ok()) {
                 QMessageBox::warning(window, tr("実行できませんでした"), r.sql + QStringLiteral("\n\n") + r.error);
+                ok = false;
                 break;
             }
         }
         m_reselect = reselect;
         emit m_ctx->tablesChanged();
+        if (ok && onOk)
+            onOk();
     });
 }
 

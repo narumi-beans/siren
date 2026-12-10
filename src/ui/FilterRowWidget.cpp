@@ -83,6 +83,13 @@ void FilterRowWidget::setColumn(const QString &column)
         ui->columnCombo->setCurrentIndex(i);
 }
 
+void FilterRowWidget::setCondition(const QString &column, FilterOp op, const QString &value)
+{
+    setColumn(column);
+    ui->operatorCombo->setCurrentIndex(ui->operatorCombo->findData(int(op), OpRole));
+    ui->valueEdit->setText(value);
+}
+
 void FilterRowWidget::focusFirstField()
 {
     if (ui->valueEdit->isEnabled())

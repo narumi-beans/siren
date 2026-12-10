@@ -1,5 +1,7 @@
 #include "ui/SqlCompleter.h"
 
+#include "core/AppSettings.h"
+
 #include "ui/CodeEditor.h"
 #include "ui/CompletionPopup.h"
 #include "ui/SchemaCache.h"
@@ -77,6 +79,10 @@ bool SqlCompleter::isOpen() const
 
 bool SqlCompleter::keyPressed(QKeyEvent *event)
 {
+    if (!AppSettings::completionEnabled()) {
+        close();
+        return false;
+    }
     if (isManualTrigger(event)) {
         refresh(SqlCompletion::Trigger::Manual);
         return true;
@@ -109,7 +115,7 @@ bool SqlCompleter::keyPressed(QKeyEvent *event)
 void SqlCompleter::keyHandled(QKeyEvent *event)
 {
     m_inKey = false;
-    if (isModifierKey(event->key()))
+    if (isModifierKey(event->key()) || !AppSettings::completionEnabled())
         return;
     const bool erased = event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete;
     const bool shortcut = event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);

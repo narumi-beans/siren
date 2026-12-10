@@ -52,6 +52,8 @@ public:
 
     // afterRow < 0 appends. Returns the new row.
     int addColumn(int afterRow = -1);
+    // A staged copy of the column right below it, named name_copy; -1 when it cannot be copied.
+    int duplicateColumn(int row);
     // A dropped new column disappears; a dropped existing one stays, struck out, until commit.
     void setColumnsDropped(const QList<int> &rows, bool dropped);
     // Returns the row's position afterwards (unchanged when it cannot move).

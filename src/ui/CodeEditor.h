@@ -37,6 +37,7 @@ protected:
     void focusOutEvent(QFocusEvent *event) override;
 
 private:
+    void applySettings();
     void updateGutterWidth();
     void updateGutter(const QRect &rect, int dy);
     void updateExtraSelections();
@@ -44,5 +45,6 @@ private:
     QWidget *m_gutter;
     SqlHighlighter *m_highlighter;
     SqlCompleter *m_completer = nullptr;
+    bool m_highlightLine = true;
     QList<QTextEdit::ExtraSelection> m_matchSelections;
 };

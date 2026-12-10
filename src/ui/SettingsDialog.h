@@ -4,10 +4,13 @@
 #include <functional>
 
 class ConnectionStore;
+class QCheckBox;
 class QComboBox;
+class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+class QTabWidget;
 
 // 設定. Every value is applied as soon as it changes; there is nothing to confirm or cancel.
 class SettingsDialog : public QDialog {
@@ -25,6 +28,7 @@ public:
 
 private:
     void updateRestartRow();
+    void showEditorSettings();
     void moveSecrets(int index);
 
     ConnectionStore *m_store;
@@ -34,5 +38,10 @@ private:
     QPushButton *m_restart;
     QComboBox *m_theme;
     QSpinBox *m_rowLimit;
+    QDoubleSpinBox *m_fontSize;
+    QCheckBox *m_wrap;
+    QCheckBox *m_whitespace;
+    QCheckBox *m_highlight;
+    QComboBox *m_indent;
     QComboBox *m_secrets;
 };

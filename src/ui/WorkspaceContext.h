@@ -24,7 +24,12 @@ signals:
     // Requests, handled by MainWindow.
     void openDatabaseRequested();                 // S4-D
     void openTableRequested(const QString &table);
-    void openSqlRequested(const QString &sql);    // empty sql: focus/open an editor tab
+    void openStructureRequested(const QString &table);  // the table's tab with 構造 showing
+    // Empty sql: focus/open an editor tab. cursor >= 0 puts the caret at that offset of the new tab's text.
+    void openSqlRequested(const QString &sql, int cursor = -1);
+    // LeftPane validates and runs it. `origin` is the tab that asked and already got the user's consent to lose its edits.
+    void renameTableRequested(const QString &table, const QString &name, QWidget *origin);
+    void tableRenamed(const QString &table, const QString &name, QWidget *origin);  // the server has renamed it
     void showDetailsRequested();                  // open right pane on 詳細
     void tablesChanged();                         // a table was created/renamed/dropped; LeftPane reloads
 

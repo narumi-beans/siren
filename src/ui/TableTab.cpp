@@ -2,6 +2,7 @@
 
 #include "ui/EditCommands.h"
 
+#include "core/AppSettings.h"
 #include "core/SqlText.h"
 #include "core/TableEditModel.h"
 #include "db/DataTransfer.h"
@@ -21,19 +22,21 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QHeaderView>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QSaveFile>
 #include <QShortcut>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <utility>
 
 namespace {
 
-constexpr int kPageSize = 300;
 constexpr int kMaxColumnWidth = 360;
 
 QString literal(const QString &s)
@@ -73,6 +76,27 @@ QDialog *makeDialog(QWidget *parent, const QString &title)
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowTitle(title);
     return dialog;
+}
+
+// A read-only monospace text dialog with a copy button; the caller fills the returned editor.
+QPlainTextEdit *openTextDialog(QWidget *parent, const QString &title, const QString &objectName, const QSize &size)
+{
+    QDialog *dialog = makeDialog(parent, title);
+    auto *layout = new QVBoxLayout(dialog);
+    auto *text = new QPlainTextEdit(dialog);
+    text->setObjectName(objectName);
+    text->setReadOnly(true);
+    text->setFont(Theme::monoFont(12));
+    text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    layout->addWidget(text);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+    QPushButton *copy = buttons->addButton(TableTab::tr("コピー"), QDialogButtonBox::ActionRole);
+    QObject::connect(copy, &QPushButton::clicked, dialog, [text] { QApplication::clipboard()->setText(text->toPlainText()); });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog->resize(size);
+    dialog->open();
+    return text;
 }
 
 } // namespace
@@ -134,8 +158,11 @@ void TableTab::setupHeader()
     ui->splitViewButton->hide();  // SPEC §9-4 leaves its behaviour undecided
     ui->tableTitleLabel->setFont(Theme::monoFont(12));
 
-    for (QLineEdit *edit : {ui->structureNameEdit, ui->primaryKeyEdit, ui->indexNameEdit})
+    for (QLineEdit *edit : {ui->primaryKeyEdit, ui->indexNameEdit})
         edit->setReadOnly(true);
+    connect(ui->structureNameEdit, &QLineEdit::returnPressed, this, &TableTab::renameFromHeader);
+    auto *restoreName = new QShortcut(QKeySequence(Qt::Key_Escape), ui->structureNameEdit, nullptr, nullptr, Qt::WidgetShortcut);
+    connect(restoreName, &QShortcut::activated, this, [this] { ui->structureNameEdit->setText(m_table); });
     ui->columnSearchEdit->addAction(Theme::icon("search"), QLineEdit::LeadingPosition);
     ui->indexSearchEdit->addAction(Theme::icon("search"), QLineEdit::LeadingPosition);
     ui->columnSearchEdit->setClearButtonEnabled(true);
@@ -161,6 +188,7 @@ void TableTab::setupDataTable()
     view->horizontalHeader()->setMinimumSectionSize(64);
     view->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     view->horizontalHeader()->setSectionsClickable(true);
+    view->horizontalHeader()->setSectionsMovable(true);
     connect(view->horizontalHeader(), &QHeaderView::sectionClicked, this, &TableTab::sortByColumn);
     connect(view, &QWidget::customContextMenuRequested, this, &TableTab::showContextMenu);
     view->horizontalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -223,13 +251,13 @@ void TableTab::setupFooter()
     connect(ui->prevPageButton, &QToolButton::clicked, this, [this] {
         if (m_offset == 0 || !confirmDiscard())
             return;
-        m_offset = qMax(0, m_offset - kPageSize);
+        m_offset = qMax(0, m_offset - AppSettings::pageSize());
         loadData();
     });
     connect(ui->nextPageButton, &QToolButton::clicked, this, [this] {
         if (!confirmDiscard())
             return;
-        m_offset += kPageSize;
+        m_offset += AppSettings::pageSize();
         loadData();
     });
 
@@ -329,6 +357,20 @@ void TableTab::showHeaderMenu(const QPoint &pos)
         m_hiddenColumns.insert(column);
         applyHiddenColumns();
     });
+    menu.addAction(tr("この列でフィルタリング"), this, [this, column] {
+        setFilterBarVisible(true);
+        m_filterRows.first()->setColumn(column);
+        m_filterRows.first()->focusFirstField();
+    });
+    menu.addAction(tr("列幅を自動調整"), this, [this, section] {
+        ui->dataTable->resizeColumnToContents(section);
+        if (ui->dataTable->columnWidth(section) > kMaxColumnWidth)
+            ui->dataTable->setColumnWidth(section, kMaxColumnWidth);
+    });
+    menu.addAction(tr("列の位置をリセット"), this, [header] {
+        for (int logical = 0; logical < header->count(); ++logical)
+            header->moveSection(header->visualIndex(logical), logical);
+    });
     menu.addSeparator();
     menu.addAction(tr("昇順で並べ替え"), this, [this, column] { setSort(column, Qt::AscendingOrder); });
     menu.addAction(tr("降順で並べ替え"), this, [this, column] { setSort(column, Qt::DescendingOrder); });
@@ -369,6 +411,7 @@ void TableTab::setTab(Tab tab)
     ui->structureTabButton->setChecked(tab == Tab::Structure);
     ui->indexTabButton->setChecked(tab == Tab::Indexes);
 
+    ui->structureNameEdit->setReadOnly(m_database != m_ctx->database());
     ui->structureHeader->setVisible(tab == Tab::Structure);
     ui->indexHeader->setVisible(tab == Tab::Indexes);
     ui->filterBar->setVisible(data && ui->toggleFilterButton->isChecked());
@@ -387,6 +430,7 @@ void TableTab::setTab(Tab tab)
     ui->dataTable->setEditTriggers(tab == Tab::Indexes ? QAbstractItemView::NoEditTriggers
                                                        : QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
     ui->dataTable->horizontalHeader()->setStretchLastSection(!data);
+    ui->dataTable->horizontalHeader()->setSectionsMovable(data);
     updateSortIndicator();
     ui->dataTable->verticalHeader()->setVisible(data);
     if (!data)
@@ -472,7 +516,7 @@ FilterSql::SelectSpec TableTab::selectSpec() const
         spec.descending = m_sortOrder == Qt::DescendingOrder;
         spec.thenBy = m_keys.value(0);
     }
-    spec.limit = kPageSize;
+    spec.limit = AppSettings::pageSize();
     spec.offset = m_offset;
     return spec;
 }
@@ -523,6 +567,8 @@ void TableTab::loadData()
         }
         updateRowCount();
         loadCount();
+        if (m_pendingFilter)
+            applyPendingFilter();
     });
 }
 
@@ -793,11 +839,11 @@ void TableTab::deleteSelected()
         return;
     const QString what = rows.size() == 1 ? tr("%1 行目").arg(m_data->rowOffset() + rows.first() + 1)
                                           : tr("%1 行").arg(rows.size());
-    const auto answer = QMessageBox::question(
-        this, tr("行を削除"),
-        tr("%1を削除しますか？\nコミットするまでデータベースには反映されません。").arg(what),
-        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
-    if (answer != QMessageBox::Yes)
+    if (AppSettings::confirmRowDelete()
+        && QMessageBox::question(this, tr("行を削除"),
+                                 tr("%1を削除しますか？\nコミットするまでデータベースには反映されません。").arg(what),
+                                 QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel)
+               != QMessageBox::Yes)
         return;
     m_data->deleteRows(rows);
 }
@@ -818,6 +864,103 @@ void TableTab::setCellKind(const QModelIndex &index, bool toNull)
         return;
     m_data->setCell(index.row(), index.column(),
                     TableEditModel::Cell{toNull ? TableEditModel::Cell::Kind::Null : TableEditModel::Cell::Kind::Default, {}});
+}
+
+// Whatever the clipboard holds: one value fills the column of every selected row; tabs and
+// newlines lay it out as a grid from the clicked cell on, clipped at the edge of the page.
+void TableTab::pasteCells(const QModelIndex &index)
+{
+    QString text = QApplication::clipboard()->text();
+    if (!index.isValid() || index.model() != m_data || text.isEmpty())
+        return;
+    if (text.endsWith('\n'))
+        text.chop(text.endsWith(QLatin1String("\r\n")) ? 2 : 1);
+    const auto setText = [this](int row, int column, const QString &value) {
+        m_data->setCell(row, column, {TableEditModel::Cell::Kind::Value, value});
+    };
+    if (!text.contains('\t') && !text.contains('\n')) {
+        QList<int> rows = selectedRows();
+        if (!rows.contains(index.row()))
+            rows = {index.row()};
+        for (int row : rows)
+            setText(row, index.column(), text);
+        return;
+    }
+    const QStringList lines = text.split('\n');
+    for (int r = 0; r < lines.size() && index.row() + r < m_data->rowCount(); ++r) {
+        QString line = lines.at(r);
+        if (line.endsWith('\r'))
+            line.chop(1);
+        const QStringList values = line.split('\t');
+        for (int c = 0; c < values.size() && index.column() + c < m_data->columnCount(); ++c)
+            setText(index.row() + r, index.column() + c, values.at(c));
+    }
+}
+
+void TableTab::quickFilter(const QModelIndex &index, FilterOp op)
+{
+    if (!index.isValid() || index.model() != m_data || !confirmDiscard())
+        return;
+    const QString column = m_data->columnNames().value(index.column());
+    const QString value = RowFormatter::displayText(m_data->rowValues(index.row()).value(index.column()));
+    setFilterBarVisible(true);
+    resetFilterRows();
+    m_filterRows.first()->setCondition(column, op, value);
+    applyFilters();
+}
+
+void TableTab::filterBy(const QString &column, FilterOp op, const QString &value)
+{
+    m_pendingFilter = FilterCondition{true, FilterTarget::Column, column, op, value};
+    if (!m_data->columnNames().isEmpty())
+        applyPendingFilter();
+}
+
+void TableTab::applyPendingFilter()
+{
+    const FilterCondition filter = *std::exchange(m_pendingFilter, std::nullopt);
+    setFilterBarVisible(true);
+    resetFilterRows();
+    m_filterRows.first()->setCondition(filter.column, filter.op, filter.value);
+    applyFilters();
+}
+
+void TableTab::copyColumnValues(int column)
+{
+    QStringList values;
+    for (int r = 0; r < m_data->rowCount(); ++r)
+        values << RowFormatter::displayText(m_data->rowValues(r).value(column));
+    QApplication::clipboard()->setText(values.join('\n'));
+}
+
+void TableTab::showCellValue(const QModelIndex &index)
+{
+    QString text = RowFormatter::displayText(m_data->rowValues(index.row()).value(index.column()));
+    const QJsonDocument json = QJsonDocument::fromJson(text.toUtf8());
+    if (!json.isNull())
+        text = QString::fromUtf8(json.toJson(QJsonDocument::Indented));
+    openTextDialog(this, m_data->columnNames().value(index.column()), QStringLiteral("cellValueText"), QSize(560, 360))
+        ->setPlainText(text);
+}
+
+// The rows as shown, pending edits included, so nothing is fetched again.
+void TableTab::exportPage()
+{
+    const auto request = TransferUi::askExport(this, tr("エクスポート"), m_table, m_data->columnNames(),
+                                               {m_ctx->database(), m_table});
+    if (!request)
+        return;
+    QSaveFile file(request->path);
+    if (file.open(QIODevice::WriteOnly)) {
+        RowWriter writer(request->format, &file, request->options);
+        writer.begin(m_data->columnNames());
+        for (int r = 0; r < m_data->rowCount(); ++r)
+            writer.row(m_data->rowValues(r));
+        writer.end();
+        if (file.commit())
+            return;
+    }
+    QMessageBox::warning(this, tr("エクスポートに失敗しました"), file.errorString());
 }
 
 void TableTab::showContextMenu(const QPoint &pos)
@@ -857,16 +1000,49 @@ void TableTab::showContextMenu(const QPoint &pos)
         formats->addAction(item.first, this, [this, format] { copyRows(format); });
     }
     menu.addAction(tr("セルの値をコピー"), this, [this, index] { copyCell(index); })->setEnabled(index.isValid());
+    menu.addAction(tr("列の全値をコピー"), this, [this, index] { copyColumnValues(index.column()); })
+        ->setEnabled(index.isValid());
+    const bool cellEditable = index.isValid() && m_data->rowState(index.row()) != TableEditModel::RowState::Deleted;
+    menu.addAction(tr("ペースト"), this, [this, index] { pasteCells(index); })->setEnabled(cellEditable);
+    menu.addAction(tr("値を拡大表示"), this, [this, index] { showCellValue(index); })->setEnabled(index.isValid());
+    menu.addSeparator();
+
+    QMenu *quick = menu.addMenu(tr("クイックフィルター"));
+    quick->setEnabled(index.isValid());
+    if (index.isValid()) {
+        const QString column = m_data->columnNames().value(index.column());
+        const QVariant value = m_data->rowValues(index.row()).value(index.column());
+        const bool isNull = !value.isValid() || value.isNull();
+        const QList<QPair<QString, FilterOp>> quickItems = {
+            {tr("%1 = 値").arg(column), FilterOp::Eq},
+            {tr("%1 ≠ 値").arg(column), FilterOp::Ne},
+            {tr("%1 を含む").arg(column), FilterOp::Contains},
+        };
+        for (const auto &item : quickItems) {
+            const FilterOp op = item.second;
+            quick->addAction(item.first, this, [this, index, op] { quickFilter(index, op); })->setEnabled(!isNull);
+        }
+        const FilterOp nullOp = isNull ? FilterOp::IsNull : FilterOp::IsNotNull;
+        quick->addAction(isNull ? tr("%1 IS NULL").arg(column) : tr("%1 IS NOT NULL").arg(column), this,
+                         [this, index, nullOp] { quickFilter(index, nullOp); });
+    }
     menu.addSeparator();
 
     m_duplicateAction->setText(withCount(tr("行を複製")));
     m_duplicateAction->setEnabled(n > 0);
     menu.addAction(m_duplicateAction);
-    const bool cellEditable = index.isValid() && m_data->rowState(index.row()) != TableEditModel::RowState::Deleted;
     menu.addAction(tr("NULL にする"), this, [this, index] { setCellKind(index, true); })->setEnabled(cellEditable);
+    menu.addAction(tr("空文字にする"), this, [this, index] {
+        m_data->setCell(index.row(), index.column(), {TableEditModel::Cell::Kind::Value, QString()});
+    })->setEnabled(cellEditable);
     menu.addAction(tr("デフォルト値にする"), this, [this, index] { setCellKind(index, false); })->setEnabled(cellEditable);
     menu.addAction(tr("新しい行を追加"), this, &TableTab::addRow);
     menu.addSeparator();
+    menu.addAction(tr("更新"), this, [this] {
+        if (confirmDiscard())
+            loadData();
+    });
+    menu.addAction(tr("ページを書き出す"), this, &TableTab::exportPage);
     menu.addAction(tr("詳細を表示"), this, [this] {
         onSelectionChanged();
         emit m_ctx->showDetailsRequested();
@@ -884,63 +1060,151 @@ void TableTab::showContextMenu(const QPoint &pos)
     m_duplicateAction->setEnabled(true);
 }
 
+// The rename itself is LeftPane's: it refuses a taken name and runs RENAME TABLE.
+void TableTab::renameFromHeader()
+{
+    const QString name = ui->structureNameEdit->text().trimmed();
+    if (!name.isEmpty() && name != m_table) {
+        if (hasPendingChanges()
+            && QMessageBox::question(this, tr("未確定の変更"), tr("コミットしていない変更があります。破棄して続けますか？"),
+                                     QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel)
+                   != QMessageBox::Discard) {
+            ui->structureNameEdit->setText(m_table);
+            return;
+        }
+        emit m_ctx->renameTableRequested(m_table, name, this);
+    }
+    ui->structureNameEdit->setText(m_table);
+}
+
 void TableTab::showTriggers()
 {
-    const QString table = m_table;
-    const QString sql = QStringLiteral("SHOW TRIGGERS FROM %1 WHERE `Table` = %2;")
-                            .arg(SqlText::quoteIdent(m_database), literal(table));
-    m_ctx->session()->exec(sql, this, [this, table](const QueryResult &r) {
-        QDialog *dialog = makeDialog(this, tr("トリガー — %1").arg(table));
-        auto *layout = new QVBoxLayout(dialog);
-        if (!r.ok()) {
-            layout->addWidget(new QLabel(r.error, dialog));
-        } else if (r.rows.isEmpty()) {
-            auto *empty = new QLabel(tr("トリガーはありません"), dialog);
-            empty->setProperty("role", "empty");
-            empty->setAlignment(Qt::AlignCenter);
-            layout->addWidget(empty);
-        } else {
-            auto *model = new QStandardItemModel(dialog);
-            fillModel(model, {}, r);
-            auto *view = new QTableView(dialog);
-            view->setModel(model);
-            view->setFont(Theme::monoFont(12));
-            view->setEditTriggers(QAbstractItemView::NoEditTriggers);
-            view->setItemDelegate(new CellDelegate(view));
-            view->resizeColumnsToContents();
-            layout->addWidget(view);
+    QDialog *dialog = makeDialog(this, tr("トリガー — %1").arg(m_table));
+    dialog->setObjectName(QStringLiteral("triggersDialog"));
+    auto *layout = new QVBoxLayout(dialog);
+    auto *empty = new QLabel(tr("トリガーはありません"), dialog);
+    empty->setObjectName(QStringLiteral("triggersEmpty"));
+    empty->setProperty("role", "empty");
+    empty->setAlignment(Qt::AlignCenter);
+    layout->addWidget(empty);
+    auto *view = new QTableView(dialog);
+    view->setObjectName(QStringLiteral("triggerList"));
+    view->setModel(new QStandardItemModel(view));
+    view->setFont(Theme::monoFont(12));
+    view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    view->setSelectionMode(QAbstractItemView::SingleSelection);
+    view->horizontalHeader()->setStretchLastSection(true);
+    layout->addWidget(view);
+    auto *text = new QPlainTextEdit(dialog);
+    text->setObjectName(QStringLiteral("triggerText"));
+    text->setReadOnly(true);
+    text->setFont(Theme::monoFont(12));
+    text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    new SqlHighlighter(text->document());
+    layout->addWidget(text);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+    QPushButton *add = buttons->addButton(tr("＋ トリガー"), QDialogButtonBox::ActionRole);
+    add->setObjectName(QStringLiteral("triggerAddButton"));
+    QPushButton *drop = buttons->addButton(tr("削除"), QDialogButtonBox::ActionRole);
+    drop->setObjectName(QStringLiteral("triggerDeleteButton"));
+    drop->setEnabled(false);
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+
+    const auto selected = [view] {
+        const QModelIndex row = view->currentIndex();
+        return row.isValid() ? view->model()->index(row.row(), 0).data().toString() : QString();
+    };
+    connect(view->selectionModel(), &QItemSelectionModel::currentRowChanged, dialog, [this, view, text, drop, selected] {
+        const QString name = selected();
+        drop->setEnabled(!name.isEmpty());
+        text->clear();
+        if (name.isEmpty())
+            return;
+        m_ctx->session()->exec(QStringLiteral("SHOW CREATE TRIGGER %1;").arg(SqlText::qualified(m_database, name)), view,
+                               [text, name, selected](const QueryResult &r) {
+                                   if (selected() == name)
+                                       text->setPlainText(r.ok() ? r.rows.value(0).value(2).toString() + ';' : QStringLiteral("-- ") + r.error);
+                               });
+    });
+    connect(add, &QPushButton::clicked, dialog, [this, dialog] {
+        const QString head = QStringLiteral("CREATE TRIGGER `");
+        const QString sql = head + QStringLiteral("` BEFORE INSERT ON %1\nFOR EACH ROW\nSET @trigger_ran = 1;\n")
+                                       .arg(SqlText::qualified(m_database, m_table));
+        dialog->accept();
+        emit m_ctx->openSqlRequested(sql, int(head.size()));
+    });
+    connect(drop, &QPushButton::clicked, dialog, [this, dialog, selected] {
+        const QString name = selected();
+        QMessageBox box(QMessageBox::Warning, tr("トリガーを削除"),
+                        tr("トリガー「%1」を削除しますか？").arg(name) + QStringLiteral("\n\n") + tr("この操作は元に戻せません。"),
+                        QMessageBox::Cancel, dialog);
+        QPushButton *confirm = box.addButton(tr("削除"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.exec();
+        if (box.clickedButton() != confirm)
+            return;
+        m_ctx->session()->exec(QStringLiteral("DROP TRIGGER %1;").arg(SqlText::qualified(m_database, name)), dialog,
+                               [this, dialog](const QueryResult &r) {
+                                   if (!r.ok())
+                                       QMessageBox::warning(dialog, tr("実行できませんでした"), r.sql + QStringLiteral("\n\n") + r.error);
+                                   reloadTriggers(dialog);
+                               });
+    });
+    dialog->resize(760, 460);
+    dialog->open();
+    reloadTriggers(dialog);
+}
+
+void TableTab::reloadTriggers(QDialog *dialog)
+{
+    const QString sql = QStringLiteral("SELECT TRIGGER_NAME, ACTION_TIMING, EVENT_MANIPULATION FROM information_schema.TRIGGERS "
+                                       "WHERE EVENT_OBJECT_SCHEMA = %1 AND EVENT_OBJECT_TABLE = %2 ORDER BY TRIGGER_NAME;")
+                            .arg(literal(m_database), literal(m_table));
+    m_ctx->session()->exec(sql, dialog, [this, dialog](const QueryResult &r) {
+        auto *view = dialog->findChild<QTableView *>(QStringLiteral("triggerList"));
+        auto *empty = dialog->findChild<QLabel *>(QStringLiteral("triggersEmpty"));
+        auto *model = qobject_cast<QStandardItemModel *>(view->model());
+        fillModel(model, {tr("名前"), tr("タイミング"), tr("イベント")}, r);
+        empty->setText(r.ok() ? tr("トリガーはありません") : r.error);
+        empty->setVisible(model->rowCount() == 0);
+        view->setVisible(model->rowCount() > 0);
+        view->resizeColumnsToContents();
+        if (model->rowCount() > 0)
+            view->setCurrentIndex(model->index(0, 0));
+        else {
+            dialog->findChild<QPlainTextEdit *>(QStringLiteral("triggerText"))->clear();
+            dialog->findChild<QPushButton *>(QStringLiteral("triggerDeleteButton"))->setEnabled(false);
         }
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-        connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-        layout->addWidget(buttons);
-        dialog->resize(760, 320);
-        dialog->open();
     });
 }
 
 void TableTab::showDdl()
 {
     const QString table = m_table;
-    const QString sql = QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::qualified(m_database, table));
-    m_ctx->session()->exec(sql, this, [this, table](const QueryResult &r) {
-        QDialog *dialog = makeDialog(this, tr("DDL — %1").arg(table));
-        auto *layout = new QVBoxLayout(dialog);
-        auto *text = new QPlainTextEdit(dialog);
-        text->setObjectName(QStringLiteral("ddlText"));
-        text->setReadOnly(true);
-        text->setFont(Theme::monoFont(12));
-        text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    const QStringList statements = {
+        QStringLiteral("SHOW CREATE TABLE %1;").arg(SqlText::qualified(m_database, table)),
+        QStringLiteral("SELECT ENGINE, AUTO_INCREMENT, TABLE_ROWS, CREATE_TIME FROM information_schema.TABLES "
+                       "WHERE TABLE_SCHEMA = %1 AND TABLE_NAME = %2;")
+            .arg(literal(m_database), literal(table))};
+    m_ctx->session()->execBatch(statements, false, this, [this, table](const QList<QueryResult> &results) {
+        const QueryResult &r = results.first();
+        QPlainTextEdit *text = openTextDialog(this, tr("DDL — %1").arg(table), QStringLiteral("ddlText"), QSize(720, 420));
         text->setPlainText(r.ok() ? (r.rows.isEmpty() ? QString() : r.rows.first().value(1).toString() + ';')
                                   : QStringLiteral("-- ") + r.error);
         new SqlHighlighter(text->document());
-        layout->addWidget(text);
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-        QPushButton *copy = buttons->addButton(tr("コピー"), QDialogButtonBox::ActionRole);
-        connect(copy, &QPushButton::clicked, dialog, [text] { QApplication::clipboard()->setText(text->toPlainText()); });
-        connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-        layout->addWidget(buttons);
-        dialog->resize(720, 420);
-        dialog->open();
+        if (results.size() < 2 || results.at(1).rows.isEmpty())
+            return;
+        const Row info = results.at(1).rows.first();
+        const auto field = [&info](int i) { return info.value(i).isNull() ? QStringLiteral("-") : info.value(i).toString(); };
+        auto *header = new QLabel(tr("エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4")
+                                      .arg(field(0), field(1), field(2), field(3)),
+                                  text->window());
+        header->setObjectName(QStringLiteral("ddlInfo"));
+        header->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        static_cast<QVBoxLayout *>(text->window()->layout())->insertWidget(0, header);
     });
 }
 
@@ -1078,16 +1342,17 @@ void TableTab::showFilterSql()
 
 void TableTab::exportFiltered()
 {
-    const auto target = TransferUi::askSaveFile(this, tr("エクスポート"), m_table,
-                                                {TransferUi::FileFormat::Csv, TransferUi::FileFormat::Json});
-    if (!target)
+    const auto request = TransferUi::askExport(this, tr("エクスポート"), m_table, m_data->columnNames(),
+                                               {m_ctx->database(), m_table});
+    if (!request)
         return;
     // All pages: the paged SELECT without its LIMIT/OFFSET tail.
     QString sql = FilterSql::select(selectSpec());
     sql = sql.left(sql.lastIndexOf(QLatin1String(" LIMIT "))) + ';';
-    const RowFormat format = target->format == TransferUi::FileFormat::Json ? RowFormat::Json : RowFormat::Csv;
-    const QList<DataTransfer::RowExport> items{{m_table, sql, target->path}};
-    DbTask *task = m_ctx->session()->runTask(
-        [format, items](MySqlClient &client, DbTask &t) { return DataTransfer::exportRows(client, t, format, items); });
+    const QList<DataTransfer::RowExport> items{{m_table, sql, request->path}};
+    DbTask *task = m_ctx->session()->runTask([format = request->format, items, options = request->options](
+                                                 MySqlClient &client, DbTask &t) {
+        return DataTransfer::exportRows(client, t, format, items, options);
+    });
     TransferUi::track(this, tr("エクスポート"), tr("エクスポートに失敗しました"), task);
 }

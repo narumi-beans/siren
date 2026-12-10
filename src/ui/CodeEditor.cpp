@@ -1,5 +1,6 @@
 #include "ui/CodeEditor.h"
 
+#include "core/AppSettings.h"
 #include "ui/SqlCompleter.h"
 #include "ui/SqlHighlighter.h"
 #include "ui/Theme.h"
@@ -49,7 +50,6 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent), m_gutter(new G
 
     setObjectName(QStringLiteral("sqlEditor"));
     setProperty("mono", true);
-    setLineWrapMode(QPlainTextEdit::NoWrap);
     setMinimumHeight(170);
     setFont(Theme::monoFont(13));  // QSS refines the size to 12.5px
     m_highlighter = new SqlHighlighter(document());
@@ -63,10 +63,24 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent), m_gutter(new G
         updateExtraSelections();
         m_gutter->update();
     });
-    // The gutter replaces the global QPlainTextEdit padding; the document margin
-    // keeps the text off the gutter edge.
-    setStyleSheet(QStringLiteral("QPlainTextEdit#sqlEditor { padding: 0; }"));
     document()->setDocumentMargin(8);
+    connect(&AppSettings::notifier(), &AppSettings::Notifier::changed, this, &CodeEditor::applySettings);
+    applySettings();
+}
+
+void CodeEditor::applySettings()
+{
+    // The gutter replaces the global QPlainTextEdit padding; the document margin
+    // keeps the text off the gutter edge. The font size is in the widget's own sheet
+    // because it has to win over the application's.
+    setStyleSheet(QStringLiteral("QPlainTextEdit#sqlEditor { padding: 0; font-size: %1px; }")
+                      .arg(AppSettings::editorFontSize()));
+    setLineWrapMode(AppSettings::editorWrap() ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
+    QTextOption option = document()->defaultTextOption();
+    option.setFlags(AppSettings::editorShowWhitespace() ? option.flags() | QTextOption::ShowTabsAndSpaces
+                                                        : option.flags() & ~QTextOption::ShowTabsAndSpaces);
+    document()->setDefaultTextOption(option);
+    m_highlightLine = AppSettings::editorHighlightLine();
     updateGutterWidth();
     updateExtraSelections();
 }
@@ -203,12 +217,16 @@ void CodeEditor::setSearchMatches(const QList<TextSearch::Range> &matches, int c
 
 void CodeEditor::updateExtraSelections()
 {
-    QTextEdit::ExtraSelection line;
-    line.format.setBackground(Theme::instance().tokens().panel);
-    line.format.setProperty(QTextFormat::FullWidthSelection, true);
-    line.cursor = textCursor();
-    line.cursor.clearSelection();
-    setExtraSelections(QList<QTextEdit::ExtraSelection>{line} + m_matchSelections);
+    QList<QTextEdit::ExtraSelection> selections;
+    if (m_highlightLine) {
+        QTextEdit::ExtraSelection line;
+        line.format.setBackground(Theme::instance().tokens().panel);
+        line.format.setProperty(QTextFormat::FullWidthSelection, true);
+        line.cursor = textCursor();
+        line.cursor.clearSelection();
+        selections << line;
+    }
+    setExtraSelections(selections + m_matchSelections);
     m_gutter->update();
 }
 

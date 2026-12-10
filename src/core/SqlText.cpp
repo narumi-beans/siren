@@ -300,7 +300,65 @@ bool changesSchema(const QString &statement)
     return false;
 }
 
-QString format(const QString &sql)
+namespace {
+
+struct Words {
+    QString verb;
+    bool where = false;
+    bool drop = false;  // a DROP outside parentheses after the verb
+};
+
+Words classify(const QString &statement)
+{
+    static const QSet<QString> dml = {"SELECT", "INSERT", "UPDATE", "DELETE", "REPLACE"};
+    Words w;
+    bool with = false;
+    int depth = 0;
+    for (const Token &t : tokenize(statement)) {
+        const QString text = statement.mid(t.start, t.end - t.start);
+        if (t.kind == Tok::Symbol) {
+            depth += text == QLatin1String("(") ? 1 : text == QLatin1String(")") ? -1 : 0;
+            continue;
+        }
+        if (t.kind != Tok::Word)
+            continue;
+        const QString word = text.toUpper();
+        if (w.verb.isEmpty()) {
+            w.verb = word;
+            with = word == QLatin1String("WITH");
+        } else if (with && depth == 0 && dml.contains(word)) {
+            w.verb = word;
+            with = false;
+        } else if (depth == 0) {
+            w.where = w.where || word == QLatin1String("WHERE");
+            w.drop = w.drop || word == QLatin1String("DROP");
+        }
+    }
+    return w;
+}
+
+} // namespace
+
+QString destructiveKind(const QString &statement)
+{
+    const Words w = classify(statement);
+    if ((w.verb == QLatin1String("UPDATE") || w.verb == QLatin1String("DELETE")) && !w.where)
+        return w.verb;
+    if (w.verb == QLatin1String("DROP") || w.verb == QLatin1String("TRUNCATE"))
+        return w.verb;
+    if (w.verb == QLatin1String("ALTER") && w.drop)
+        return QStringLiteral("ALTER ... DROP");
+    return {};
+}
+
+bool isReadOnly(const QString &statement)
+{
+    static const QSet<QString> verbs = {"SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN", "USE", "SET"};
+    const QString verb = classify(statement).verb;
+    return verbs.contains(verb);
+}
+
+QString format(const QString &sql, const QString &indent)
 {
     static const QSet<QString> breakBefore = {
         "SELECT", "FROM", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION", "VALUES", "SET",
@@ -311,6 +369,7 @@ QString format(const QString &sql)
     QString out;
     QString prevWord;
     bool pendingSpace = false;
+    int depth = 0;
     const QList<Token> tokens = tokenize(sql);
     for (int index = 0; index < tokens.size(); ++index) {
         const Token &t = tokens[index];
@@ -327,7 +386,7 @@ QString format(const QString &sql)
                 && !(upper == QLatin1String("SET") && prevWord == QLatin1String("CHARACTER"))) {
                 while (out.endsWith(' '))
                     out.chop(1);
-                out += '\n';
+                out += '\n' + indent.repeated(depth);
                 pendingSpace = false;
             } else if (pendingSpace) {
                 out += ' ';
@@ -341,8 +400,11 @@ QString format(const QString &sql)
             out += QLatin1String(";\n");
             pendingSpace = false;
             prevWord.clear();
+            depth = 0;
             continue;
         }
+        if (t.kind == Tok::Symbol && (text == "(" || text == ")"))
+            depth = qMax(0, depth + (text == "(" ? 1 : -1));
         if (pendingSpace && !(t.kind == Tok::Symbol && (text == "," || text == ")"))
             && !out.endsWith('\n') && !out.endsWith('('))
             out += ' ';
@@ -354,6 +416,27 @@ QString format(const QString &sql)
             out += '\n';
     }
     return out.trimmed();
+}
+
+QString compress(const QString &sql)
+{
+    QString out;
+    const QList<Token> tokens = tokenize(sql);
+    for (const Token &t : tokens) {
+        const QString text = sql.mid(t.start, t.end - t.start);
+        if (t.kind == Tok::Space) {
+            if (!out.isEmpty())
+                out += ' ';
+        } else if (t.kind == Tok::Comment && !text.startsWith(QLatin1String("/*"))) {
+            const QString body = text.mid(text.startsWith('#') ? 1 : 2).trimmed();
+            out += QLatin1String("/* ") + QString(body).replace(QLatin1String("*/"), QLatin1String("* /")) + QLatin1String(" */");
+        } else {
+            out += text;
+        }
+    }
+    if (!tokens.isEmpty() && tokens.last().kind == Tok::Space && out.endsWith(' '))
+        out.chop(1);
+    return out;
 }
 
 } // namespace SqlText

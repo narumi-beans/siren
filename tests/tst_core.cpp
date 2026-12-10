@@ -171,6 +171,34 @@ private slots:
                  QString("SELECT id, name\nFROM users u\nLEFT JOIN orders o ON o.uid = u.id\nWHERE id > 1\nORDER BY id"));
     }
 
+    void formatIndentsSubqueriesByTheGivenUnit()
+    {
+        const QString sql = "select id from t where id in (select id from u where x = 1);select 2 from v";
+        QCOMPARE(SqlText::format(sql, "  "),
+                 QString("SELECT id\nFROM t\nWHERE id IN (\n  SELECT id\n  FROM u\n  WHERE x = 1);\n\nSELECT 2\nFROM v"));
+        QCOMPARE(SqlText::format(sql, "\t"),
+                 QString("SELECT id\nFROM t\nWHERE id IN (\n\tSELECT id\n\tFROM u\n\tWHERE x = 1);\n\nSELECT 2\nFROM v"));
+        QCOMPARE(SqlText::format("select a from (select b from (select c from t) x) y", "        "),
+                 QString("SELECT a\nFROM (\n        SELECT b\n        FROM (\n                SELECT c\n                FROM t) x) y"));
+    }
+
+    void compressCollapsesWhitespaceOutsideLiterals()
+    {
+        QCOMPARE(SqlText::compress("  SELECT   a,\n\t b\nFROM  t  WHERE name = 'x   y'  AND \"p  q\" = 1 \n"),
+                 QString("SELECT a, b FROM t WHERE name = 'x   y' AND \"p  q\" = 1"));
+        QCOMPARE(SqlText::compress("SELECT `my  col`,\n  'it''s  ok'\nFROM `a  b`"),
+                 QString("SELECT `my  col`, 'it''s  ok' FROM `a  b`"));
+        QCOMPARE(SqlText::compress("SELECT 'unterminated  "), QString("SELECT 'unterminated  "));
+        QCOMPARE(SqlText::compress("SELECT /*! 50000  STRAIGHT_JOIN */ 1"), QString("SELECT /*! 50000  STRAIGHT_JOIN */ 1"));
+    }
+
+    void compressKeepsALineCommentFromSwallowingCode()
+    {
+        QCOMPARE(SqlText::compress("SELECT 1 -- note  here\nFROM t # tail */ x\nWHERE id = 1;\n"),
+                 QString("SELECT 1 /* note  here */ FROM t /* tail * / x */ WHERE id = 1;"));
+        QCOMPARE(SqlText::compress("SELECT 1 -- last"), QString("SELECT 1 /* last */"));
+    }
+
     void filterPredicates()
     {
         const QStringList cols{"id", "status"};
@@ -1355,6 +1383,155 @@ private slots:
         QCOMPARE(written(RowFormat::Json),
                  QByteArray("[\n    {\n        \"id\": \"1\",\n        \"name\": \"a,b\"\n    },\n"
                             "    {\n        \"id\": \"2\",\n        \"name\": null\n    }\n]\n"));
+    }
+
+    // Every option of the export dialog, against the literal bytes of the file.
+    void rowWriterHonoursExportOptions()
+    {
+        const QStringList columns{"id", "name", "note"};
+        const QList<Row> rows{{QVariant("1"), QVariant("a;b"), QVariant("say \"hi\"\nbye")},
+                              {QVariant("2"), QVariant(), QVariant("it's|x\ty")}};
+        const auto written = [&](RowFormat format, const ExportOptions &o) {
+            QBuffer out;
+            out.open(QIODevice::WriteOnly);
+            RowWriter writer(format, &out, o);
+            writer.begin(columns);
+            for (const Row &row : rows)
+                writer.row(row);
+            writer.end();
+            return out.data();
+        };
+        ExportOptions o;
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("id,name,note\n1,a;b,\"say \"\"hi\"\"\nbye\"\n2,,it's|x\ty\n"));
+
+        o.delimiter = ';';
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("id;name;note\n1;\"a;b\";\"say \"\"hi\"\"\nbye\"\n2;;it's|x\ty\n"));
+        o.delimiter = '\t';
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("id\tname\tnote\n1\ta;b\t\"say \"\"hi\"\"\nbye\"\n2\t\t\"it's|x\ty\"\n"));
+        o.delimiter = '|';
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("id|name|note\n1|a;b|\"say \"\"hi\"\"\nbye\"\n2||\"it's|x\ty\"\n"));
+
+        o = {};
+        o.quote = '\'';
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("id,name,note\n1,a;b,'say \"hi\"\nbye'\n2,,'it''s|x\ty'\n"));
+        o.quote = QChar();
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("id,name,note\n1,a;b,say \"hi\"\nbye\n2,,it's|x\ty\n"));
+
+        o = {};
+        o.header = false;
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("1,a;b,\"say \"\"hi\"\"\nbye\"\n2,,it's|x\ty\n"));
+
+        o = {};
+        o.nullText = ExportOptions::NullText::Keyword;
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("id,name,note\n1,a;b,\"say \"\"hi\"\"\nbye\"\n2,NULL,it's|x\ty\n"));
+        o.nullText = ExportOptions::NullText::Backslash;
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("id,name,note\n1,a;b,\"say \"\"hi\"\"\nbye\"\n2,\\N,it's|x\ty\n"));
+
+        // CRLF ends the lines; a newline inside a value stays as it was.
+        o = {};
+        o.crlf = true;
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("id,name,note\r\n1,a;b,\"say \"\"hi\"\"\nbye\"\r\n2,,it's|x\ty\r\n"));
+        o = {};
+        o.bom = true;
+        QCOMPARE(written(RowFormat::Csv, o),
+                 QByteArray("\xEF\xBB\xBF" "id,name,note\n1,a;b,\"say \"\"hi\"\"\nbye\"\n2,,it's|x\ty\n"));
+
+        o = {};
+        o.columns = {"note", "id"};
+        QCOMPARE(written(RowFormat::Csv, o), QByteArray("id,note\n1,\"say \"\"hi\"\"\nbye\"\n2,it's|x\ty\n"));
+
+        // JSON: null stays null whatever the NULL option says.
+        o = {};
+        o.columns = {"id", "name"};
+        o.nullText = ExportOptions::NullText::Backslash;
+        o.crlf = true;
+        o.bom = true;
+        QCOMPARE(written(RowFormat::Json, o),
+                 QByteArray("\xEF\xBB\xBF[\r\n    {\r\n        \"id\": \"1\",\r\n        \"name\": \"a;b\"\r\n    },\r\n"
+                            "    {\r\n        \"id\": \"2\",\r\n        \"name\": null\r\n    }\r\n]\r\n"));
+
+        // SQL: always NULL, the table from the options.
+        o = {};
+        o.table = {"shop", "t"};
+        o.columns = {"id", "name"};
+        o.nullText = ExportOptions::NullText::Backslash;
+        QCOMPARE(written(RowFormat::Insert, o),
+                 QByteArray("INSERT INTO `shop`.`t` (`id`, `name`) VALUES ('1', 'a;b');\n"
+                            "INSERT INTO `shop`.`t` (`id`, `name`) VALUES ('2', NULL);\n"));
+        o = {};
+        o.crlf = true;
+        o.bom = true;
+        o.columns = {"id"};
+        QCOMPARE(written(RowFormat::Insert, o),
+                 QByteArray("\xEF\xBB\xBF" "INSERT INTO `table` (`id`) VALUES ('1');\r\nINSERT INTO `table` (`id`) VALUES ('2');\r\n"));
+    }
+
+    void safeModeClassifiesStatements_data()
+    {
+        QTest::addColumn<QString>("sql");
+        QTest::addColumn<QString>("destructive");
+        QTest::addColumn<bool>("readOnly");
+        QTest::newRow("select") << "SELECT * FROM t" << "" << true;
+        QTest::newRow("select with delete in string") << "SELECT 'DELETE FROM t'" << "" << true;
+        QTest::newRow("delete word in comment") << "/* DELETE FROM t */ SELECT 1 -- DROP TABLE t" << "" << true;
+        QTest::newRow("delete without where") << "DELETE FROM t" << "DELETE" << false;
+        QTest::newRow("lower case delete") << "  delete from t" << "DELETE" << false;
+        QTest::newRow("delete with where") << "DELETE FROM t WHERE id = 1" << "" << false;
+        QTest::newRow("where only in a comment") << "DELETE FROM t /* WHERE id = 1 */" << "DELETE" << false;
+        QTest::newRow("where only in a string") << "DELETE FROM t LIMIT 1 -- WHERE x" << "DELETE" << false;
+        QTest::newRow("where inside a subquery only")
+            << "UPDATE t SET a = (SELECT b FROM u WHERE u.id = 1)" << "UPDATE" << false;
+        QTest::newRow("top-level where beside a subquery")
+            << "DELETE FROM t WHERE id IN (SELECT id FROM u WHERE x = 1)" << "" << false;
+        QTest::newRow("update without where") << "UPDATE t SET a = 1" << "UPDATE" << false;
+        QTest::newRow("update with where") << "UPDATE t SET a = 1 WHERE id = 2" << "" << false;
+        QTest::newRow("column named delete") << "UPDATE t SET `delete` = 'where' WHERE id = 1" << "" << false;
+        QTest::newRow("insert on duplicate key update")
+            << "INSERT INTO t (a) VALUES (1) ON DUPLICATE KEY UPDATE a = 2" << "" << false;
+        QTest::newRow("drop table") << "DROP TABLE t" << "DROP" << false;
+        QTest::newRow("drop database after comment") << "-- x\nDROP DATABASE d" << "DROP" << false;
+        QTest::newRow("truncate") << "TRUNCATE TABLE t" << "TRUNCATE" << false;
+        QTest::newRow("alter drop column") << "ALTER TABLE t DROP COLUMN c" << "ALTER ... DROP" << false;
+        QTest::newRow("alter add column") << "ALTER TABLE t ADD COLUMN c INT" << "" << false;
+        QTest::newRow("cte select") << "WITH c AS (SELECT 1) SELECT * FROM c" << "" << true;
+        QTest::newRow("cte delete") << "WITH c AS (SELECT 1) DELETE FROM t" << "DELETE" << false;
+        QTest::newRow("parenthesised select") << "(SELECT 1) UNION (SELECT 2)" << "" << true;
+        QTest::newRow("show") << "SHOW TABLES" << "" << true;
+        QTest::newRow("describe") << "DESCRIBE t" << "" << true;
+        QTest::newRow("explain") << "EXPLAIN SELECT 1" << "" << true;
+        QTest::newRow("use") << "USE d" << "" << true;
+        QTest::newRow("set") << "SET @a = 1" << "" << true;
+        QTest::newRow("insert") << "INSERT INTO t VALUES (1)" << "" << false;
+        QTest::newRow("create") << "CREATE TABLE t (id INT)" << "" << false;
+        QTest::newRow("empty") << "" << "" << false;
+    }
+
+    void safeModeClassifiesStatements()
+    {
+        QFETCH(QString, sql);
+        QFETCH(QString, destructive);
+        QFETCH(bool, readOnly);
+        QCOMPARE(SqlText::destructiveKind(sql), destructive);
+        QCOMPARE(SqlText::isReadOnly(sql), readOnly);
+    }
+
+    void safeModeClassifiesEachStatementOfAScript()
+    {
+        const QList<SqlText::Statement> statements = SqlText::splitStatements("SELECT 1; DELETE FROM t; SELECT 2 /* ; */;");
+        QCOMPARE(statements.size(), 3);
+        QStringList kinds;
+        QList<bool> readOnly;
+        for (const auto &s : statements) {
+            kinds << SqlText::destructiveKind(s.text);
+            readOnly << SqlText::isReadOnly(s.text);
+        }
+        QCOMPARE(kinds, QStringList({"", "DELETE", ""}));
+        QCOMPARE(readOnly, QList<bool>({true, false, true}));
     }
 
     void dumpValueLiterals()

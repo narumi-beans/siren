@@ -1,5 +1,6 @@
 #include "ui/AppMenu.h"
 
+#include "core/AppSettings.h"
 #include "ui/AboutDialog.h"
 #include "ui/EditCommands.h"
 #include "ui/Theme.h"
@@ -29,7 +30,8 @@ bool useGlobalBar()
 
 const char *const kMenuTitles[] = {
     QT_TRANSLATE_NOOP("AppMenu", "ファイル"), QT_TRANSLATE_NOOP("AppMenu", "編集"),
-    QT_TRANSLATE_NOOP("AppMenu", "表示"),     QT_TRANSLATE_NOOP("AppMenu", "ウィンドウ"),
+    QT_TRANSLATE_NOOP("AppMenu", "表示"),     QT_TRANSLATE_NOOP("AppMenu", "移動"),
+    QT_TRANSLATE_NOOP("AppMenu", "ツール"),   QT_TRANSLATE_NOOP("AppMenu", "ウィンドウ"),
     QT_TRANSLATE_NOOP("AppMenu", "ヘルプ"),
 };
 
@@ -88,6 +90,7 @@ const std::vector<MenuEntry> &AppMenu::table()
     if (kMac)
         commitKeys << K(Qt::META | Qt::Key_S);
     const char *const theme = QT_TRANSLATE_NOOP("AppMenu", "テーマ");
+    const char *const recent = QT_TRANSLATE_NOOP("AppMenu", "最近使ったファイル");
 
     static const std::vector<MenuEntry> entries = {
         {Command::NewConnection, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "新規接続…"),
@@ -96,6 +99,17 @@ const std::vector<MenuEntry> &AppMenu::table()
          standard(K::AddTab), QAction::NoRole, O::Workspace, E::None},
         {Command::OpenDatabase, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "データベースを開く…"),
          custom(Qt::CTRL | Qt::Key_K), QAction::NoRole, O::Workspace, E::None},
+        {Command::OpenSqlFile, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "SQL ファイルを開く…"),
+         standard(K::Open), QAction::NoRole, O::Workspace, E::SeparatorBefore},
+        {Command::ClearRecentFiles, MenuId::File, recent, QT_TRANSLATE_NOOP("AppMenu", "履歴を消去"),
+         none, QAction::NoRole, O::App, E::None},
+        {Command::SaveSqlAs, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "SQL を別名で保存…"),
+         standard(K::SaveAs), QAction::NoRole, O::Workspace, E::None},
+        {Command::ImportSqlFile, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "SQL ファイルをインポート…"),
+         none, QAction::NoRole, O::Workspace, E::SeparatorBefore},
+        {Command::ExportDatabase, MenuId::File, nullptr,
+         QT_TRANSLATE_NOOP("AppMenu", "データベース全体をエクスポート（SQL）…"),
+         none, QAction::NoRole, O::Workspace, E::None},
         {Command::Commit, MenuId::File, nullptr, QT_TRANSLATE_NOOP("AppMenu", "変更をコミット"),
          commitKeys, QAction::NoRole, O::Workspace, E::SeparatorBefore},
         // refreshBar() hands the Close key to ウィンドウを閉じる while there is no tab to close.
@@ -131,6 +145,14 @@ const std::vector<MenuEntry> &AppMenu::table()
          none, QAction::NoRole, O::Workspace, E::Checkable},
         {Command::ToggleConsole, MenuId::View, nullptr, QT_TRANSLATE_NOOP("AppMenu", "コンソール"),
          none, QAction::NoRole, O::Workspace, E::Checkable},
+
+        {Command::QuickOpen, MenuId::Go, nullptr, QT_TRANSLATE_NOOP("AppMenu", "クイックオープン…"),
+         custom(Qt::CTRL | Qt::Key_P), QAction::NoRole, O::Workspace, E::None},
+
+        {Command::ProcessList, MenuId::Tools, nullptr, QT_TRANSLATE_NOOP("AppMenu", "プロセス一覧…"),
+         none, QAction::NoRole, O::Workspace, E::None},
+        {Command::SearchDatabase, MenuId::Tools, nullptr, QT_TRANSLATE_NOOP("AppMenu", "データベース内を検索…"),
+         none, QAction::NoRole, O::Workspace, E::None},
 
         {Command::Minimize, MenuId::Window, nullptr, QT_TRANSLATE_NOOP("AppMenu", "最小化"),
          custom(Qt::CTRL | Qt::Key_M), QAction::NoRole, O::Window, E::MacOnly},
@@ -181,7 +203,7 @@ AppMenu::Bar *AppMenu::build(QWidget *window)
     const bool native = !window;
 
     QHash<MenuId, QMenu *> menus;
-    for (MenuId id : {MenuId::File, MenuId::Edit, MenuId::View, MenuId::Window, MenuId::Help})
+    for (MenuId id : {MenuId::File, MenuId::Edit, MenuId::View, MenuId::Go, MenuId::Tools, MenuId::Window, MenuId::Help})
         menus.insert(id, bar->widget->addMenu(tr(kMenuTitles[int(id)])));
     bar->windowMenu = menus.value(MenuId::Window);
 
@@ -214,8 +236,34 @@ AppMenu::Bar *AppMenu::build(QWidget *window)
         connect(action, &QAction::triggered, this, [this, bar, &entry] { trigger(*bar, entry); });
         menu->addAction(action);
         bar->actions.insert(entry.command, action);
+        if (entry.command == Command::ClearRecentFiles) {
+            bar->recentMenu = menu;
+            connect(menu, &QMenu::aboutToShow, this, [this, bar] { fillRecentMenu(*bar); });
+        }
     }
     return bar;
+}
+
+// The files are read when the menu opens; only the item that clears them is part of the table.
+void AppMenu::fillRecentMenu(const Bar &bar)
+{
+    QAction *clear = bar.actions.value(Command::ClearRecentFiles);
+    for (QAction *item : bar.recentMenu->actions())
+        if (item != clear)
+            delete item;
+    const QStringList files = AppSettings::recentSqlFiles();
+    for (const QString &path : files) {
+        QAction *item = new QAction(path, bar.recentMenu);
+        item->setMenuRole(QAction::NoRole);
+        connect(item, &QAction::triggered, this, [this, &bar, path] {
+            const Attached *attached = find(targetOf(bar));
+            if (attached && attached->workspace)
+                attached->workspace->openFile(path);
+        });
+        bar.recentMenu->insertAction(clear, item);
+    }
+    if (!files.isEmpty())
+        bar.recentMenu->insertSeparator(clear);
 }
 
 void AppMenu::attach(QWidget *window, CommandTarget *workspace)
@@ -347,7 +395,7 @@ void AppMenu::refreshBar(Bar &bar)
         bool checked = false;
         switch (entry.owner) {
         case CommandOwner::App:
-            enabled = true;
+            enabled = entry.command != Command::ClearRecentFiles || !AppSettings::recentSqlFiles().isEmpty();
             checked = (entry.command == Command::ThemeLight && theme == Theme::Mode::Light)
                       || (entry.command == Command::ThemeDark && theme == Theme::Mode::Dark);
             break;
@@ -369,6 +417,9 @@ void AppMenu::refreshBar(Bar &bar)
         if (action->isCheckable())
             action->setChecked(checked);
     }
+
+    if (bar.recentMenu)
+        bar.recentMenu->menuAction()->setEnabled(bar.actions.value(Command::OpenSqlFile)->isEnabled());
 
     const bool hasTab = bar.actions.value(Command::CloseTab)->isEnabled();
     setKeys(bar.actions.value(Command::CloseTab), hasTab ? keysOf(Command::CloseTab) : QList<QKeySequence>());
@@ -453,6 +504,7 @@ void AppMenu::runAppCommand(Command command)
     switch (command) {
     case Command::ThemeLight: Theme::instance().apply(Theme::Mode::Light); break;
     case Command::ThemeDark: Theme::instance().apply(Theme::Mode::Dark); break;
+    case Command::ClearRecentFiles: AppSettings::clearRecentSqlFiles(); break;
     case Command::Quit: QApplication::quit(); break;
     case Command::About: showSingle<AboutDialog>(m_about); break;
     case Command::AboutQt: QApplication::aboutQt(); break;

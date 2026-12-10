@@ -18,6 +18,7 @@ public:
     void setColumns(const QStringList &columns);
     QStringList columns() const { return m_columns; }
     void setColumn(const QString &column);
+    void setCondition(const QString &column, FilterOp op, const QString &value);
     void focusFirstField();
 
 signals:

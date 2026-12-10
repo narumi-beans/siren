@@ -43,8 +43,24 @@ Statement statementAt(const QString &sql, int cursor);
 // True for CREATE / ALTER / DROP / RENAME: afterwards a cached schema is out of date.
 bool changesSchema(const QString &statement);
 
+// Safe mode. Both judge one statement from its tokens, so comments and string literals never count.
+// The verb is the first word, or for WITH the first SELECT/INSERT/UPDATE/DELETE/REPLACE outside
+// parentheses. A WHERE counts as a guard when it is outside parentheses; one inside a subquery is
+// not looked at, so UPDATE t SET a = (SELECT 1 WHERE 1) is reported and a statement with any
+// top-level WHERE is not.
+// What the statement destroys: "UPDATE" or "DELETE" without WHERE, "DROP", "TRUNCATE", "ALTER ... DROP";
+// empty when it is none of these.
+QString destructiveKind(const QString &statement);
+// SELECT, SHOW, DESCRIBE, DESC, EXPLAIN, USE and SET only (also with WITH or a leading parenthesis).
+bool isReadOnly(const QString &statement);
+
 // Upper-cases keywords and breaks lines before major clauses. Leaves literals untouched.
-QString format(const QString &sql);
+// A clause inside parentheses (a subquery) is indented by one `indent` per level.
+QString format(const QString &sql, const QString &indent = QStringLiteral("    "));
+// Puts the statement on one line: whitespace outside strings, quoted identifiers and
+// comments becomes a single space. A -- or # comment turns into a /* */ one so that it
+// cannot swallow what follows.
+QString compress(const QString &sql);
 
 // The one word list behind highlighting, formatting and completion. Upper case, sorted.
 const QStringList &keywords();

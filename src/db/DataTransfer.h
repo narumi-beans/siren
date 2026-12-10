@@ -18,8 +18,10 @@ struct RowExport {
     QString path;
 };
 
-// Writes each result as CSV or JSON while its rows arrive. A failing item does not stop the others.
-QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items);
+// Writes each result as CSV, JSON or INSERT statements while its rows arrive. A failing item does not
+// stop the others.
+QString exportRows(MySqlClient &client, DbTask &task, RowFormat format, const QList<RowExport> &items,
+                   const ExportOptions &options = {});
 
 // The SQL functions below work on a connection of their own, opened to `target`: a dump
 // reads one consistent snapshot in UTC, and a script may change the character set,

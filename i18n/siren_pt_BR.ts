@@ -150,6 +150,50 @@
         <source>ライセンス</source>
         <translation>Licenças</translation>
     </message>
+    <message>
+        <source>移動</source>
+        <translation>Ir</translation>
+    </message>
+    <message>
+        <source>ツール</source>
+        <translation>Ferramentas</translation>
+    </message>
+    <message>
+        <source>最近使ったファイル</source>
+        <translation>Arquivos recentes</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く…</source>
+        <translation>Abrir arquivo SQL…</translation>
+    </message>
+    <message>
+        <source>履歴を消去</source>
+        <translation>Limpar histórico</translation>
+    </message>
+    <message>
+        <source>SQL を別名で保存…</source>
+        <translation>Salvar SQL como…</translation>
+    </message>
+    <message>
+        <source>SQL ファイルをインポート…</source>
+        <translation>Importar arquivo SQL…</translation>
+    </message>
+    <message>
+        <source>データベース全体をエクスポート（SQL）…</source>
+        <translation>Exportar todo o banco de dados (SQL)…</translation>
+    </message>
+    <message>
+        <source>クイックオープン…</source>
+        <translation>Abertura rápida…</translation>
+    </message>
+    <message>
+        <source>プロセス一覧…</source>
+        <translation>Lista de processos…</translation>
+    </message>
+    <message>
+        <source>データベース内を検索…</source>
+        <translation>Pesquisar no banco de dados…</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -353,6 +397,65 @@ ERROR %4: %5
     <message>
         <source>%L1 文を実行しました</source>
         <translation>Instruções executadas: %L1</translation>
+    </message>
+</context>
+<context>
+    <name>DatabaseSearchDialog</name>
+    <message>
+        <source>データベース内を検索</source>
+        <translation>Pesquisar no banco de dados</translation>
+    </message>
+    <message>
+        <source>探す文字列</source>
+        <translation>Texto a procurar</translation>
+    </message>
+    <message>
+        <source>部分一致</source>
+        <translation>Correspondência parcial</translation>
+    </message>
+    <message>
+        <source>完全一致</source>
+        <translation>Correspondência exata</translation>
+    </message>
+    <message>
+        <source>検索</source>
+        <translation>Pesquisar</translation>
+    </message>
+    <message>
+        <source>停止</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>カラム</source>
+        <translation>Coluna</translation>
+    </message>
+    <message>
+        <source>件数</source>
+        <translation>Ocorrências</translation>
+    </message>
+    <message>
+        <source>ダブルクリックで、そのカラムで絞り込んだテーブルを開きます。</source>
+        <translation>Clique duas vezes para abrir a tabela filtrada por essa coluna.</translation>
+    </message>
+    <message>
+        <source>停止しました（%1 / %2 カラム）</source>
+        <translation>Parado (%1 / %2 colunas)</translation>
+    </message>
+    <message>
+        <source>カラムを調べています…</source>
+        <translation>Consultando as colunas…</translation>
+    </message>
+    <message>
+        <source>完了: %1 カラムを調べ、%2 カラムに見つかりました。</source>
+        <translation>Concluído: %1 colunas verificadas, encontrado em %2.</translation>
+    </message>
+    <message>
+        <source>検索中… %1 / %2 カラム</source>
+        <translation>Pesquisando… %1 / %2 colunas</translation>
     </message>
 </context>
 <context>
@@ -851,6 +954,68 @@ ERROR %4: %5
         <source>%L1 文を実行しました。</source>
         <translation>Instruções executadas: %L1.</translation>
     </message>
+    <message>
+        <source>名前を変更できません</source>
+        <translation>Não foi possível renomear</translation>
+    </message>
+    <message>
+        <source>「%1」という名前のテーブルは既にあります。</source>
+        <translation>Já existe uma tabela chamada &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>固定済み</source>
+        <translation>Fixada</translation>
+    </message>
+    <message>
+        <source>テーブルを開く</source>
+        <translation>Abrir tabela</translation>
+    </message>
+    <message>
+        <source>構造を開く</source>
+        <translation>Abrir estrutura</translation>
+    </message>
+    <message>
+        <source>スクリプトをコピー</source>
+        <translation>Copiar script</translation>
+    </message>
+    <message>
+        <source>SELECT 先頭 100 行</source>
+        <translation>SELECT primeiras 100 linhas</translation>
+    </message>
+    <message>
+        <source>固定を解除</source>
+        <translation>Desafixar</translation>
+    </message>
+    <message>
+        <source>先頭に固定</source>
+        <translation>Fixar no topo</translation>
+    </message>
+    <message>
+        <source>項目の概要</source>
+        <translation>Resumo do item</translation>
+    </message>
+    <message>
+        <source>項目の概要 — %1</source>
+        <translation>Resumo — %1</translation>
+    </message>
+    <message>
+        <source>エンジン: %1
+推定行数: %2
+データサイズ: %3
+インデックスサイズ: %4
+照合順序: %5
+コメント: %6
+作成日時: %7
+更新日時: %8</source>
+        <translation>Engine: %1
+Linhas estimadas: %2
+Tamanho dos dados: %3
+Tamanho dos índices: %4
+Collation: %5
+Comentário: %6
+Criada em: %7
+Atualizada em: %8</translation>
+    </message>
 </context>
 <context>
     <name>LicensesDialog</name>
@@ -1064,6 +1229,18 @@ ou peça para escrever SQL</translation>
     <message>
         <source>テーブルを選ぶか、SQL エディタを開いてください</source>
         <translation>Escolha uma tabela ou abra o editor SQL</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く</source>
+        <translation>Abrir arquivo SQL</translation>
+    </message>
+    <message>
+        <source>SQL (*.sql);;すべてのファイル (*)</source>
+        <translation>SQL (*.sql);;Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>ファイルを開けません</source>
+        <translation>Não é possível abrir o arquivo</translation>
     </message>
 </context>
 <context>
@@ -1429,10 +1606,92 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>ProcessListDialog</name>
+    <message>
+        <source>プロセス一覧</source>
+        <translation>Lista de processos</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>ユーザー</source>
+        <translation>Usuário</translation>
+    </message>
+    <message>
+        <source>ホスト</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <source>DB</source>
+        <translation>BD</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>Comando</translation>
+    </message>
+    <message>
+        <source>時間</source>
+        <translation>Tempo</translation>
+    </message>
+    <message>
+        <source>状態</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>SQL</source>
+        <translation>SQL</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>2 秒ごとに自動更新</source>
+        <translation>Atualizar automaticamente a cada 2 segundos</translation>
+    </message>
+    <message>
+        <source>終了</source>
+        <translation>Encerrar</translation>
+    </message>
+    <message>
+        <source>%1 件</source>
+        <translation>%1 itens</translation>
+    </message>
+    <message>
+        <source>プロセスを終了</source>
+        <translation>Encerrar processo</translation>
+    </message>
+    <message>
+        <source>プロセス %1 を終了しますか？</source>
+        <translation>Encerrar o processo %1?</translation>
+    </message>
+    <message>
+        <source>プロセスを終了できません</source>
+        <translation>Não é possível encerrar o processo</translation>
+    </message>
+</context>
+<context>
     <name>QPlatformTheme</name>
     <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>QuickOpenDialog</name>
+    <message>
+        <source>クイックオープン</source>
+        <translation>Abertura rápida</translation>
+    </message>
+    <message>
+        <source>テーブルや保存したクエリを探す</source>
+        <translation>Procurar tabelas e consultas salvas</translation>
+    </message>
+    <message>
+        <source>%1（クエリ）</source>
+        <translation>%1 (consulta)</translation>
     </message>
 </context>
 <context>
@@ -1546,6 +1805,126 @@ TLS: %2</translation>
 
 %1</translation>
     </message>
+    <message>
+        <source>制限なし</source>
+        <translation>Sem limite</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>一般</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>Tabela</translation>
+    </message>
+    <message>
+        <source>エディタ</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>Modo seguro</translation>
+    </message>
+    <message>
+        <source>キーマップ</source>
+        <translation>Atalhos de teclado</translation>
+    </message>
+    <message>
+        <source>保存場所</source>
+        <translation>Locais de armazenamento</translation>
+    </message>
+    <message>
+        <source>ページあたりの行数</source>
+        <translation>Linhas por página</translation>
+    </message>
+    <message>
+        <source>次にデータを読み込むときから反映されます。</source>
+        <translation>Aplica-se na próxima vez que os dados forem carregados.</translation>
+    </message>
+    <message>
+        <source>削除前に確認する</source>
+        <translation>Confirmar antes de excluir</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>Tamanho da fonte</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>Quebrar linhas</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>Mostrar espaços em branco</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>Destacar a linha atual</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>2 espaços</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>4 espaços</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>8 espaços</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>Tabulação</translation>
+    </message>
+    <message>
+        <source>整形のインデント</source>
+        <translation>Recuo da formatação</translation>
+    </message>
+    <message>
+        <source>補完を有効にする</source>
+        <translation>Ativar autocompletar</translation>
+    </message>
+    <message>
+        <source>無効</source>
+        <translation>Desativado</translation>
+    </message>
+    <message>
+        <source>破壊的な文を確認</source>
+        <translation>Confirmar instruções destrutivas</translation>
+    </message>
+    <message>
+        <source>読み取り専用</source>
+        <translation>Somente leitura</translation>
+    </message>
+    <message>
+        <source>レベル</source>
+        <translation>Nível</translation>
+    </message>
+    <message>
+        <source>クエリタブの実行に適用します。確認: WHERE のない UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP を実行する前に確認します。読み取り専用: SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は送信しません。テーブルタブのコミットには影響しません。</source>
+        <translation>Aplica-se à execução nas abas de consulta. Confirmar: pergunta antes de executar UPDATE ou DELETE sem WHERE, DROP, TRUNCATE ou ALTER ... DROP. Somente leitura: não envia nada além de SELECT, SHOW, DESCRIBE, EXPLAIN, USE e SET. Os commits das abas de tabela não são afetados.</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>Comando</translation>
+    </message>
+    <message>
+        <source>ショートカット</source>
+        <translation>Atalho</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>Conexões</translation>
+    </message>
+    <message>
+        <source>保存したクエリ</source>
+        <translation>Consultas salvas</translation>
+    </message>
 </context>
 <context>
     <name>SqlEditorTab</name>
@@ -1576,10 +1955,6 @@ TLS: %2</translation>
     <message>
         <source>実行中…</source>
         <translation>Executando…</translation>
-    </message>
-    <message>
-        <source>%1 文目でエラーが発生しました</source>
-        <translation>Erro na instrução %1</translation>
     </message>
     <message>
         <source>エラー&#x3000;%1 ms</source>
@@ -1674,6 +2049,102 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     <message>
         <source>INSERT 文</source>
         <translation>Instruções INSERT</translation>
+    </message>
+    <message>
+        <source>実行のメニュー</source>
+        <translation>Menu de execução</translation>
+    </message>
+    <message>
+        <source>すべて実行</source>
+        <translation>Executar tudo</translation>
+    </message>
+    <message>
+        <source>クエリに追加</source>
+        <translation>Adicionar às consultas</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存…</source>
+        <translation>Salvar SQL em arquivo…</translation>
+    </message>
+    <message>
+        <source>整形のメニュー</source>
+        <translation>Menu de formatação</translation>
+    </message>
+    <message>
+        <source>圧縮</source>
+        <translation>Compactar</translation>
+    </message>
+    <message>
+        <source>インデント</source>
+        <translation>Indentação</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>2 espaços</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>4 espaços</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>8 espaços</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>Tabulação</translation>
+    </message>
+    <message>
+        <source>結果の最大行数</source>
+        <translation>Máximo de linhas do resultado</translation>
+    </message>
+    <message>
+        <source>エディタの設定</source>
+        <translation>Configurações do editor</translation>
+    </message>
+    <message>
+        <source>結果 %1</source>
+        <translation>Resultado %1</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存</source>
+        <translation>Salvar SQL em arquivo</translation>
+    </message>
+    <message>
+        <source>保存できません</source>
+        <translation>Não foi possível salvar</translation>
+    </message>
+    <message>
+        <source>制限なし</source>
+        <translation>Sem limite</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>Tamanho da fonte</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>Quebra de linha</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>Mostrar caracteres invisíveis</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>Destacar a linha atual</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>Modo seguro</translation>
+    </message>
+    <message>
+        <source>読み取り専用モードです。SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は実行できません。</source>
+        <translation>O modo somente leitura está ativado. Só é possível executar SELECT, SHOW, DESCRIBE, EXPLAIN, USE e SET.</translation>
+    </message>
+    <message>
+        <source>%1 を実行しますか？</source>
+        <translation>Executar %1?</translation>
     </message>
 </context>
 <context>
@@ -1770,10 +2241,6 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
         <translation>Adicionar índice…</translation>
     </message>
     <message>
-        <source>編集…</source>
-        <translation>Editar…</translation>
-    </message>
-    <message>
         <source>削除を取り消す</source>
         <translation>Desfazer exclusão</translation>
     </message>
@@ -1784,6 +2251,26 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     <message>
         <source>インデックスを削除</source>
         <translation>Excluir índice</translation>
+    </message>
+    <message>
+        <source>列を複製</source>
+        <translation>Duplicar coluna</translation>
+    </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>Copiar nome da coluna</translation>
+    </message>
+    <message>
+        <source>行をコピー</source>
+        <translation>Copiar linha</translation>
+    </message>
+    <message>
+        <source>インデックスを編集…</source>
+        <translation>Editar índice…</translation>
+    </message>
+    <message>
+        <source>インデックス名をコピー</source>
+        <translation>Copiar nome do índice</translation>
     </message>
 </context>
 <context>
@@ -2084,12 +2571,188 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
         <source>並べ替えを解除</source>
         <translation>Remover ordenação</translation>
     </message>
+    <message>
+        <source>この列でフィルタリング</source>
+        <translation>Filtrar por esta coluna</translation>
+    </message>
+    <message>
+        <source>列幅を自動調整</source>
+        <translation>Ajustar largura da coluna</translation>
+    </message>
+    <message>
+        <source>列の位置をリセット</source>
+        <translation>Redefinir ordem das colunas</translation>
+    </message>
+    <message>
+        <source>列の全値をコピー</source>
+        <translation>Copiar todos os valores da coluna</translation>
+    </message>
+    <message>
+        <source>ペースト</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <source>値を拡大表示</source>
+        <translation>Ampliar valor</translation>
+    </message>
+    <message>
+        <source>クイックフィルター</source>
+        <translation>Filtro rápido</translation>
+    </message>
+    <message>
+        <source>%1 = 値</source>
+        <translation>%1 = valor</translation>
+    </message>
+    <message>
+        <source>%1 ≠ 値</source>
+        <translation>%1 ≠ valor</translation>
+    </message>
+    <message>
+        <source>%1 を含む</source>
+        <translation>%1 contém o valor</translation>
+    </message>
+    <message>
+        <source>%1 IS NULL</source>
+        <translation>%1 IS NULL</translation>
+    </message>
+    <message>
+        <source>%1 IS NOT NULL</source>
+        <translation>%1 IS NOT NULL</translation>
+    </message>
+    <message>
+        <source>空文字にする</source>
+        <translation>Definir como string vazia</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>ページを書き出す</source>
+        <translation>Exportar esta página</translation>
+    </message>
+    <message>
+        <source>＋ トリガー</source>
+        <translation>+ Gatilho</translation>
+    </message>
+    <message>
+        <source>削除</source>
+        <translation>Excluir</translation>
+    </message>
+    <message>
+        <source>トリガーを削除</source>
+        <translation>Excluir gatilho</translation>
+    </message>
+    <message>
+        <source>トリガー「%1」を削除しますか？</source>
+        <translation>Excluir o gatilho &quot;%1&quot;?</translation>
+    </message>
+    <message>
+        <source>この操作は元に戻せません。</source>
+        <translation>Esta ação não pode ser desfeita.</translation>
+    </message>
+    <message>
+        <source>実行できませんでした</source>
+        <translation>Não foi possível executar</translation>
+    </message>
+    <message>
+        <source>タイミング</source>
+        <translation>Momento</translation>
+    </message>
+    <message>
+        <source>イベント</source>
+        <translation>Evento</translation>
+    </message>
+    <message>
+        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <translation>Mecanismo: %1  AUTO_INCREMENT: %2  Linhas estimadas: %3  Criada em: %4</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
     <message>
         <source>キャンセル</source>
         <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>参照…</source>
+        <translation>Procurar…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>Formato</translation>
+    </message>
+    <message>
+        <source>列の選択</source>
+        <translation>Colunas</translation>
+    </message>
+    <message>
+        <source>カンマ</source>
+        <translation>Vírgula</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>Tabulação</translation>
+    </message>
+    <message>
+        <source>セミコロン</source>
+        <translation>Ponto e vírgula</translation>
+    </message>
+    <message>
+        <source>パイプ</source>
+        <translation>Barra vertical</translation>
+    </message>
+    <message>
+        <source>ダブル</source>
+        <translation>Duplas</translation>
+    </message>
+    <message>
+        <source>シングル</source>
+        <translation>Simples</translation>
+    </message>
+    <message>
+        <source>なし</source>
+        <translation>Nenhuma</translation>
+    </message>
+    <message>
+        <source>ヘッダー行を含める</source>
+        <translation>Incluir linha de cabeçalho</translation>
+    </message>
+    <message>
+        <source>空欄</source>
+        <translation>Vazio</translation>
+    </message>
+    <message>
+        <source>区切り文字</source>
+        <translation>Delimitador</translation>
+    </message>
+    <message>
+        <source>引用符</source>
+        <translation>Aspas</translation>
+    </message>
+    <message>
+        <source>NULL の表現</source>
+        <translation>Representação de NULL</translation>
+    </message>
+    <message>
+        <source>改行</source>
+        <translation>Quebras de linha</translation>
+    </message>
+    <message>
+        <source>文字コード</source>
+        <translation>Codificação</translation>
+    </message>
+    <message>
+        <source>エクスポート</source>
+        <translation>Exportar</translation>
+    </message>
+    <message>
+        <source>%1 は既にあります。上書きしますか？</source>
+        <translation>%1 já existe. Deseja substituí-lo?</translation>
     </message>
 </context>
 <context>

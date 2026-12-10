@@ -150,6 +150,50 @@
         <source>ライセンス</source>
         <translation>라이선스</translation>
     </message>
+    <message>
+        <source>移動</source>
+        <translation>이동</translation>
+    </message>
+    <message>
+        <source>ツール</source>
+        <translation>도구</translation>
+    </message>
+    <message>
+        <source>最近使ったファイル</source>
+        <translation>최근 사용한 파일</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く…</source>
+        <translation>SQL 파일 열기…</translation>
+    </message>
+    <message>
+        <source>履歴を消去</source>
+        <translation>기록 지우기</translation>
+    </message>
+    <message>
+        <source>SQL を別名で保存…</source>
+        <translation>SQL을 다른 이름으로 저장…</translation>
+    </message>
+    <message>
+        <source>SQL ファイルをインポート…</source>
+        <translation>SQL 파일 가져오기…</translation>
+    </message>
+    <message>
+        <source>データベース全体をエクスポート（SQL）…</source>
+        <translation>데이터베이스 전체 내보내기(SQL)…</translation>
+    </message>
+    <message>
+        <source>クイックオープン…</source>
+        <translation>빠른 열기…</translation>
+    </message>
+    <message>
+        <source>プロセス一覧…</source>
+        <translation>프로세스 목록…</translation>
+    </message>
+    <message>
+        <source>データベース内を検索…</source>
+        <translation>데이터베이스에서 검색…</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -353,6 +397,65 @@ ERROR %4: %5
     <message>
         <source>%L1 文を実行しました</source>
         <translation>%L1개 문을 실행했습니다</translation>
+    </message>
+</context>
+<context>
+    <name>DatabaseSearchDialog</name>
+    <message>
+        <source>データベース内を検索</source>
+        <translation>데이터베이스에서 검색</translation>
+    </message>
+    <message>
+        <source>探す文字列</source>
+        <translation>찾을 문자열</translation>
+    </message>
+    <message>
+        <source>部分一致</source>
+        <translation>부분 일치</translation>
+    </message>
+    <message>
+        <source>完全一致</source>
+        <translation>완전 일치</translation>
+    </message>
+    <message>
+        <source>検索</source>
+        <translation>검색</translation>
+    </message>
+    <message>
+        <source>停止</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>테이블</translation>
+    </message>
+    <message>
+        <source>カラム</source>
+        <translation>컬럼</translation>
+    </message>
+    <message>
+        <source>件数</source>
+        <translation>건수</translation>
+    </message>
+    <message>
+        <source>ダブルクリックで、そのカラムで絞り込んだテーブルを開きます。</source>
+        <translation>더블 클릭하면 해당 컬럼으로 필터링한 테이블을 엽니다.</translation>
+    </message>
+    <message>
+        <source>停止しました（%1 / %2 カラム）</source>
+        <translation>중지됨(%1 / %2 컬럼)</translation>
+    </message>
+    <message>
+        <source>カラムを調べています…</source>
+        <translation>컬럼을 확인하는 중…</translation>
+    </message>
+    <message>
+        <source>完了: %1 カラムを調べ、%2 カラムに見つかりました。</source>
+        <translation>완료: %1개 컬럼을 확인했고 %2개 컬럼에서 찾았습니다.</translation>
+    </message>
+    <message>
+        <source>検索中… %1 / %2 カラム</source>
+        <translation>검색 중… %1 / %2 컬럼</translation>
     </message>
 </context>
 <context>
@@ -851,6 +954,68 @@ ERROR %4: %5
         <source>%L1 文を実行しました。</source>
         <translation>%L1개 문을 실행했습니다.</translation>
     </message>
+    <message>
+        <source>名前を変更できません</source>
+        <translation>이름을 변경할 수 없습니다</translation>
+    </message>
+    <message>
+        <source>「%1」という名前のテーブルは既にあります。</source>
+        <translation>&quot;%1&quot;(이)라는 이름의 테이블이 이미 있습니다.</translation>
+    </message>
+    <message>
+        <source>固定済み</source>
+        <translation>고정됨</translation>
+    </message>
+    <message>
+        <source>テーブルを開く</source>
+        <translation>테이블 열기</translation>
+    </message>
+    <message>
+        <source>構造を開く</source>
+        <translation>구조 열기</translation>
+    </message>
+    <message>
+        <source>スクリプトをコピー</source>
+        <translation>스크립트 복사</translation>
+    </message>
+    <message>
+        <source>SELECT 先頭 100 行</source>
+        <translation>SELECT 처음 100행</translation>
+    </message>
+    <message>
+        <source>固定を解除</source>
+        <translation>고정 해제</translation>
+    </message>
+    <message>
+        <source>先頭に固定</source>
+        <translation>맨 위에 고정</translation>
+    </message>
+    <message>
+        <source>項目の概要</source>
+        <translation>항목 개요</translation>
+    </message>
+    <message>
+        <source>項目の概要 — %1</source>
+        <translation>항목 개요 — %1</translation>
+    </message>
+    <message>
+        <source>エンジン: %1
+推定行数: %2
+データサイズ: %3
+インデックスサイズ: %4
+照合順序: %5
+コメント: %6
+作成日時: %7
+更新日時: %8</source>
+        <translation>엔진: %1
+추정 행 수: %2
+데이터 크기: %3
+인덱스 크기: %4
+콜레이션: %5
+설명: %6
+생성 일시: %7
+수정 일시: %8</translation>
+    </message>
 </context>
 <context>
     <name>LicensesDialog</name>
@@ -1064,6 +1229,18 @@ SQL 작성을 요청할 수 있습니다</translation>
     <message>
         <source>テーブルを選ぶか、SQL エディタを開いてください</source>
         <translation>테이블을 선택하거나 SQL 편집기를 여세요</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く</source>
+        <translation>SQL 파일 열기</translation>
+    </message>
+    <message>
+        <source>SQL (*.sql);;すべてのファイル (*)</source>
+        <translation>SQL (*.sql);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>ファイルを開けません</source>
+        <translation>파일을 열 수 없습니다</translation>
     </message>
 </context>
 <context>
@@ -1429,10 +1606,92 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>ProcessListDialog</name>
+    <message>
+        <source>プロセス一覧</source>
+        <translation>프로세스 목록</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>ユーザー</source>
+        <translation>사용자</translation>
+    </message>
+    <message>
+        <source>ホスト</source>
+        <translation>호스트</translation>
+    </message>
+    <message>
+        <source>DB</source>
+        <translation>DB</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>명령</translation>
+    </message>
+    <message>
+        <source>時間</source>
+        <translation>시간</translation>
+    </message>
+    <message>
+        <source>状態</source>
+        <translation>상태</translation>
+    </message>
+    <message>
+        <source>SQL</source>
+        <translation>SQL</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>새로 고침</translation>
+    </message>
+    <message>
+        <source>2 秒ごとに自動更新</source>
+        <translation>2초마다 자동 새로 고침</translation>
+    </message>
+    <message>
+        <source>終了</source>
+        <translation>종료</translation>
+    </message>
+    <message>
+        <source>%1 件</source>
+        <translation>%1건</translation>
+    </message>
+    <message>
+        <source>プロセスを終了</source>
+        <translation>프로세스 종료</translation>
+    </message>
+    <message>
+        <source>プロセス %1 を終了しますか？</source>
+        <translation>프로세스 %1을(를) 종료하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>プロセスを終了できません</source>
+        <translation>프로세스를 종료할 수 없습니다</translation>
+    </message>
+</context>
+<context>
     <name>QPlatformTheme</name>
     <message>
         <source>Cancel</source>
         <translation>취소</translation>
+    </message>
+</context>
+<context>
+    <name>QuickOpenDialog</name>
+    <message>
+        <source>クイックオープン</source>
+        <translation>빠른 열기</translation>
+    </message>
+    <message>
+        <source>テーブルや保存したクエリを探す</source>
+        <translation>테이블과 저장한 쿼리 찾기</translation>
+    </message>
+    <message>
+        <source>%1（クエリ）</source>
+        <translation>%1(쿼리)</translation>
     </message>
 </context>
 <context>
@@ -1546,6 +1805,126 @@ TLS: %2</translation>
 
 %1</translation>
     </message>
+    <message>
+        <source>制限なし</source>
+        <translation>제한 없음</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>一般</source>
+        <translation>일반</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>테이블</translation>
+    </message>
+    <message>
+        <source>エディタ</source>
+        <translation>편집기</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>안전 모드</translation>
+    </message>
+    <message>
+        <source>キーマップ</source>
+        <translation>키맵</translation>
+    </message>
+    <message>
+        <source>保存場所</source>
+        <translation>저장 위치</translation>
+    </message>
+    <message>
+        <source>ページあたりの行数</source>
+        <translation>페이지당 행 수</translation>
+    </message>
+    <message>
+        <source>次にデータを読み込むときから反映されます。</source>
+        <translation>다음에 데이터를 불러올 때부터 적용됩니다.</translation>
+    </message>
+    <message>
+        <source>削除前に確認する</source>
+        <translation>삭제 전에 확인</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>글꼴 크기</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>줄 바꿈</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>공백 문자 표시</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>현재 줄 강조</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>공백 2</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>공백 4</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>공백 8</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>탭</translation>
+    </message>
+    <message>
+        <source>整形のインデント</source>
+        <translation>서식 들여쓰기</translation>
+    </message>
+    <message>
+        <source>補完を有効にする</source>
+        <translation>자동 완성 사용</translation>
+    </message>
+    <message>
+        <source>無効</source>
+        <translation>사용 안 함</translation>
+    </message>
+    <message>
+        <source>破壊的な文を確認</source>
+        <translation>파괴적인 문 확인</translation>
+    </message>
+    <message>
+        <source>読み取り専用</source>
+        <translation>읽기 전용</translation>
+    </message>
+    <message>
+        <source>レベル</source>
+        <translation>수준</translation>
+    </message>
+    <message>
+        <source>クエリタブの実行に適用します。確認: WHERE のない UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP を実行する前に確認します。読み取り専用: SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は送信しません。テーブルタブのコミットには影響しません。</source>
+        <translation>쿼리 탭의 실행에 적용됩니다. 확인: WHERE 없는 UPDATE / DELETE, DROP, TRUNCATE, ALTER ... DROP을 실행하기 전에 확인합니다. 읽기 전용: SELECT, SHOW, DESCRIBE, EXPLAIN, USE, SET 외에는 전송하지 않습니다. 테이블 탭의 커밋에는 영향이 없습니다.</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>명령</translation>
+    </message>
+    <message>
+        <source>ショートカット</source>
+        <translation>단축키</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>연결</translation>
+    </message>
+    <message>
+        <source>保存したクエリ</source>
+        <translation>저장한 쿼리</translation>
+    </message>
 </context>
 <context>
     <name>SqlEditorTab</name>
@@ -1576,10 +1955,6 @@ TLS: %2</translation>
     <message>
         <source>実行中…</source>
         <translation>실행 중…</translation>
-    </message>
-    <message>
-        <source>%1 文目でエラーが発生しました</source>
-        <translation>%1번째 문에서 오류가 발생했습니다</translation>
     </message>
     <message>
         <source>エラー&#x3000;%1 ms</source>
@@ -1674,6 +2049,102 @@ TLS: %2</translation>
     <message>
         <source>INSERT 文</source>
         <translation>INSERT 문</translation>
+    </message>
+    <message>
+        <source>実行のメニュー</source>
+        <translation>실행 메뉴</translation>
+    </message>
+    <message>
+        <source>すべて実行</source>
+        <translation>모두 실행</translation>
+    </message>
+    <message>
+        <source>クエリに追加</source>
+        <translation>쿼리에 추가</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存…</source>
+        <translation>SQL을 파일로 저장…</translation>
+    </message>
+    <message>
+        <source>整形のメニュー</source>
+        <translation>서식 메뉴</translation>
+    </message>
+    <message>
+        <source>圧縮</source>
+        <translation>압축</translation>
+    </message>
+    <message>
+        <source>インデント</source>
+        <translation>들여쓰기</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>공백 2칸</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>공백 4칸</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>공백 8칸</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>탭</translation>
+    </message>
+    <message>
+        <source>結果の最大行数</source>
+        <translation>결과 최대 행 수</translation>
+    </message>
+    <message>
+        <source>エディタの設定</source>
+        <translation>편집기 설정</translation>
+    </message>
+    <message>
+        <source>結果 %1</source>
+        <translation>결과 %1</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存</source>
+        <translation>SQL을 파일로 저장</translation>
+    </message>
+    <message>
+        <source>保存できません</source>
+        <translation>저장할 수 없습니다</translation>
+    </message>
+    <message>
+        <source>制限なし</source>
+        <translation>제한 없음</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>글꼴 크기</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>줄 바꿈</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>보이지 않는 문자 표시</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>현재 줄 강조</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>안전 모드</translation>
+    </message>
+    <message>
+        <source>読み取り専用モードです。SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は実行できません。</source>
+        <translation>읽기 전용 모드입니다. SELECT, SHOW, DESCRIBE, EXPLAIN, USE, SET 외에는 실행할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>%1 を実行しますか？</source>
+        <translation>%1을(를) 실행하시겠습니까?</translation>
     </message>
 </context>
 <context>
@@ -1770,10 +2241,6 @@ TLS: %2</translation>
         <translation>인덱스 추가…</translation>
     </message>
     <message>
-        <source>編集…</source>
-        <translation>편집…</translation>
-    </message>
-    <message>
         <source>削除を取り消す</source>
         <translation>삭제 취소</translation>
     </message>
@@ -1784,6 +2251,26 @@ TLS: %2</translation>
     <message>
         <source>インデックスを削除</source>
         <translation>인덱스 삭제</translation>
+    </message>
+    <message>
+        <source>列を複製</source>
+        <translation>열 복제</translation>
+    </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>열 이름 복사</translation>
+    </message>
+    <message>
+        <source>行をコピー</source>
+        <translation>행 복사</translation>
+    </message>
+    <message>
+        <source>インデックスを編集…</source>
+        <translation>인덱스 편집…</translation>
+    </message>
+    <message>
+        <source>インデックス名をコピー</source>
+        <translation>인덱스 이름 복사</translation>
     </message>
 </context>
 <context>
@@ -2082,12 +2569,188 @@ TLS: %2</translation>
         <source>並べ替えを解除</source>
         <translation>정렬 해제</translation>
     </message>
+    <message>
+        <source>この列でフィルタリング</source>
+        <translation>이 열로 필터링</translation>
+    </message>
+    <message>
+        <source>列幅を自動調整</source>
+        <translation>열 너비 자동 조정</translation>
+    </message>
+    <message>
+        <source>列の位置をリセット</source>
+        <translation>열 위치 초기화</translation>
+    </message>
+    <message>
+        <source>列の全値をコピー</source>
+        <translation>열의 모든 값 복사</translation>
+    </message>
+    <message>
+        <source>ペースト</source>
+        <translation>붙여넣기</translation>
+    </message>
+    <message>
+        <source>値を拡大表示</source>
+        <translation>값 확대 표시</translation>
+    </message>
+    <message>
+        <source>クイックフィルター</source>
+        <translation>빠른 필터</translation>
+    </message>
+    <message>
+        <source>%1 = 値</source>
+        <translation>%1 = 값</translation>
+    </message>
+    <message>
+        <source>%1 ≠ 値</source>
+        <translation>%1 ≠ 값</translation>
+    </message>
+    <message>
+        <source>%1 を含む</source>
+        <translation>%1 포함</translation>
+    </message>
+    <message>
+        <source>%1 IS NULL</source>
+        <translation>%1 IS NULL</translation>
+    </message>
+    <message>
+        <source>%1 IS NOT NULL</source>
+        <translation>%1 IS NOT NULL</translation>
+    </message>
+    <message>
+        <source>空文字にする</source>
+        <translation>빈 문자열로 만들기</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>새로고침</translation>
+    </message>
+    <message>
+        <source>ページを書き出す</source>
+        <translation>이 페이지 내보내기</translation>
+    </message>
+    <message>
+        <source>＋ トリガー</source>
+        <translation>＋ 트리거</translation>
+    </message>
+    <message>
+        <source>削除</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <source>トリガーを削除</source>
+        <translation>트리거 삭제</translation>
+    </message>
+    <message>
+        <source>トリガー「%1」を削除しますか？</source>
+        <translation>트리거 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>この操作は元に戻せません。</source>
+        <translation>이 작업은 되돌릴 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>実行できませんでした</source>
+        <translation>실행할 수 없습니다</translation>
+    </message>
+    <message>
+        <source>タイミング</source>
+        <translation>시점</translation>
+    </message>
+    <message>
+        <source>イベント</source>
+        <translation>이벤트</translation>
+    </message>
+    <message>
+        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <translation>엔진: %1  AUTO_INCREMENT: %2  예상 행 수: %3  생성 시각: %4</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
     <message>
         <source>キャンセル</source>
         <translation>취소</translation>
+    </message>
+    <message>
+        <source>参照…</source>
+        <translation>찾아보기…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>파일</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>형식</translation>
+    </message>
+    <message>
+        <source>列の選択</source>
+        <translation>열 선택</translation>
+    </message>
+    <message>
+        <source>カンマ</source>
+        <translation>쉼표</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>탭</translation>
+    </message>
+    <message>
+        <source>セミコロン</source>
+        <translation>세미콜론</translation>
+    </message>
+    <message>
+        <source>パイプ</source>
+        <translation>파이프</translation>
+    </message>
+    <message>
+        <source>ダブル</source>
+        <translation>큰따옴표</translation>
+    </message>
+    <message>
+        <source>シングル</source>
+        <translation>작은따옴표</translation>
+    </message>
+    <message>
+        <source>なし</source>
+        <translation>없음</translation>
+    </message>
+    <message>
+        <source>ヘッダー行を含める</source>
+        <translation>머리글 행 포함</translation>
+    </message>
+    <message>
+        <source>空欄</source>
+        <translation>빈칸</translation>
+    </message>
+    <message>
+        <source>区切り文字</source>
+        <translation>구분 문자</translation>
+    </message>
+    <message>
+        <source>引用符</source>
+        <translation>따옴표</translation>
+    </message>
+    <message>
+        <source>NULL の表現</source>
+        <translation>NULL 표현</translation>
+    </message>
+    <message>
+        <source>改行</source>
+        <translation>줄바꿈</translation>
+    </message>
+    <message>
+        <source>文字コード</source>
+        <translation>문자 인코딩</translation>
+    </message>
+    <message>
+        <source>エクスポート</source>
+        <translation>내보내기</translation>
+    </message>
+    <message>
+        <source>%1 は既にあります。上書きしますか？</source>
+        <translation>%1이(가) 이미 있습니다. 덮어쓰시겠습니까?</translation>
     </message>
 </context>
 <context>

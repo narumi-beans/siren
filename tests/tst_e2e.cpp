@@ -1087,7 +1087,7 @@ private slots:
         QueryStore queries(dir.filePath("queries.json"));
         WorkspaceContext ctx(session.get(), &queries);
         QCoreApplication::setOrganizationName("SirenTest");
-        AppSettings::setResultRowLimit(AppSettings::kMinResultRowLimit);
+        AppSettings::setResultRowLimit(1000);
         SqlEditorTab tab(&ctx);
         tab.resize(900, 600);
         tab.show();

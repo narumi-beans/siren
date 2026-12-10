@@ -10,25 +10,48 @@ namespace RowFormatter {
 
 namespace {
 
-QString csvField(const QVariant &cell)
+QString csvField(const QVariant &cell, const ExportOptions &o)
 {
-    if (!cell.isValid() || cell.isNull())
-        return {};
+    if (!cell.isValid() || cell.isNull()) {
+        switch (o.nullText) {
+        case ExportOptions::NullText::Keyword: return QStringLiteral("NULL");
+        case ExportOptions::NullText::Backslash: return QStringLiteral("\\N");
+        case ExportOptions::NullText::Empty: return {};
+        }
+    }
     QString s = displayText(cell);
-    if (s.contains(',') || s.contains('"') || s.contains('\n') || s.contains('\r')) {
-        s.replace('"', QLatin1String("\"\""));
-        s = '"' + s + '"';
+    if (!o.quote.isNull()
+        && (s.contains(o.delimiter) || s.contains(o.quote) || s.contains('\n') || s.contains('\r'))) {
+        s.replace(o.quote, QString(2, o.quote));
+        s = o.quote + s + o.quote;
     }
     return s;
 }
 
 template <typename Cells>
-QString csvLine(const Cells &cells)
+QString csvLine(const Cells &cells, const ExportOptions &o)
 {
     QStringList fields;
     for (const auto &c : cells)
-        fields << csvField(c);
-    return fields.join(',');
+        fields << csvField(c, o);
+    return fields.join(o.delimiter);
+}
+
+QString insertStatement(const QString &head, const Row &row)
+{
+    QStringList vals;
+    for (const QVariant &c : row)
+        vals << SqlText::literal(c);
+    return head + vals.join(QLatin1String(", ")) + QLatin1String(");");
+}
+
+QString insertHead(const TableRef &table, const QStringList &columns)
+{
+    QStringList cols;
+    for (const QString &c : columns)
+        cols << SqlText::quoteIdent(c);
+    const QString target = SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table);
+    return QStringLiteral("INSERT INTO %1 (%2) VALUES (").arg(target, cols.join(QLatin1String(", ")));
 }
 
 QString tsvField(const QVariant &cell)
@@ -101,6 +124,7 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
                const QStringList &keyColumns)
 {
     QStringList lines;
+    const ExportOptions csv;
     const QString target = SqlText::qualified(table.database, table.table.isEmpty() ? QStringLiteral("table") : table.table);
     switch (fmt) {
     case RowFormat::TsvWithHeader:
@@ -115,9 +139,9 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
         }
         break;
     case RowFormat::Csv:
-        lines << csvLine(columns);
+        lines << csvLine(columns, csv);
         for (const Row &row : rows)
-            lines << csvLine(row);
+            lines << csvLine(row, csv);
         break;
     case RowFormat::Json: {
         QJsonArray array;
@@ -142,15 +166,9 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
         break;
     }
     case RowFormat::Insert: {
-        QStringList cols;
-        for (const QString &c : columns)
-            cols << SqlText::quoteIdent(c);
-        for (const Row &row : rows) {
-            QStringList vals;
-            for (const QVariant &c : row)
-                vals << SqlText::literal(c);
-            lines << QStringLiteral("INSERT INTO %1 (%2) VALUES (%3);").arg(target, cols.join(", "), vals.join(", "));
-        }
+        const QString head = insertHead(table, columns);
+        for (const Row &row : rows)
+            lines << insertStatement(head, row);
         break;
     }
     case RowFormat::Update:
@@ -169,34 +187,59 @@ QString format(RowFormat fmt, const QStringList &columns, const QList<Row> &rows
 
 } // namespace RowFormatter
 
-RowWriter::RowWriter(RowFormat format, QIODevice *out) : m_format(format), m_out(out)
+RowWriter::RowWriter(RowFormat format, QIODevice *out, const ExportOptions &options)
+    : m_format(format), m_out(out), m_options(options)
 {
-    Q_ASSERT(format == RowFormat::Csv || format == RowFormat::Json);
+    Q_ASSERT(format == RowFormat::Csv || format == RowFormat::Json || format == RowFormat::Insert);
+}
+
+void RowWriter::line(const QString &text)
+{
+    m_out->write(text.toUtf8());
+    m_out->write(m_options.crlf ? "\r\n" : "\n");
 }
 
 void RowWriter::begin(const QStringList &columns)
 {
-    m_columns = columns;
-    m_out->write(m_format == RowFormat::Json ? QByteArray("[") : RowFormatter::csvLine(columns).toUtf8());
+    for (int i = 0; i < columns.size(); ++i) {
+        if (m_options.columns.isEmpty() || m_options.columns.contains(columns[i])) {
+            m_keep << i;
+            m_columns << columns[i];
+        }
+    }
+    if (m_options.bom)
+        m_out->write("\xEF\xBB\xBF");
+    switch (m_format) {
+    case RowFormat::Json: m_out->write("["); break;
+    case RowFormat::Insert: m_insertHead = RowFormatter::insertHead(m_options.table, m_columns); break;
+    default:
+        if (m_options.header)
+            line(RowFormatter::csvLine(m_columns, m_options));
+    }
 }
 
 void RowWriter::row(const Row &row)
 {
+    Row kept;
+    for (int i : m_keep)
+        kept << row.value(i);
     if (m_format == RowFormat::Csv) {
-        m_out->write("\n");
-        m_out->write(RowFormatter::csvLine(row).toUtf8());
+        line(RowFormatter::csvLine(kept, m_options));
+    } else if (m_format == RowFormat::Insert) {
+        line(RowFormatter::insertStatement(m_insertHead, kept));
     } else {
         // One element of QJsonDocument's indented array: the object's own lines, one level in.
-        QByteArray object = QJsonDocument(RowFormatter::jsonObject(m_columns, row)).toJson(QJsonDocument::Indented);
+        QByteArray object = QJsonDocument(RowFormatter::jsonObject(m_columns, kept)).toJson(QJsonDocument::Indented);
         object.chop(1);
-        object.replace("\n", "\n    ");
-        m_out->write(m_rows == 0 ? "\n    " : ",\n    ");
-        m_out->write(object);
+        QByteArray text = (m_rows == 0 ? "\n    " : ",\n    ") + object.replace("\n", "\n    ");
+        // A raw newline in JSON is always a line end; the ones inside strings are escaped.
+        m_out->write(m_options.crlf ? text.replace("\n", "\r\n") : text);
     }
     ++m_rows;
 }
 
 void RowWriter::end()
 {
-    m_out->write(m_format == RowFormat::Json ? "\n]\n" : "\n");
+    if (m_format == RowFormat::Json)
+        m_out->write(m_options.crlf ? "\r\n]\r\n" : "\n]\n");
 }

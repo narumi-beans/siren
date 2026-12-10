@@ -26,12 +26,27 @@ QString format(RowFormat format, const QStringList &columns, const QList<Row> &r
 
 } // namespace RowFormatter
 
+// How a data export is written. The defaults give the plain comma-separated file.
+struct ExportOptions {
+    enum class NullText { Empty, Keyword, Backslash };  // "", NULL, \N
+
+    QChar delimiter = QLatin1Char(',');  // CSV
+    QChar quote = QLatin1Char('"');      // CSV; a null QChar quotes nothing
+    bool header = true;                  // CSV
+    NullText nullText = NullText::Empty; // CSV; JSON always has null, SQL always NULL
+    bool crlf = false;                   // line ends
+    bool bom = false;                    // UTF-8 byte order mark first
+    QStringList columns;                 // the ones to write, in the result's order; empty: all
+    TableRef table;                      // SQL: the INSERT target
+};
+
 // Writes rows to a device one at a time, for results too large to format in memory.
-// The bytes are those of RowFormatter::format(format, columns, rows) plus a final newline.
+// With default options the bytes are those of RowFormatter::format(format, columns, rows) plus
+// a final newline.
 class RowWriter {
 public:
-    // format is RowFormat::Csv or RowFormat::Json.
-    RowWriter(RowFormat format, QIODevice *out);
+    // format is RowFormat::Csv, Json or Insert.
+    RowWriter(RowFormat format, QIODevice *out, const ExportOptions &options = {});
 
     void begin(const QStringList &columns);
     void row(const Row &row);
@@ -39,8 +54,13 @@ public:
     qint64 rowCount() const { return m_rows; }
 
 private:
+    void line(const QString &text);
+
     RowFormat m_format;
     QIODevice *m_out;
-    QStringList m_columns;
+    ExportOptions m_options;
+    QList<int> m_keep;      // indexes of the columns written
+    QStringList m_columns;  // their names
+    QString m_insertHead;
     qint64 m_rows = 0;
 };

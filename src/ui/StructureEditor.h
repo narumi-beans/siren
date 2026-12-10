@@ -61,6 +61,7 @@ private:
     QList<int> selectedSourceRows() const;
     void selectSourceRow(int row, int column);
     void setSelectedDropped(bool dropped);
+    void copySelected(int column, bool wholeRow);
     void loadReadOnlyColumns(quint64 request);
     void loadCharsetLists();
     void openIndexDialog(int sourceRow);

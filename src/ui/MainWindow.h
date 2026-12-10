@@ -3,10 +3,12 @@
 #include "ui/AppMenu.h"
 
 #include <QMainWindow>
+#include <QPointer>
 
 class DbSession;
 class LeftPane;
 class QAbstractButton;
+class QDialog;
 class QueryStore;
 class RightPane;
 class SqlHighlighter;
@@ -29,6 +31,8 @@ public:
     bool canRun(Command command) const override;
     bool isChecked(Command command) const override;
     void run(Command command) override;
+    // Reads a UTF-8 SQL file into a new query tab named after it, and remembers it as a recent file.
+    void openFile(const QString &path) override;
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -41,8 +45,11 @@ private:
     void updateChangeButtons();
     void commitCurrent();
     void openDatabaseDialog();
-    void openSql(const QString &sql);
+    void openSql(const QString &sql, int cursor = -1);
     void previewChanges();
+    void showProcessList();
+    void showDatabaseSearch();
+    void showQuickOpen();
     QAbstractButton *paneToggle(Command command) const;
 
     Ui::MainWindow *ui;
@@ -53,4 +60,6 @@ private:
     WorkTabs *m_work;
     RightPane *m_right;
     SqlHighlighter *m_consoleHighlighter;
+    QPointer<QDialog> m_processes;
+    QPointer<QDialog> m_search;
 };

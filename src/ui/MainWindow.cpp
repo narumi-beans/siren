@@ -1,13 +1,16 @@
 #include "ui/MainWindow.h"
 
+#include "core/AppSettings.h"
 #include "core/QueryStore.h"
 #include "core/SqlText.h"
 #include "db/DbSession.h"
 #include "ui/ConnectionDialogs.h"
 #include "ui/LeftPane.h"
 #include "ui/RightPane.h"
+#include "ui/SqlEditorTab.h"
 #include "ui/SqlHighlighter.h"
 #include "ui/TableTab.h"
+#include "ui/ToolDialogs.h"
 #include "ui/Theme.h"
 #include "ui/WorkTabs.h"
 #include "ui/WorkspaceContext.h"
@@ -16,6 +19,8 @@
 #include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFile>
+#include <QFileDialog>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QScrollBar>
@@ -58,6 +63,10 @@ MainWindow::MainWindow(DbSession *session, QWidget *parent)
 
     connect(m_ctx, &WorkspaceContext::openDatabaseRequested, this, &MainWindow::openDatabaseDialog);
     connect(m_ctx, &WorkspaceContext::openTableRequested, m_work, &WorkTabs::openTable);
+    connect(m_ctx, &WorkspaceContext::openStructureRequested, this, [this](const QString &table) {
+        if (TableTab *tab = m_work->openTable(table))
+            tab->showStructure();
+    });
     connect(m_ctx, &WorkspaceContext::openSqlRequested, this, &MainWindow::openSql);
     connect(m_ctx, &WorkspaceContext::showDetailsRequested, this, [this] {
         ui->toggleRightPaneButton->setChecked(true);
@@ -107,7 +116,16 @@ bool MainWindow::canRun(Command command) const
     switch (command) {
     case Command::NewQueryTab:
     case Command::OpenDatabase:
+    case Command::OpenSqlFile:
+    case Command::ProcessList:
         return true;
+    case Command::SaveSqlAs:
+        return m_work->currentQuery() != nullptr;
+    case Command::ImportSqlFile:
+    case Command::ExportDatabase:
+    case Command::SearchDatabase:
+    case Command::QuickOpen:
+        return !m_session->database().isEmpty();
     case Command::Commit: {
         const TableTab *table = m_work->currentTable();
         return table && table->hasPendingChanges();
@@ -130,6 +148,22 @@ void MainWindow::run(Command command)
     switch (command) {
     case Command::NewQueryTab: m_work->newQueryTab(); break;
     case Command::OpenDatabase: openDatabaseDialog(); break;
+    case Command::OpenSqlFile: {
+        const QString path =
+            QFileDialog::getOpenFileName(this, tr("SQL ファイルを開く"), {}, tr("SQL (*.sql);;すべてのファイル (*)"));
+        if (!path.isEmpty())
+            openFile(path);
+        break;
+    }
+    case Command::SaveSqlAs:
+        if (SqlEditorTab *query = m_work->currentQuery())
+            query->saveSqlFile();
+        break;
+    case Command::ImportSqlFile: m_left->importSql(); break;
+    case Command::ExportDatabase: m_left->exportDatabase(); break;
+    case Command::ProcessList: showProcessList(); break;
+    case Command::SearchDatabase: showDatabaseSearch(); break;
+    case Command::QuickOpen: showQuickOpen(); break;
     case Command::Commit: commitCurrent(); break;
     case Command::CloseTab: m_work->closeCurrentTab(); break;
     default:
@@ -138,6 +172,56 @@ void MainWindow::run(Command command)
             toggle->toggle();
         break;
     }
+}
+
+void MainWindow::openFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        AppSettings::removeRecentSqlFile(path);
+        QMessageBox::warning(this, tr("ファイルを開けません"), file.errorString());
+        return;
+    }
+    QString sql = QString::fromUtf8(file.readAll());
+    if (sql.startsWith(QChar(0xFEFF)))
+        sql.remove(0, 1);
+    AppSettings::addRecentSqlFile(path);
+    m_work->openSqlFile(path, sql);
+}
+
+void MainWindow::showProcessList()
+{
+    if (!m_processes) {
+        m_processes = new ProcessListDialog(m_session, this);
+        m_processes->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_processes->show();
+    m_processes->raise();
+}
+
+void MainWindow::showDatabaseSearch()
+{
+    if (!m_search) {
+        auto *dialog = new DatabaseSearchDialog(m_session, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(dialog, &DatabaseSearchDialog::resultActivated, this,
+                [this](const QString &table, const QString &column, const QString &value, bool exact) {
+                    if (TableTab *tab = m_work->openTable(table))
+                        tab->filterBy(column, exact ? FilterOp::Eq : FilterOp::Contains, value);
+                });
+        m_search = dialog;
+    }
+    m_search->show();
+    m_search->raise();
+}
+
+void MainWindow::showQuickOpen()
+{
+    auto *dialog = new QuickOpenDialog(m_left->allTables(), m_queries->savedQueries(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QuickOpenDialog::tableChosen, m_work, &WorkTabs::openTable);
+    connect(dialog, &QuickOpenDialog::queryChosen, this, [this](const QString &sql) { openSql(sql); });
+    dialog->show();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -279,14 +363,14 @@ void MainWindow::openDatabaseDialog()
     });
 }
 
-void MainWindow::openSql(const QString &sql)
+void MainWindow::openSql(const QString &sql, int cursor)
 {
     if (m_session->database().isEmpty() && sql.isEmpty()) {
         openDatabaseDialog();
         if (m_session->database().isEmpty())
             return;
     }
-    m_work->openSql(sql);
+    m_work->openSql(sql, cursor);
 }
 
 void MainWindow::previewChanges()

@@ -150,6 +150,50 @@
         <source>ライセンス</source>
         <translation>许可证</translation>
     </message>
+    <message>
+        <source>移動</source>
+        <translation>转到</translation>
+    </message>
+    <message>
+        <source>ツール</source>
+        <translation>工具</translation>
+    </message>
+    <message>
+        <source>最近使ったファイル</source>
+        <translation>最近使用的文件</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く…</source>
+        <translation>打开 SQL 文件…</translation>
+    </message>
+    <message>
+        <source>履歴を消去</source>
+        <translation>清除历史记录</translation>
+    </message>
+    <message>
+        <source>SQL を別名で保存…</source>
+        <translation>SQL 另存为…</translation>
+    </message>
+    <message>
+        <source>SQL ファイルをインポート…</source>
+        <translation>导入 SQL 文件…</translation>
+    </message>
+    <message>
+        <source>データベース全体をエクスポート（SQL）…</source>
+        <translation>导出整个数据库（SQL）…</translation>
+    </message>
+    <message>
+        <source>クイックオープン…</source>
+        <translation>快速打开…</translation>
+    </message>
+    <message>
+        <source>プロセス一覧…</source>
+        <translation>进程列表…</translation>
+    </message>
+    <message>
+        <source>データベース内を検索…</source>
+        <translation>在数据库中搜索…</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -353,6 +397,65 @@ ERROR %4: %5
     <message>
         <source>%L1 文を実行しました</source>
         <translation>已执行 %L1 条语句</translation>
+    </message>
+</context>
+<context>
+    <name>DatabaseSearchDialog</name>
+    <message>
+        <source>データベース内を検索</source>
+        <translation>在数据库中搜索</translation>
+    </message>
+    <message>
+        <source>探す文字列</source>
+        <translation>要查找的文本</translation>
+    </message>
+    <message>
+        <source>部分一致</source>
+        <translation>部分匹配</translation>
+    </message>
+    <message>
+        <source>完全一致</source>
+        <translation>完全匹配</translation>
+    </message>
+    <message>
+        <source>検索</source>
+        <translation>搜索</translation>
+    </message>
+    <message>
+        <source>停止</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>表</translation>
+    </message>
+    <message>
+        <source>カラム</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <source>件数</source>
+        <translation>命中数</translation>
+    </message>
+    <message>
+        <source>ダブルクリックで、そのカラムで絞り込んだテーブルを開きます。</source>
+        <translation>双击以打开按该列筛选的表。</translation>
+    </message>
+    <message>
+        <source>停止しました（%1 / %2 カラム）</source>
+        <translation>已停止（%1 / %2 列）</translation>
+    </message>
+    <message>
+        <source>カラムを調べています…</source>
+        <translation>正在检查列…</translation>
+    </message>
+    <message>
+        <source>完了: %1 カラムを調べ、%2 カラムに見つかりました。</source>
+        <translation>完成：检查了 %1 列，在 %2 列中找到。</translation>
+    </message>
+    <message>
+        <source>検索中… %1 / %2 カラム</source>
+        <translation>搜索中… %1 / %2 列</translation>
     </message>
 </context>
 <context>
@@ -851,6 +954,68 @@ ERROR %4: %5
         <source>%L1 文を実行しました。</source>
         <translation>已执行 %L1 条语句。</translation>
     </message>
+    <message>
+        <source>名前を変更できません</source>
+        <translation>无法重命名</translation>
+    </message>
+    <message>
+        <source>「%1」という名前のテーブルは既にあります。</source>
+        <translation>已存在名为“%1”的表。</translation>
+    </message>
+    <message>
+        <source>固定済み</source>
+        <translation>已固定</translation>
+    </message>
+    <message>
+        <source>テーブルを開く</source>
+        <translation>打开表</translation>
+    </message>
+    <message>
+        <source>構造を開く</source>
+        <translation>打开结构</translation>
+    </message>
+    <message>
+        <source>スクリプトをコピー</source>
+        <translation>复制脚本</translation>
+    </message>
+    <message>
+        <source>SELECT 先頭 100 行</source>
+        <translation>SELECT 前 100 行</translation>
+    </message>
+    <message>
+        <source>固定を解除</source>
+        <translation>取消固定</translation>
+    </message>
+    <message>
+        <source>先頭に固定</source>
+        <translation>固定到顶部</translation>
+    </message>
+    <message>
+        <source>項目の概要</source>
+        <translation>项目概览</translation>
+    </message>
+    <message>
+        <source>項目の概要 — %1</source>
+        <translation>项目概览 — %1</translation>
+    </message>
+    <message>
+        <source>エンジン: %1
+推定行数: %2
+データサイズ: %3
+インデックスサイズ: %4
+照合順序: %5
+コメント: %6
+作成日時: %7
+更新日時: %8</source>
+        <translation>引擎：%1
+估计行数：%2
+数据大小：%3
+索引大小：%4
+排序规则：%5
+注释：%6
+创建时间：%7
+更新时间：%8</translation>
+    </message>
 </context>
 <context>
     <name>LicensesDialog</name>
@@ -1064,6 +1229,18 @@ SQL の作成を頼めます</source>
     <message>
         <source>テーブルを選ぶか、SQL エディタを開いてください</source>
         <translation>请选择表，或打开 SQL 编辑器</translation>
+    </message>
+    <message>
+        <source>SQL ファイルを開く</source>
+        <translation>打开 SQL 文件</translation>
+    </message>
+    <message>
+        <source>SQL (*.sql);;すべてのファイル (*)</source>
+        <translation>SQL (*.sql);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>ファイルを開けません</source>
+        <translation>无法打开文件</translation>
     </message>
 </context>
 <context>
@@ -1429,10 +1606,92 @@ TLS：%2</translation>
     </message>
 </context>
 <context>
+    <name>ProcessListDialog</name>
+    <message>
+        <source>プロセス一覧</source>
+        <translation>进程列表</translation>
+    </message>
+    <message>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <source>ユーザー</source>
+        <translation>用户</translation>
+    </message>
+    <message>
+        <source>ホスト</source>
+        <translation>主机</translation>
+    </message>
+    <message>
+        <source>DB</source>
+        <translation>数据库</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>命令</translation>
+    </message>
+    <message>
+        <source>時間</source>
+        <translation>时间</translation>
+    </message>
+    <message>
+        <source>状態</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>SQL</source>
+        <translation>SQL</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>2 秒ごとに自動更新</source>
+        <translation>每 2 秒自动刷新</translation>
+    </message>
+    <message>
+        <source>終了</source>
+        <translation>终止</translation>
+    </message>
+    <message>
+        <source>%1 件</source>
+        <translation>%1 项</translation>
+    </message>
+    <message>
+        <source>プロセスを終了</source>
+        <translation>终止进程</translation>
+    </message>
+    <message>
+        <source>プロセス %1 を終了しますか？</source>
+        <translation>是否终止进程 %1？</translation>
+    </message>
+    <message>
+        <source>プロセスを終了できません</source>
+        <translation>无法终止进程</translation>
+    </message>
+</context>
+<context>
     <name>QPlatformTheme</name>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>QuickOpenDialog</name>
+    <message>
+        <source>クイックオープン</source>
+        <translation>快速打开</translation>
+    </message>
+    <message>
+        <source>テーブルや保存したクエリを探す</source>
+        <translation>查找表和已保存的查询</translation>
+    </message>
+    <message>
+        <source>%1（クエリ）</source>
+        <translation>%1（查询）</translation>
     </message>
 </context>
 <context>
@@ -1546,6 +1805,126 @@ TLS：%2</translation>
 
 %1</translation>
     </message>
+    <message>
+        <source>制限なし</source>
+        <translation>无限制</translation>
+    </message>
+    <message>
+        <source>開く</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>一般</source>
+        <translation>常规</translation>
+    </message>
+    <message>
+        <source>テーブル</source>
+        <translation>表</translation>
+    </message>
+    <message>
+        <source>エディタ</source>
+        <translation>编辑器</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>安全模式</translation>
+    </message>
+    <message>
+        <source>キーマップ</source>
+        <translation>快捷键</translation>
+    </message>
+    <message>
+        <source>保存場所</source>
+        <translation>保存位置</translation>
+    </message>
+    <message>
+        <source>ページあたりの行数</source>
+        <translation>每页行数</translation>
+    </message>
+    <message>
+        <source>次にデータを読み込むときから反映されます。</source>
+        <translation>下次加载数据时生效。</translation>
+    </message>
+    <message>
+        <source>削除前に確認する</source>
+        <translation>删除前确认</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>字体大小</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>自动换行</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>显示不可见字符</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>高亮当前行</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>2 个空格</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>4 个空格</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>8 个空格</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>制表符</translation>
+    </message>
+    <message>
+        <source>整形のインデント</source>
+        <translation>格式化缩进</translation>
+    </message>
+    <message>
+        <source>補完を有効にする</source>
+        <translation>启用自动补全</translation>
+    </message>
+    <message>
+        <source>無効</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>破壊的な文を確認</source>
+        <translation>确认破坏性语句</translation>
+    </message>
+    <message>
+        <source>読み取り専用</source>
+        <translation>只读</translation>
+    </message>
+    <message>
+        <source>レベル</source>
+        <translation>级别</translation>
+    </message>
+    <message>
+        <source>クエリタブの実行に適用します。確認: WHERE のない UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP を実行する前に確認します。読み取り専用: SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は送信しません。テーブルタブのコミットには影響しません。</source>
+        <translation>适用于查询标签页的执行。确认：执行没有 WHERE 的 UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP 之前会先确认。只读：除 SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 外不会发送任何语句。表标签页的提交不受影响。</translation>
+    </message>
+    <message>
+        <source>コマンド</source>
+        <translation>命令</translation>
+    </message>
+    <message>
+        <source>ショートカット</source>
+        <translation>快捷键</translation>
+    </message>
+    <message>
+        <source>接続</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <source>保存したクエリ</source>
+        <translation>已保存的查询</translation>
+    </message>
 </context>
 <context>
     <name>SqlEditorTab</name>
@@ -1576,10 +1955,6 @@ TLS：%2</translation>
     <message>
         <source>実行中…</source>
         <translation>正在执行…</translation>
-    </message>
-    <message>
-        <source>%1 文目でエラーが発生しました</source>
-        <translation>第 %1 条语句出错</translation>
     </message>
     <message>
         <source>エラー&#x3000;%1 ms</source>
@@ -1674,6 +2049,102 @@ TLS：%2</translation>
     <message>
         <source>INSERT 文</source>
         <translation>INSERT 语句</translation>
+    </message>
+    <message>
+        <source>実行のメニュー</source>
+        <translation>运行菜单</translation>
+    </message>
+    <message>
+        <source>すべて実行</source>
+        <translation>全部运行</translation>
+    </message>
+    <message>
+        <source>クエリに追加</source>
+        <translation>添加到查询</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存…</source>
+        <translation>将 SQL 保存到文件…</translation>
+    </message>
+    <message>
+        <source>整形のメニュー</source>
+        <translation>格式化菜单</translation>
+    </message>
+    <message>
+        <source>圧縮</source>
+        <translation>压缩</translation>
+    </message>
+    <message>
+        <source>インデント</source>
+        <translation>缩进</translation>
+    </message>
+    <message>
+        <source>スペース 2</source>
+        <translation>2 个空格</translation>
+    </message>
+    <message>
+        <source>スペース 4</source>
+        <translation>4 个空格</translation>
+    </message>
+    <message>
+        <source>スペース 8</source>
+        <translation>8 个空格</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>制表符</translation>
+    </message>
+    <message>
+        <source>結果の最大行数</source>
+        <translation>结果最大行数</translation>
+    </message>
+    <message>
+        <source>エディタの設定</source>
+        <translation>编辑器设置</translation>
+    </message>
+    <message>
+        <source>結果 %1</source>
+        <translation>结果 %1</translation>
+    </message>
+    <message>
+        <source>SQL をファイルに保存</source>
+        <translation>将 SQL 保存到文件</translation>
+    </message>
+    <message>
+        <source>保存できません</source>
+        <translation>无法保存</translation>
+    </message>
+    <message>
+        <source>制限なし</source>
+        <translation>无限制</translation>
+    </message>
+    <message>
+        <source>フォントサイズ</source>
+        <translation>字体大小</translation>
+    </message>
+    <message>
+        <source>行の折り返し</source>
+        <translation>自动换行</translation>
+    </message>
+    <message>
+        <source>不可視文字の表示</source>
+        <translation>显示不可见字符</translation>
+    </message>
+    <message>
+        <source>現在の行を強調</source>
+        <translation>高亮当前行</translation>
+    </message>
+    <message>
+        <source>セーフモード</source>
+        <translation>安全模式</translation>
+    </message>
+    <message>
+        <source>読み取り専用モードです。SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は実行できません。</source>
+        <translation>当前为只读模式。只能执行 SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET。</translation>
+    </message>
+    <message>
+        <source>%1 を実行しますか？</source>
+        <translation>要执行 %1 吗？</translation>
     </message>
 </context>
 <context>
@@ -1770,10 +2241,6 @@ TLS：%2</translation>
         <translation>添加索引…</translation>
     </message>
     <message>
-        <source>編集…</source>
-        <translation>编辑…</translation>
-    </message>
-    <message>
         <source>削除を取り消す</source>
         <translation>撤销删除</translation>
     </message>
@@ -1784,6 +2251,26 @@ TLS：%2</translation>
     <message>
         <source>インデックスを削除</source>
         <translation>删除索引</translation>
+    </message>
+    <message>
+        <source>列を複製</source>
+        <translation>复制列</translation>
+    </message>
+    <message>
+        <source>列名をコピー</source>
+        <translation>复制列名</translation>
+    </message>
+    <message>
+        <source>行をコピー</source>
+        <translation>复制行</translation>
+    </message>
+    <message>
+        <source>インデックスを編集…</source>
+        <translation>编辑索引…</translation>
+    </message>
+    <message>
+        <source>インデックス名をコピー</source>
+        <translation>复制索引名</translation>
     </message>
 </context>
 <context>
@@ -2082,12 +2569,188 @@ TLS：%2</translation>
         <source>並べ替えを解除</source>
         <translation>取消排序</translation>
     </message>
+    <message>
+        <source>この列でフィルタリング</source>
+        <translation>按此列筛选</translation>
+    </message>
+    <message>
+        <source>列幅を自動調整</source>
+        <translation>自动调整列宽</translation>
+    </message>
+    <message>
+        <source>列の位置をリセット</source>
+        <translation>重置列顺序</translation>
+    </message>
+    <message>
+        <source>列の全値をコピー</source>
+        <translation>复制整列的值</translation>
+    </message>
+    <message>
+        <source>ペースト</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>値を拡大表示</source>
+        <translation>放大显示值</translation>
+    </message>
+    <message>
+        <source>クイックフィルター</source>
+        <translation>快速筛选</translation>
+    </message>
+    <message>
+        <source>%1 = 値</source>
+        <translation>%1 = 值</translation>
+    </message>
+    <message>
+        <source>%1 ≠ 値</source>
+        <translation>%1 ≠ 值</translation>
+    </message>
+    <message>
+        <source>%1 を含む</source>
+        <translation>%1 包含值</translation>
+    </message>
+    <message>
+        <source>%1 IS NULL</source>
+        <translation>%1 IS NULL</translation>
+    </message>
+    <message>
+        <source>%1 IS NOT NULL</source>
+        <translation>%1 IS NOT NULL</translation>
+    </message>
+    <message>
+        <source>空文字にする</source>
+        <translation>设为空字符串</translation>
+    </message>
+    <message>
+        <source>更新</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>ページを書き出す</source>
+        <translation>导出当前页</translation>
+    </message>
+    <message>
+        <source>＋ トリガー</source>
+        <translation>＋ 触发器</translation>
+    </message>
+    <message>
+        <source>削除</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>トリガーを削除</source>
+        <translation>删除触发器</translation>
+    </message>
+    <message>
+        <source>トリガー「%1」を削除しますか？</source>
+        <translation>要删除触发器“%1”吗？</translation>
+    </message>
+    <message>
+        <source>この操作は元に戻せません。</source>
+        <translation>此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>実行できませんでした</source>
+        <translation>无法执行</translation>
+    </message>
+    <message>
+        <source>タイミング</source>
+        <translation>时机</translation>
+    </message>
+    <message>
+        <source>イベント</source>
+        <translation>事件</translation>
+    </message>
+    <message>
+        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <translation>引擎: %1  AUTO_INCREMENT: %2  预估行数: %3  创建时间: %4</translation>
+    </message>
 </context>
 <context>
     <name>TransferUi</name>
     <message>
         <source>キャンセル</source>
         <translation>取消</translation>
+    </message>
+    <message>
+        <source>参照…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>ファイル</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>形式</source>
+        <translation>格式</translation>
+    </message>
+    <message>
+        <source>列の選択</source>
+        <translation>选择列</translation>
+    </message>
+    <message>
+        <source>カンマ</source>
+        <translation>逗号</translation>
+    </message>
+    <message>
+        <source>タブ</source>
+        <translation>制表符</translation>
+    </message>
+    <message>
+        <source>セミコロン</source>
+        <translation>分号</translation>
+    </message>
+    <message>
+        <source>パイプ</source>
+        <translation>竖线</translation>
+    </message>
+    <message>
+        <source>ダブル</source>
+        <translation>双引号</translation>
+    </message>
+    <message>
+        <source>シングル</source>
+        <translation>单引号</translation>
+    </message>
+    <message>
+        <source>なし</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <source>ヘッダー行を含める</source>
+        <translation>包含标题行</translation>
+    </message>
+    <message>
+        <source>空欄</source>
+        <translation>空白</translation>
+    </message>
+    <message>
+        <source>区切り文字</source>
+        <translation>分隔符</translation>
+    </message>
+    <message>
+        <source>引用符</source>
+        <translation>引号</translation>
+    </message>
+    <message>
+        <source>NULL の表現</source>
+        <translation>NULL 的表示</translation>
+    </message>
+    <message>
+        <source>改行</source>
+        <translation>换行符</translation>
+    </message>
+    <message>
+        <source>文字コード</source>
+        <translation>字符编码</translation>
+    </message>
+    <message>
+        <source>エクスポート</source>
+        <translation>导出</translation>
+    </message>
+    <message>
+        <source>%1 は既にあります。上書きしますか？</source>
+        <translation>%1 已存在。要覆盖吗？</translation>
     </message>
 </context>
 <context>

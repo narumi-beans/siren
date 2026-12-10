@@ -27,6 +27,7 @@ public:
     void setCredentialStore(SecretStore *store, SecretLocation location);
     SecretLocation secretLocation() const { return m_location; }
 
+    QString filePath() const { return m_filePath; }
     static QString defaultFilePath();  // <AppConfigLocation>/connections.json
 
     bool load(QString *error = nullptr);

@@ -22,9 +22,11 @@ public:
     WorkTabs(Ui::MainWindow *ui, WorkspaceContext *ctx, QObject *parent = nullptr);
 
     // Switches to the tab of this table in the current database, or opens one.
-    void openTable(const QString &table);
+    TableTab *openTable(const QString &table);
     // Non-empty sql: a new query tab. Empty: focus a query tab, creating one if needed.
-    void openSql(const QString &sql);
+    void openSql(const QString &sql, int cursor = -1);
+    // A new query tab named after the file.
+    void openSqlFile(const QString &path, const QString &sql);
     void newQueryTab();
     void closeCurrentTab();
 
@@ -45,7 +47,8 @@ signals:
 
 private:
     int addPage(QWidget *page, const QIcon &icon, const QString &title);
-    SqlEditorTab *addQueryTab(const QString &sql);
+    SqlEditorTab *addQueryTab(const QString &sql, int cursor = -1, const QString &title = {});
+    void onTableRenamed(const QString &table, const QString &name, QWidget *origin);
     bool closeTab(int index);  // false when the tab is kept
     void showTabMenu(const QPoint &pos);
     void removePage(QWidget *page);
@@ -61,5 +64,6 @@ private:
     QTabBar *m_tabBar = nullptr;
     QPointer<TableTab> m_activeTable;
     QPointer<SqlEditorTab> m_lastQuery;
+    QPointer<SqlEditorTab> m_activeQuery;
     int m_nextQueryNumber = 1;
 };
