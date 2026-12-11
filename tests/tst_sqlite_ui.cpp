@@ -1,7 +1,7 @@
 // The real windows on an SQLite file: registering PostgreSQL and SQLite connections, then the
 // workspace (sidebar, table tab, filter, edit and commit, read-only structure, DDL, SQL editor).
 // Needs no server; workspaceOnPostgres also runs when MAGE_TEST_POSTGRES is set, and
-// workspaceOnSqlServer when MAGE_TEST_SQLSERVER is.
+// workspaceOnSqlServer and openDatabaseDialogOnSqlServer when MAGE_TEST_SQLSERVER is.
 #include "core/ConnectionStore.h"
 #include "core/TableEditModel.h"
 #include "db/DbSession.h"
@@ -29,6 +29,7 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QComboBox>
+#include <QListView>
 #include <QHeaderView>
 #include <QtTest>
 
@@ -366,6 +367,55 @@ private slots:
         bool dropped = false;
         session->exec("DROP SCHEMA mage_ui CASCADE;", this, [&](const QueryResult &) { dropped = true; });
         QTRY_VERIFY_WITH_TIMEOUT(dropped, 15000);
+    }
+
+    // The open-database dialog on SQL Server: a selector for the server's databases above the
+    // schemas of the picked one; MAGE_TEST_SQLSERVER=host:port:user:password[:database].
+    void openDatabaseDialogOnSqlServer()
+    {
+        const QStringList server = qEnvironmentVariable("MAGE_TEST_SQLSERVER").split(':');
+        if (server.size() < 4)
+            QSKIP("MAGE_TEST_SQLSERVER is not set");
+        ConnectionConfig config;
+        config.name = "ms";
+        config.dbType = DbType::SqlServer;
+        config.host = server[0];
+        config.port = server[1].toInt();
+        config.user = server[2];
+        config.password = server[3];
+        config.database = server.value(4, "master");
+        DbSession session(config);
+        QString error = "pending";
+        session.open(this, [&](const QString &e) { error = e; });
+        QTRY_VERIFY_WITH_TIMEOUT(error != "pending", 15000);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QList<QueryResult> fixture;
+        session.execBatch({"DROP SCHEMA IF EXISTS mage_dlg;", "CREATE SCHEMA mage_dlg;"}, false, this,
+                          [&](const QList<QueryResult> &r) { fixture = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
+        QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
+
+        OpenDatabaseDialog dialog(&session);
+        dialog.show();
+        auto *combo = dialog.findChild<QComboBox *>();
+        QVERIFY(combo);
+        auto *list = child<QListView>(&dialog, "databaseList");
+        auto *create = child<QPushButton>(&dialog, "newDatabaseButton");
+        // The connection's own database is selected first, with its schemas below.
+        QTRY_VERIFY_WITH_TIMEOUT(combo->count() > 1 && combo->findText("tempdb") >= 0, 15000);
+        QCOMPARE(combo->currentText(), session.serverInfo().connectedDatabase);
+        QTRY_VERIFY_WITH_TIMEOUT(modelContains(list->model(), "mage_dlg"), 15000);
+        QVERIFY(create->isEnabled());
+
+        // Another database: its schemas replace the list and creating one is off.
+        combo->setCurrentText("tempdb");
+        QTRY_VERIFY_WITH_TIMEOUT(!modelContains(list->model(), "mage_dlg") && modelContains(list->model(), "dbo"), 15000);
+        QVERIFY(!create->isEnabled());
+        child<QPushButton>(&dialog, "openButton")->click();
+        QCOMPARE(dialog.selectedServerDatabase(), QString("tempdb"));
+        QCOMPARE(dialog.selectedDatabase(), QString("dbo"));
+
+        session.execBatch({"DROP SCHEMA IF EXISTS mage_dlg;"}, false, this, [&](const QList<QueryResult> &) {});
     }
 
     // The same window on SQL Server; MAGE_TEST_SQLSERVER=host:port:user:password[:database].
