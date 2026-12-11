@@ -181,6 +181,11 @@ QString use(DbType type, const QString &database)
     return {};
 }
 
+QString useServerDatabase(DbType type, const QString &serverDatabase)
+{
+    return type == DbType::SqlServer ? QStringLiteral("USE %1;").arg(quoteIdent(type, serverDatabase)) : QString();
+}
+
 QString currentDatabase(DbType type)
 {
     switch (type) {
@@ -408,6 +413,22 @@ QString databases(DbType type)
                               "AND name NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest') ORDER BY name;");
     }
     return {};
+}
+
+QString serverDatabases(DbType type)
+{
+    if (type != DbType::SqlServer)
+        return {};
+    return QStringLiteral("SELECT name FROM sys.databases WHERE state = 0 AND HAS_DBACCESS(name) = 1 ORDER BY name;");
+}
+
+QString schemasIn(DbType type, const QString &serverDatabase)
+{
+    if (type != DbType::SqlServer)
+        return databases(type);
+    return QStringLiteral("SELECT name FROM %1.sys.schemas WHERE schema_id < 16384 "
+                          "AND name NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest') ORDER BY name;")
+        .arg(quoteIdent(type, serverDatabase));
 }
 
 QString tables(DbType type, const QString &database)

@@ -70,6 +70,11 @@ QString newFunctionTemplate(DbType type);  // empty without Feature::Routines
 
 // --- catalog ----------------------------------------------------------------------------
 QString databases(DbType type);                                         // name
+// SQL Server only: the databases of the server, and the schemas of one of them (what databases() lists
+// for the database the connection is in).
+QString serverDatabases(DbType type);                                   // name
+QString schemasIn(DbType type, const QString &serverDatabase);          // name
+QString useServerDatabase(DbType type, const QString &serverDatabase);  // SQL Server: USE [db];
 QString tables(DbType type, const QString &database);                   // name, 'BASE TABLE' | 'VIEW'
 QString routines(DbType type, const QString &database);                 // name, 'FUNCTION' | 'PROCEDURE'
 QString columns(DbType type, const QString &database);                  // table, column, type

@@ -8,6 +8,7 @@
 class ConnectionStore;
 class DbSession;
 class QButtonGroup;
+class QComboBox;
 class QLineEdit;
 class QPushButton;
 class QSortFilterProxyModel;
@@ -146,6 +147,8 @@ public:
     ~OpenDatabaseDialog() override;
 
     QString selectedDatabase() const { return m_selected; }
+    // SQL Server: the database the chosen schema belongs to; empty for the others.
+    QString selectedServerDatabase() const { return m_serverDatabase; }
 
 private:
     void reload(const QString &select = {});
@@ -155,4 +158,6 @@ private:
     QStandardItemModel *m_model = nullptr;
     QSortFilterProxyModel *m_proxy = nullptr;
     QString m_selected;
+    QString m_serverDatabase;
+    QComboBox *m_serverCombo = nullptr;
 };

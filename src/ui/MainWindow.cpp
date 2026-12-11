@@ -368,12 +368,26 @@ void MainWindow::openDatabaseDialog()
     OpenDatabaseDialog dialog(m_session, this);
     if (dialog.exec() != QDialog::Accepted || dialog.selectedDatabase().isEmpty())
         return;
-    if (dialog.selectedDatabase() != m_session->database() && !m_work->closeTableTabs())
+    const QString serverDatabase = dialog.selectedServerDatabase();
+    const bool otherServerDatabase = !serverDatabase.isEmpty() && serverDatabase != m_session->serverInfo().connectedDatabase;
+    if ((otherServerDatabase || dialog.selectedDatabase() != m_session->database()) && !m_work->closeTableTabs())
         return;
-    m_session->useDatabase(dialog.selectedDatabase(), this, [this](const QueryResult &r) {
+    const QString schema = dialog.selectedDatabase();
+    const auto fail = [this](const QueryResult &r) {
         if (!r.ok())
             QMessageBox::warning(this, tr("データベースを開けません"), r.error);
-    });
+    };
+    if (!otherServerDatabase) {
+        m_session->useDatabase(schema, this, fail);
+        return;
+    }
+    // SQL Server: move the connection to the database first, then pick the schema in it.
+    m_session->exec(SqlDialect::useServerDatabase(m_session->config().dbType, serverDatabase), this,
+                    [this, schema, fail](const QueryResult &r) {
+                        if (!r.ok())
+                            return fail(r);
+                        m_session->useDatabase(schema, this, fail);
+                    });
 }
 
 void MainWindow::openSql(const QString &sql, int cursor)

@@ -5,6 +5,7 @@
 #include "ui/Theme.h"
 #include "ui_OpenDatabaseDialog.h"
 
+#include <QComboBox>
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QSortFilterProxyModel>
@@ -36,6 +37,8 @@ OpenDatabaseDialog::OpenDatabaseDialog(DbSession *session, QWidget *parent)
         if (name.isEmpty())
             return;
         m_selected = name;
+        if (m_serverCombo)
+            m_serverDatabase = m_serverCombo->currentText();
         accept();
     };
 
@@ -70,6 +73,31 @@ OpenDatabaseDialog::OpenDatabaseDialog(DbSession *session, QWidget *parent)
                         });
     });
 
+    if (type == DbType::SqlServer) {
+        // The "databases" below are schemas; the database they live in is picked here.
+        m_serverCombo = new QComboBox(this);
+        m_serverCombo->setToolTip(tr("データベース"));
+        ui->headerLayout->insertWidget(1, m_serverCombo);
+        const QString current = m_session->serverInfo().connectedDatabase;
+        m_session->exec(
+            SqlDialect::serverDatabases(type), this,
+            [this, current](const QueryResult &r) {
+                for (const Row &row : r.rows)
+                    m_serverCombo->addItem(row.value(0).toString());
+                if (m_serverCombo->findText(current) < 0)
+                    m_serverCombo->addItem(current);
+                m_serverCombo->setCurrentText(current);
+                connect(m_serverCombo, &QComboBox::currentTextChanged, this, [this, current](const QString &name) {
+                    // CREATE SCHEMA runs in the database the connection is in.
+                    ui->newDatabaseButton->setEnabled(name == current);
+                    ui->searchEdit->clear();
+                    reload(name == current ? QString() : QStringLiteral("dbo"));
+                });
+                reload();
+            },
+            false);
+        return;
+    }
     reload();
 }
 
@@ -81,8 +109,9 @@ OpenDatabaseDialog::~OpenDatabaseDialog()
 void OpenDatabaseDialog::reload(const QString &select)
 {
     const QString target = select.isEmpty() ? m_session->database() : select;
+    const DbType type = m_session->config().dbType;
     m_session->exec(
-        SqlDialect::databases(m_session->config().dbType), this,
+        m_serverCombo ? SqlDialect::schemasIn(type, m_serverCombo->currentText()) : SqlDialect::databases(type), this,
         [this, target](const QueryResult &r) {
             m_model->clear();
             if (!r.ok()) {
