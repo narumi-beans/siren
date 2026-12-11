@@ -2917,13 +2917,13 @@ private slots:
         for (const char *sheet : {"idle", "walk_left", "walk_right", "cast_fireball_left", "cast_fireball_right",
                                   "miscast_smoke_left", "miscast_smoke_right", "trip_fall_left", "trip_fall_right",
                                   "sleep", "eat_onigiri", "read_book", "jump", "teleport_out", "teleport_in"})
-            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(192, 48));
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(384, 96));
         for (const char *sheet : {"drop_staff", "summon_slime", "transform_frog", "mimic_chest", "sweep", "roast_sweet_potato"})
-            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(384, 48));
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(768, 96));
         for (const char *sheet : {"doze_fall", "sql_running", "sql_error", "sql_success", "drink_tea"})
-            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(336, 48));
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(672, 96));
         for (const char *ball : {"fireball_left", "fireball_right"})
-            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(ball)).size(), QSize(96, 24));
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(ball)).size(), QSize(384, 96));
 
         ConnectionStore store(m_dir.filePath("footer-connections.json"));
         SettingsDialog dialog(&store, {});
@@ -3041,18 +3041,25 @@ private slots:
         now = QTime(7, 0);
         walker.advance(33);
         QCOMPARE(walker.act(), MageWalker::Act::Eat);
-        for (int i = 0; i < 600; ++i) {
-            walker.advance(1000);
-            QCOMPARE(walker.act(), MageWalker::Act::Eat);
+        int eating = 0, other = 0;
+        for (int i = 0; i < 60 * 30; ++i) {
+            walker.advance(33);
+            QVERIFY(walker.act() != MageWalker::Act::Sleep);
+            (walker.act() == MageWalker::Act::Eat ? eating : other)++;
         }
+        QVERIFY2(eating > 300 && other > 300, qPrintable(QStringLiteral("%1 eating, %2 other").arg(eating).arg(other)));
 
         now = QTime(8, 0);
         walker.advance(30000);
         QVERIFY(walker.act() != MageWalker::Act::Eat);
 
         now = QTime(12, 30);
-        walker.advance(30000);
-        QCOMPARE(walker.act(), MageWalker::Act::Eat);
+        bool ate = false;
+        for (int i = 0; i < 60 * 30 && !ate; ++i) {
+            walker.advance(33);
+            ate = walker.act() == MageWalker::Act::Eat;
+        }
+        QVERIFY(ate);
     }
 
     void workspaceCompletionCanBeTurnedOff()

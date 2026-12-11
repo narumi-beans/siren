@@ -165,12 +165,15 @@ QFrame[role="segmented"] QToolButton:checked { background-color: #ffffff; color:
 QFrame#subTabs QToolButton:checked { background-color: #2f6fb7; color: #ffffff; }
 
 /* DB 種類のタイル（S2） */
-QToolButton#typeMySqlButton, QToolButton#typePostgresButton, QToolButton#typeSqliteButton {
-    background-color: #ffffff;
-    border: 1px solid #a8a8a8;
+QToolButton#typeMySqlButton, QToolButton#typePostgresButton, QToolButton#typeSqliteButton, QToolButton#typeSqlServerButton {
+    background-color: transparent;
+    border: 2px solid transparent;
     border-radius: 4px;
 }
-QToolButton#typeMySqlButton:checked, QToolButton#typePostgresButton:checked, QToolButton#typeSqliteButton:checked {
+QToolButton#typeMySqlButton:hover:!checked, QToolButton#typePostgresButton:hover:!checked, QToolButton#typeSqliteButton:hover:!checked, QToolButton#typeSqlServerButton:hover:!checked {
+    background-color: #f0f4f9;
+}
+QToolButton#typeMySqlButton:checked, QToolButton#typePostgresButton:checked, QToolButton#typeSqliteButton:checked, QToolButton#typeSqlServerButton:checked {
     background-color: #e3edf9;
     border: 2px solid #2f6fb7;
 }

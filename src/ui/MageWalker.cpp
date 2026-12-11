@@ -68,12 +68,23 @@ Clip clipOf(Act act)
     return {"idle", false, true, QVector<int>{700, 350, 350, 700}};
 }
 
-const QPixmap &sheet(const QString &name)
+// The frames of a sheet, cut out once. A sheet is a row of square cells; one that is drawn at twice
+// the logical size is tagged so that it stays kFrameSize big and sharp on a screen with twice the pixels.
+const QVector<QPixmap> &frames(const QString &name)
 {
-    static QHash<QString, QPixmap> cache;
+    static QHash<QString, QVector<QPixmap>> cache;
     auto it = cache.find(name);
-    if (it == cache.end())
-        it = cache.insert(name, QPixmap(QStringLiteral(":/sprites/%1.png").arg(name)));
+    if (it == cache.end()) {
+        const QPixmap sheet(QStringLiteral(":/sprites/%1.png").arg(name));
+        QVector<QPixmap> cells;
+        const int cell = sheet.height();
+        for (int x = 0; cell > 0 && x + cell <= sheet.width(); x += cell) {
+            QPixmap frame = sheet.copy(x, 0, cell, cell);
+            frame.setDevicePixelRatio(qreal(cell) / MageWalker::kFrameSize);
+            cells.append(frame);
+        }
+        it = cache.insert(name, cells);
+    }
     return it.value();
 }
 
@@ -195,7 +206,13 @@ void MageWalker::chooseNext()
     }
     switch (slotAt(m_now())) {
     case Slot::Sleep: begin(Act::Sleep); return;
-    case Slot::Meal: begin(Act::Eat); return;
+    case Slot::Meal:
+        // A meal is a bite and then something else, so that she does not look stuck on one frame.
+        if (m_act != Act::Eat) {
+            begin(Act::Eat);
+            return;
+        }
+        break;
     case Slot::Free: break;
     }
     struct Option {
@@ -315,13 +332,15 @@ void MageWalker::paintEvent(QPaintEvent *event)
         name += m_dir > 0 ? QStringLiteral("_right") : QStringLiteral("_left");
     const int frame = frameAt(clip, m_t);
     const int y = height() - kFloor - kFrameSize;
-    p.drawPixmap(QRect(int(m_x), y, kFrameSize, kFrameSize), sheet(name), QRect(frame * kFrameSize, 0, kFrameSize, kFrameSize));
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.drawPixmap(QPoint(int(m_x), y), frames(name).value(frame));
 
     for (const Ball &ball : m_balls) {
         const QString ballName = ball.dir > 0 ? QStringLiteral("fireball_right") : QStringLiteral("fireball_left");
         const int ballFrame = (ball.age / 220) % 4;
-        p.drawPixmap(QRect(int(ball.x), int(ball.y), kBallSize, kBallSize), sheet(ballName),
-                     QRect(ballFrame * kBallSize, 0, kBallSize, kBallSize));
+        // The ball sits in the middle of a cell the size of a character.
+        p.drawPixmap(QPoint(int(ball.x) - (kFrameSize - kBallSize) / 2, int(ball.y) - (kFrameSize - kBallSize) / 2),
+                     frames(ballName).value(ballFrame));
     }
 }
 

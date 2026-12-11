@@ -25,7 +25,7 @@ public:
     static constexpr int kFooterHeight = 54;
 
     // What her day asks of her at a time of day: sleep from 22:00 to 07:00, eat at 07, 12 and 19 for an
-    // hour, and anything else the rest of the time.
+    // hour between other things, and anything else the rest of the time.
     enum class Slot { Free, Meal, Sleep };
     static Slot slotAt(const QTime &time);
 
