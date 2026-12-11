@@ -8,7 +8,7 @@
 // One entry per connection, keyed by the connection id, holding {"db": ..., "ssh": ...}.
 class KeychainSecretStore : public SecretStore {
 public:
-    explicit KeychainSecretStore(QString service = QStringLiteral("Mage"));
+    explicit KeychainSecretStore(QString service = QStringLiteral("MAGE"));
 
     // Writes, reads back and deletes a throwaway entry.
     bool probe(QString *error) override;

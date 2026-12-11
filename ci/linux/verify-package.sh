@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Mage in Docker, runs the tests, builds the DEB and checks the DEB in a clean
+# Builds MAGE in Docker, runs the tests, builds the DEB and checks the DEB in a clean
 # ubuntu:24.04 container. CI and people run the same script.
 #
 #   ci/linux/verify-package.sh [output dir, default build-linux]

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fails unless Mage.app is self-contained, validly signed and able to start.
-#   verify-bundle.sh <Mage.app>
+# Fails unless MAGE.app is self-contained, validly signed and able to start.
+#   verify-bundle.sh <MAGE.app>
 set -eu
 
 app=$1
@@ -33,10 +33,10 @@ echo "ok   $(wc -l < "$list" | tr -d ' ') Mach-O files, none refers outside the 
 codesign --verify --deep --strict "$app"
 echo "ok   codesign --verify --deep --strict"
 
-binary="$app/Contents/MacOS/Mage"
+binary="$app/Contents/MacOS/MAGE"
 version=$(QT_QPA_PLATFORM=offscreen "$binary" --version)
 case $version in
-    "Mage "[0-9]*) echo "ok   --version prints '$version'" ;;
+    "MAGE "[0-9]*) echo "ok   --version prints '$version'" ;;
     *) echo "FAIL --version printed '$version'"; exit 1 ;;
 esac
 

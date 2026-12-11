@@ -1,8 +1,8 @@
-# Mage
+# MAGE
 
 [English](README.md) | 日本語
 
-Mage は MySQL と MariaDB のサーバーに接続するデスクトップクライアントです。C++17 と Qt 6 Widgets で書かれていて、macOS、Windows、Linux で同じソースから動きます。
+MAGE は MySQL と MariaDB のサーバーに接続するデスクトップクライアントです。C++17 と Qt 6 Widgets で書かれていて、macOS、Windows、Linux で同じソースから動きます。
 
 ## 機能
 
@@ -21,22 +21,22 @@ Mage は MySQL と MariaDB のサーバーに接続するデスクトップク�
 
 ## インストールする
 
-Mage のダウンロード配布はまだありません。CI がプラットフォームごとにパッケージをビルドし、ワークフローの成果物として残します。同じパッケージを手元でビルドする手順は [docs/RELEASING.md](docs/RELEASING.md) にあります。
+MAGE のダウンロード配布はまだありません。CI がプラットフォームごとにパッケージをビルドし、ワークフローの成果物として残します。同じパッケージを手元でビルドする手順は [docs/RELEASING.md](docs/RELEASING.md) にあります。
 
 ### macOS
 
-1. `Mage-<version>-macos-arm64.dmg` を開きます。
-2. **Mage** を **Applications** にドラッグします。
+1. `MAGE-<version>-macos-arm64.dmg` を開きます。
+2. **MAGE** を **Applications** にドラッグします。
 
-dmg はまだ公証（notarization）を受けていません。macOS が Mage を開かないときは、**システム設定 > プライバシーとセキュリティ** で **このまま開く** をクリックするか、次のコマンドで隔離フラグを外します。
+dmg はまだ公証（notarization）を受けていません。macOS が MAGE を開かないときは、**システム設定 > プライバシーとセキュリティ** で **このまま開く** をクリックするか、次のコマンドで隔離フラグを外します。
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Mage.app
+xattr -dr com.apple.quarantine /Applications/MAGE.app
 ```
 
 ### Windows
 
-`Mage-<version>-windows-x64.exe` を実行します。インストーラーはスタートメニューの項目とアンインストーラーを追加します。インストーラーを使わない場合は、`Mage-<version>-windows-x64.zip` を展開して `Mage.exe` を実行します。
+`MAGE-<version>-windows-x64.exe` を実行します。インストーラーはスタートメニューの項目とアンインストーラーを追加します。インストーラーを使わない場合は、`MAGE-<version>-windows-x64.zip` を展開して `MAGE.exe` を実行します。
 
 パッケージはまだコード署名されていないので、Windows SmartScreen が警告を出します。**詳細情報** をクリックし、**実行** をクリックします。
 
@@ -51,12 +51,12 @@ sudo apt install ./mage_0.1.0_amd64.deb
 mage
 ```
 
-Flatpak のマニフェストは [packaging/flatpak](packaging/flatpak) にあります。Mage はまだ Flathub にありません。ソースツリーから Flatpak をビルドしてインストールするには、次を実行します。
+Flatpak のマニフェストは [packaging/flatpak](packaging/flatpak) にあります。MAGE はまだ Flathub にありません。ソースツリーから Flatpak をビルドしてインストールするには、次を実行します。
 
 ```sh
 flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-    build-flatpak packaging/flatpak/io.github.narumi_beans.Mage.yml
-flatpak run io.github.narumi_beans.Mage
+    build-flatpak packaging/flatpak/io.github.narumi_beans.MAGE.yml
+flatpak run io.github.narumi_beans.MAGE
 ```
 
 ## ソースからビルドする
@@ -71,7 +71,7 @@ CMake 3.21 以降、C++17 コンパイラー、Git、Qt 6.4 以降（Widgets、S
 brew install cmake qt openssl@3
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
 cmake --build build -j
-open build/Mage.app
+open build/MAGE.app
 ```
 
 ### Linux（Ubuntu 24.04）
@@ -94,10 +94,10 @@ cmake --build build -j
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
 cmake --build build
 cmake --install build --prefix build\stage
-build\stage\Mage.exe
+build\stage\MAGE.exe
 ```
 
-`cmake --install` は `windeployqt` を実行し、`libmariadb.dll` と MSVC ランタイムを `Mage.exe` の隣にコピーします。
+`cmake --install` は `windeployqt` を実行し、`libmariadb.dll` と MSVC ランタイムを `MAGE.exe` の隣にコピーします。
 
 ### システムのクライアントライブラリを使う
 
@@ -138,7 +138,7 @@ ci/ssh-test-env.sh down
 
 ### Docker で Linux のビルドとパッケージを確認する
 
-`ci/linux/verify-package.sh` は、Ubuntu 24.04 のコンテナで Mage をビルドし、テストを実行し、DEB を作り、別の新しいコンテナに DEB をインストールして、インストール後のアプリケーションを確認します。CI も同じスクリプトを実行します。
+`ci/linux/verify-package.sh` は、Ubuntu 24.04 のコンテナで MAGE をビルドし、テストを実行し、DEB を作り、別の新しいコンテナに DEB をインストールして、インストール後のアプリケーションを確認します。CI も同じスクリプトを実行します。
 
 ```sh
 MAGE_TEST_MYSQL=host.docker.internal:13306:root:magetest ci/linux/verify-package.sh
@@ -148,25 +148,25 @@ MAGE_TEST_MYSQL=host.docker.internal:13306:root:magetest ci/linux/verify-package
 
 | データ | macOS | Linux | Windows |
 |---|---|---|---|
-| 接続情報（`connections.json`） | `~/Library/Preferences/Mage/Mage/` | `~/.config/Mage/Mage/` | `%LOCALAPPDATA%\Mage\Mage\` |
-| 保存したクエリと実行履歴（`queries/<接続ID>.json`） | `~/Library/Application Support/Mage/Mage/` | `~/.local/share/Mage/Mage/` | `%APPDATA%\Mage\Mage\` |
-| 設定（テーマ、言語、行数の上限） | `~/Library/Preferences/com.mage.Mage.plist` | `~/.config/Mage/Mage.conf` | レジストリキー `HKEY_CURRENT_USER\Software\Mage\Mage` |
+| 接続情報（`connections.json`） | `~/Library/Preferences/MAGE/MAGE/` | `~/.config/MAGE/MAGE/` | `%LOCALAPPDATA%\MAGE\MAGE\` |
+| 保存したクエリと実行履歴（`queries/<接続ID>.json`） | `~/Library/Application Support/MAGE/MAGE/` | `~/.local/share/MAGE/MAGE/` | `%APPDATA%\MAGE\MAGE\` |
+| 設定（テーマ、言語、行数の上限） | `~/Library/Preferences/com.mage.MAGE.plist` | `~/.config/MAGE/MAGE.conf` | レジストリキー `HKEY_CURRENT_USER\Software\MAGE\MAGE` |
 
-Flatpak 版は、同じファイルを `~/.var/app/io.github.narumi_beans.Mage/` の下に置きます。
+Flatpak 版は、同じファイルを `~/.var/app/io.github.narumi_beans.MAGE/` の下に置きます。
 
 ## パスワードの保存
 
-既定では、接続のパスワードは `connections.json` に平文で入ります。Mage はこのファイルをモード 0600 で作るので、読めるのは自分のユーザーアカウントだけです。
+既定では、接続のパスワードは `connections.json` に平文で入ります。MAGE はこのファイルをモード 0600 で作るので、読めるのは自分のユーザーアカウントだけです。
 
-パスワードをこのファイルに入れたくないときは、**設定** で OS の資格情報ストアを有効にします。Mage はパスワードを、macOS のキーチェーン、Windows の資格情報マネージャー、または Linux デスクトップの Secret Service（GNOME Keyring や KWallet）に保存します。
+パスワードをこのファイルに入れたくないときは、**設定** で OS の資格情報ストアを有効にします。MAGE はパスワードを、macOS のキーチェーン、Windows の資格情報マネージャー、または Linux デスクトップの Secret Service（GNOME Keyring や KWallet）に保存します。
 
 ## 対応言語
 
-UI は日本語、英語、簡体字中国語、スペイン語、韓国語、ブラジルポルトガル語で使えます。Mage は OS の言語に従います。別の言語は **設定** で選べます。OS の言語がこの一覧にないときは、英語になります。
+UI は日本語、英語、簡体字中国語、スペイン語、韓国語、ブラジルポルトガル語で使えます。MAGE は OS の言語に従います。別の言語は **設定** で選べます。OS の言語がこの一覧にないときは、英語になります。
 
 ## ライセンス
 
-Mage は [MIT License](LICENSE) で公開しています。
+MAGE は [MIT License](LICENSE) で公開しています。
 
 パッケージには、それぞれのライセンスに従う次のコンポーネントが入っています。
 

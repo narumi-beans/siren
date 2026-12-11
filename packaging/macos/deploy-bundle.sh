@@ -1,6 +1,6 @@
 #!/bin/sh
-# Makes an installed Mage.app self-contained and signs it.
-#   deploy-bundle.sh <Mage.app> <macdeployqt> <Qt library dir> <codesign identity, "-" for ad hoc>
+# Makes an installed MAGE.app self-contained and signs it.
+#   deploy-bundle.sh <MAGE.app> <macdeployqt> <Qt library dir> <codesign identity, "-" for ad hoc>
 # cmake --install and cpack run this script (see cmake/PackagingMacOS.cmake). The install
 # rules have already put libmariadb, the Qt plugins, qt.conf and the translations in place.
 set -eu

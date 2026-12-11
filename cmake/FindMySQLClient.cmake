@@ -1,4 +1,4 @@
-# Locates the MySQL (or MariaDB) C client library and exposes it as Mage::MySQLClient.
+# Locates the MySQL (or MariaDB) C client library and exposes it as MAGE::MySQLClient.
 #
 # Search order:
 #   1. MYSQL_ROOT (cache variable or environment) — e.g. C:/Program Files/MySQL/MySQL Server 8.4
@@ -28,7 +28,7 @@ if(NOT MYSQL_ROOT)
 endif()
 
 if(PC_MYSQL_FOUND)
-    add_library(Mage::MySQLClient ALIAS PkgConfig::PC_MYSQL)
+    add_library(MAGE::MySQLClient ALIAS PkgConfig::PC_MYSQL)
     message(STATUS "MySQL client (pkg-config): ${PC_MYSQL_LINK_LIBRARIES}")
     return()
 endif()
@@ -50,7 +50,7 @@ if(NOT MYSQL_INCLUDE_DIR OR NOT MYSQL_LIBRARY)
 endif()
 
 message(STATUS "MySQL client: ${MYSQL_LIBRARY} (${MYSQL_INCLUDE_DIR})")
-add_library(Mage::MySQLClient UNKNOWN IMPORTED)
-set_target_properties(Mage::MySQLClient PROPERTIES
+add_library(MAGE::MySQLClient UNKNOWN IMPORTED)
+set_target_properties(MAGE::MySQLClient PROPERTIES
     IMPORTED_LOCATION "${MYSQL_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${MYSQL_INCLUDE_DIR}")

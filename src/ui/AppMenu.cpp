@@ -161,7 +161,7 @@ const std::vector<MenuEntry> &AppMenu::table()
         {Command::ShowConnectionList, MenuId::Window, nullptr, QT_TRANSLATE_NOOP("AppMenu", "接続一覧"),
          none, QAction::NoRole, O::Launcher, E::SeparatorBefore},
 
-        {Command::About, MenuId::Help, nullptr, QT_TRANSLATE_NOOP("AppMenu", "Mage について"),
+        {Command::About, MenuId::Help, nullptr, QT_TRANSLATE_NOOP("AppMenu", "MAGE について"),
          none, QAction::AboutRole, O::App, E::None},
         {Command::AboutQt, MenuId::Help, nullptr, QT_TRANSLATE_NOOP("AppMenu", "Qt について"),
          none, QAction::AboutQtRole, O::App, E::None},

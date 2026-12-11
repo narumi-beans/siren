@@ -3,6 +3,7 @@
 #include "ui/ConnectionDialogs.h"
 #include "ui/ConnectionItemDelegate.h"
 #include "ui/Theme.h"
+#include "ui/MageWalker.h"
 #include "ui_ConnectionListWindow.h"
 
 #include <QKeyEvent>
@@ -153,7 +154,8 @@ ConnectionListWindow::ConnectionListWindow(ConnectionStore *store, QWidget *pare
     : QWidget(parent), ui(new Ui::ConnectionListWindow), m_store(store)
 {
     ui->setupUi(this);
-    setWindowTitle(QStringLiteral("Mage"));
+    ui->rootLayout->addWidget(new MageWalker(this));
+    setWindowTitle(QStringLiteral("MAGE"));
     resize(420, 600);
 
     auto *model = new ConnectionTreeModel(this);

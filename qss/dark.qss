@@ -156,6 +156,7 @@ QToolButton#previewButton, QToolButton#sqlEditorButton { font-size: 10px; font-w
 QToolButton[popupMode="1"] { padding-right: 18px; }
 
 /* セグメント（アイテム/クエリ/履歴、詳細/アシスタント） */
+QLineEdit QToolButton { min-height: 0; padding: 0; }
 QFrame[role="segmented"] QToolButton {
     padding: 0 12px; min-height: 22px; font-size: 12px; color: #a9adb2;
 }
@@ -277,7 +278,7 @@ QMenuBar QMenu::indicator { width: 12px; height: 12px; left: 8px; }
 QMenuBar QMenu::indicator:checked { image: url(:/icons/menu-check-dark.svg); }
 QMenuBar QMenu::indicator:checked:selected { image: url(:/icons/menu-check-selected.svg); }
 
-/* ---------- Mage について / 設定 ---------- */
+/* ---------- MAGE について / 設定 ---------- */
 QLabel#aboutName { font-size: 22px; font-weight: 700; }
 QSpinBox {
     background-color: #1b1e20;

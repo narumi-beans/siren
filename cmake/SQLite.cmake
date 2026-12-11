@@ -1,5 +1,5 @@
 # Builds the SQLite amalgamation (public domain) as a static library and exposes it as
-# Mage::SQLite. Fetched rather than taken from the system so that every platform ships the
+# MAGE::SQLite. Fetched rather than taken from the system so that every platform ships the
 # same version with the same compile options.
 
 # The amalgamation is C; the project itself is declared as C++ only.
@@ -37,5 +37,5 @@ if(MSVC)
 else()
     target_compile_options(mage_sqlite PRIVATE -w)
 endif()
-add_library(Mage::SQLite ALIAS mage_sqlite)
+add_library(MAGE::SQLite ALIAS mage_sqlite)
 message(STATUS "SQLite: bundled amalgamation ${MAGE_SQLITE_VERSION}")

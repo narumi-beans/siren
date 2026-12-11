@@ -1,12 +1,12 @@
-# How to build and release the Mage packages
+# How to build and release the MAGE packages
 
-This guide is for the person who publishes a Mage release. It covers the package for each platform, the signing steps that are still manual, and the Flathub submission.
+This guide is for the person who publishes a MAGE release. It covers the package for each platform, the signing steps that are still manual, and the Flathub submission.
 
 CI (`.github/workflows/build.yml`) builds the DEB, the dmg, the Windows ZIP, and the Windows installer on every push and keeps them as workflow artifacts. CI does not publish a release and does not sign with a real identity, because the project has no certificates yet.
 
 ## Prepare the version
 
-1. Set the version in `CMakeLists.txt`, in the line `project(Mage VERSION 0.1.0 LANGUAGES CXX)`.
+1. Set the version in `CMakeLists.txt`, in the line `project(MAGE VERSION 0.1.0 LANGUAGES CXX)`.
 2. Add a `<release>` entry for the same version to `packaging/linux/mage.metainfo.xml.in`. The Linux configure step fails without the entry.
 3. Commit, then tag the commit `v<version>`.
 
@@ -19,9 +19,9 @@ cmake --build build -j
 cd build && cpack
 ```
 
-`cpack` writes `build/Mage-<version>-macos-<arch>.dmg`. During packaging, `packaging/macos/deploy-bundle.sh` copies Qt, `libmariadb`, and OpenSSL into `Mage.app`, signs the bundle ad hoc, and runs `packaging/macos/verify-bundle.sh`. The verify script fails the build if a binary in the bundle refers to a path outside the bundle, if the signature is invalid, or if `Mage --version` does not run.
+`cpack` writes `build/MAGE-<version>-macos-<arch>.dmg`. During packaging, `packaging/macos/deploy-bundle.sh` copies Qt, `libmariadb`, and OpenSSL into `MAGE.app`, signs the bundle ad hoc, and runs `packaging/macos/verify-bundle.sh`. The verify script fails the build if a binary in the bundle refers to a path outside the bundle, if the signature is invalid, or if `MAGE --version` does not run.
 
-To get the deployed `Mage.app` without a dmg, run `cmake --install build --prefix <dir>`.
+To get the deployed `MAGE.app` without a dmg, run `cmake --install build --prefix <dir>`.
 
 The dmg runs only on the architecture of the build machine. Its minimum macOS version is the highest minimum among the bundled binaries, and the deploy script writes that version to `LSMinimumSystemVersion`. Homebrew builds its libraries for the macOS release of the build machine, so a dmg that you build on macOS 15 needs macOS 15.
 
@@ -51,7 +51,7 @@ These steps are not automated and have not been run, because the project has no 
 3. Sign the dmg.
 
 	```sh
-	codesign --force --timestamp --sign "Developer ID Application: <NAME> (<TEAM_ID>)" Mage-<version>-macos-arm64.dmg
+	codesign --force --timestamp --sign "Developer ID Application: <NAME> (<TEAM_ID>)" MAGE-<version>-macos-arm64.dmg
 	```
 
 4. Store the notarisation credentials in the keychain. You do this once. Create the app-specific password at appleid.apple.com.
@@ -63,7 +63,7 @@ These steps are not automated and have not been run, because the project has no 
 5. Submit the dmg and wait for the result.
 
 	```sh
-	xcrun notarytool submit Mage-<version>-macos-arm64.dmg --keychain-profile mage-notary --wait
+	xcrun notarytool submit MAGE-<version>-macos-arm64.dmg --keychain-profile mage-notary --wait
 	```
 
 	If the status is `Invalid`, read the log: `xcrun notarytool log <SUBMISSION_ID> --keychain-profile mage-notary`.
@@ -71,11 +71,11 @@ These steps are not automated and have not been run, because the project has no 
 6. Staple the ticket to the dmg and check the result as Gatekeeper does.
 
 	```sh
-	xcrun stapler staple Mage-<version>-macos-arm64.dmg
-	spctl --assess --type open --context context:primary-signature --verbose Mage-<version>-macos-arm64.dmg
+	xcrun stapler staple MAGE-<version>-macos-arm64.dmg
+	spctl --assess --type open --context context:primary-signature --verbose MAGE-<version>-macos-arm64.dmg
 	```
 
-The deploy script signs with `codesign --deep`. If notarisation rejects a nested library, sign the libraries in `Mage.app/Contents/Frameworks` and `Mage.app/Contents/PlugIns` one by one with the same options, then sign `Mage.app` last.
+The deploy script signs with `codesign --deep`. If notarisation rejects a nested library, sign the libraries in `MAGE.app/Contents/Frameworks` and `MAGE.app/Contents/PlugIns` one by one with the same options, then sign `MAGE.app` last.
 
 ## Build the Windows ZIP and installer
 
@@ -90,7 +90,7 @@ cd build
 cpack
 ```
 
-`cpack` writes `Mage-<version>-windows-x64.zip` and `Mage-<version>-windows-x64.exe`. Both contain `Mage.exe`, the Qt DLLs and plugins from `windeployqt`, `libmariadb.dll`, and the MSVC runtime DLLs. The installer adds a Start menu entry, an uninstaller, and an entry with the version in **Apps & features**.
+`cpack` writes `MAGE-<version>-windows-x64.zip` and `MAGE-<version>-windows-x64.exe`. Both contain `MAGE.exe`, the Qt DLLs and plugins from `windeployqt`, `libmariadb.dll`, and the MSVC runtime DLLs. The installer adds a Start menu entry, an uninstaller, and an entry with the version in **Apps & features**.
 
 To build only one of the two, run `cpack -G ZIP` or `cpack -G NSIS`.
 
@@ -98,11 +98,11 @@ To build only one of the two, run `cpack -G ZIP` or `cpack -G NSIS`.
 
 These steps are not automated and have not been run, because the project has no code-signing certificate yet. `signtool` is part of the Windows SDK.
 
-1. Build Mage, then sign `Mage.exe` before you run `cpack`, so that both packages contain the signed file.
+1. Build MAGE, then sign `MAGE.exe` before you run `cpack`, so that both packages contain the signed file.
 
 	```bat
 	cmake --build build
-	signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /n "<CERTIFICATE_SUBJECT_NAME>" build\Mage.exe
+	signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /n "<CERTIFICATE_SUBJECT_NAME>" build\MAGE.exe
 	```
 
 2. Build the packages, then sign the installer.
@@ -110,14 +110,14 @@ These steps are not automated and have not been run, because the project has no 
 	```bat
 	cd build
 	cpack
-	signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /n "<CERTIFICATE_SUBJECT_NAME>" Mage-<version>-windows-x64.exe
+	signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /n "<CERTIFICATE_SUBJECT_NAME>" MAGE-<version>-windows-x64.exe
 	```
 
 3. Check both signatures.
 
 	```bat
-	signtool verify /pa /v Mage.exe
-	signtool verify /pa /v Mage-<version>-windows-x64.exe
+	signtool verify /pa /v MAGE.exe
+	signtool verify /pa /v MAGE-<version>-windows-x64.exe
 	```
 
 If the certificate is on a hardware token or in a cloud HSM, replace `/n "<CERTIFICATE_SUBJECT_NAME>"` with the options of your provider.
@@ -128,7 +128,7 @@ If the certificate is on a hardware token or in a cloud HSM, replace `/n "<CERTI
 MAGE_TEST_MYSQL=host.docker.internal:13306:root:magetest ci/linux/verify-package.sh
 ```
 
-The script needs Docker and a MySQL server for the tests (see the Tests section of the README). It builds Mage in an Ubuntu 24.04 container, runs the tests, and writes `build-linux/mage_<version>_<arch>.deb`. Then it installs the DEB in a clean `ubuntu:24.04` container and checks `mage --version`, the library dependencies, the desktop file, the AppStream metainfo, the icons, and the language selection.
+The script needs Docker and a MySQL server for the tests (see the Tests section of the README). It builds MAGE in an Ubuntu 24.04 container, runs the tests, and writes `build-linux/mage_<version>_<arch>.deb`. Then it installs the DEB in a clean `ubuntu:24.04` container and checks `mage --version`, the library dependencies, the desktop file, the AppStream metainfo, the icons, and the language selection.
 
 The DEB depends on the Qt 6 packages of the distribution and contains only `mage`, its private `libmariadb.so.3`, and the desktop integration files. Build it on the oldest Ubuntu release that you want to support.
 
@@ -145,20 +145,20 @@ cd build && cpack
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-    build-flatpak packaging/flatpak/io.github.narumi_beans.Mage.yml
-flatpak run io.github.narumi_beans.Mage
+    build-flatpak packaging/flatpak/io.github.narumi_beans.MAGE.yml
+flatpak run io.github.narumi_beans.MAGE
 ```
 
 The Flatpak build has no network access. `flatpak-builder` downloads the sources listed in the manifest first, and CMake receives them through `FETCHCONTENT_SOURCE_DIR_<NAME>`. When `CMakeLists.txt` gains another FetchContent dependency, add a `type: git` source with a `dest` and the matching `-DFETCHCONTENT_SOURCE_DIR_<NAME>` option to the manifest. QtKeychain is the next one.
 
-### Submit Mage to Flathub
+### Submit MAGE to Flathub
 
 Do these steps once. They have not been run yet.
 
 1. Check the requirements that are still open:
-	- The repository `https://github.com/narumi-beans/mage` is public and has the release tag. The application id `io.github.narumi_beans.Mage` is only valid for that repository.
+	- The repository `https://github.com/narumi-beans/mage` is public and has the release tag. The application id `io.github.narumi_beans.MAGE` is only valid for that repository.
 	- `packaging/linux/mage.metainfo.xml.in` has real screenshots. The file has a placeholder block in a comment. Flathub rejects an application without a screenshot.
-2. Copy `packaging/flatpak/io.github.narumi_beans.Mage.yml` to a working directory. In the copy, replace the `type: dir` source with the release tag:
+2. Copy `packaging/flatpak/io.github.narumi_beans.MAGE.yml` to a working directory. In the copy, replace the `type: dir` source with the release tag:
 
 	```yaml
 	      - type: git
@@ -171,11 +171,11 @@ Do these steps once. They have not been run yet.
 
 	```sh
 	flatpak install --user -y flathub org.flatpak.Builder
-	flatpak run org.flatpak.Builder --user --force-clean --install-deps-from=flathub --repo=repo build-flatpak io.github.narumi_beans.Mage.yml
-	flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest io.github.narumi_beans.Mage.yml
+	flatpak run org.flatpak.Builder --user --force-clean --install-deps-from=flathub --repo=repo build-flatpak io.github.narumi_beans.MAGE.yml
+	flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest io.github.narumi_beans.MAGE.yml
 	flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
 	```
 
 4. Fork `https://github.com/flathub/flathub`. Create a branch from the `new-pr` branch, add the manifest copy, and open a pull request against `new-pr`.
 5. Answer the review. Reviewers ask about each permission in `finish-args`, and the comments in the manifest give the reasons. Comment `bot, build` on the pull request to get a test build.
-6. After the merge, Flathub creates the repository `flathub/io.github.narumi_beans.Mage`. To publish a new version, open a pull request there that updates `tag` and `commit`.
+6. After the merge, Flathub creates the repository `flathub/io.github.narumi_beans.MAGE`. To publish a new version, open a pull request there that updates `tag` and `commit`.

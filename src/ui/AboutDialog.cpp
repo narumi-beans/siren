@@ -47,7 +47,7 @@ QLabel *centered(const QString &text, const char *role, QWidget *parent)
 
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
 {
-    setWindowTitle(tr("Mage について"));
+    setWindowTitle(tr("MAGE について"));
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(32, 28, 32, 20);
     layout->setSpacing(6);
@@ -61,7 +61,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
     layout->addWidget(icon);
     layout->addSpacing(6);
 
-    auto *name = centered(QStringLiteral("Mage"), "appName", this);
+    auto *name = centered(QStringLiteral("MAGE"), "appName", this);
     name->setObjectName(QStringLiteral("aboutName"));
     layout->addWidget(name);
     auto *version = centered(tr("バージョン %1").arg(QApplication::applicationVersion()), nullptr, this);
@@ -123,7 +123,7 @@ LicensesDialog::LicensesDialog(QWidget *parent) : QDialog(parent)
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(16, 16, 16, 12);
     layout->setSpacing(10);
-    auto *intro = new QLabel(tr("Mage と、Mage に含まれるソフトウェアのライセンスです。"), this);
+    auto *intro = new QLabel(tr("MAGE と、MAGE に含まれるソフトウェアのライセンスです。"), this);
     intro->setProperty("role", "hint");
     layout->addWidget(intro);
 

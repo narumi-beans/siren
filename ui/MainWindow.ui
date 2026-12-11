@@ -485,7 +485,7 @@
                  <widget class="QLabel" name="itemsEmptyLabel">
                   <property name="text">
                    <string>データベースが選択されていません。
-Ctrl + K で選択してください</string>
+Ctrl + K（⌘ + K）で選択してください</string>
                   </property>
                   <property name="role" stdset="0">
                    <string notr="true">empty</string>

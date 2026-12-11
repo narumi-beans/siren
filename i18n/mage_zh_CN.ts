@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="en" sourcelanguage="ja_JP">
+<TS version="2.1" language="zh_CN" sourcelanguage="ja_JP">
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>Mage について</source>
-        <translation>About Mage</translation>
+        <source>MAGE について</source>
+        <translation>关于 MAGE</translation>
     </message>
     <message>
         <source>バージョン %1</source>
-        <translation>Version %1</translation>
+        <translation>版本 %1</translation>
     </message>
     <message>
         <source>Qt %1</source>
@@ -17,370 +17,370 @@
     </message>
     <message>
         <source>ライセンス</source>
-        <translation>Licenses</translation>
+        <translation>许可证</translation>
     </message>
     <message>
         <source>MySQL・MariaDB・PostgreSQL・SQLite のためのデスクトップクライアント</source>
-        <translation>A desktop client for MySQL, MariaDB, PostgreSQL and SQLite</translation>
+        <translation>适用于 MySQL、MariaDB、PostgreSQL 和 SQLite 的桌面客户端</translation>
     </message>
 </context>
 <context>
     <name>AppMenu</name>
     <message>
         <source>ファイル</source>
-        <translation>File</translation>
+        <translation>文件</translation>
     </message>
     <message>
         <source>編集</source>
-        <translation>Edit</translation>
+        <translation>编辑</translation>
     </message>
     <message>
         <source>表示</source>
-        <translation>View</translation>
+        <translation>显示</translation>
     </message>
     <message>
         <source>ウィンドウ</source>
-        <translation>Window</translation>
+        <translation>窗口</translation>
     </message>
     <message>
         <source>ヘルプ</source>
-        <translation>Help</translation>
+        <translation>帮助</translation>
     </message>
     <message>
         <source>テーマ</source>
-        <translation>Theme</translation>
+        <translation>主题</translation>
     </message>
     <message>
         <source>新規接続…</source>
-        <translation>New Connection…</translation>
+        <translation>新建连接…</translation>
     </message>
     <message>
         <source>新規クエリタブ</source>
-        <translation>New Query Tab</translation>
+        <translation>新建查询标签页</translation>
     </message>
     <message>
         <source>データベースを開く…</source>
-        <translation>Open Database…</translation>
+        <translation>打开数据库…</translation>
     </message>
     <message>
         <source>変更をコミット</source>
-        <translation>Commit Changes</translation>
+        <translation>提交更改</translation>
     </message>
     <message>
         <source>タブを閉じる</source>
-        <translation>Close Tab</translation>
+        <translation>关闭标签页</translation>
     </message>
     <message>
         <source>ウィンドウを閉じる</source>
-        <translation>Close Window</translation>
+        <translation>关闭窗口</translation>
     </message>
     <message>
         <source>設定…</source>
-        <translation>Settings…</translation>
+        <translation>设置…</translation>
     </message>
     <message>
         <source>終了</source>
-        <translation>Quit</translation>
+        <translation>退出</translation>
     </message>
     <message>
         <source>元に戻す</source>
-        <translation>Undo</translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <source>やり直す</source>
-        <translation>Redo</translation>
+        <translation>重做</translation>
     </message>
     <message>
         <source>切り取り</source>
-        <translation>Cut</translation>
+        <translation>剪切</translation>
     </message>
     <message>
         <source>コピー</source>
-        <translation>Copy</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>貼り付け</source>
-        <translation>Paste</translation>
+        <translation>粘贴</translation>
     </message>
     <message>
         <source>すべて選択</source>
-        <translation>Select All</translation>
+        <translation>全选</translation>
     </message>
     <message>
         <source>ライト</source>
-        <translation>Light</translation>
+        <translation>浅色</translation>
     </message>
     <message>
         <source>ダーク</source>
-        <translation>Dark</translation>
+        <translation>深色</translation>
     </message>
     <message>
         <source>左ペイン</source>
-        <translation>Left Pane</translation>
+        <translation>左窗格</translation>
     </message>
     <message>
         <source>右ペイン</source>
-        <translation>Right Pane</translation>
+        <translation>右窗格</translation>
     </message>
     <message>
         <source>コンソール</source>
-        <translation>Console</translation>
+        <translation>控制台</translation>
     </message>
     <message>
         <source>最小化</source>
-        <translation>Minimize</translation>
+        <translation>最小化</translation>
     </message>
     <message>
         <source>拡大／縮小</source>
-        <translation>Zoom</translation>
+        <translation>缩放</translation>
     </message>
     <message>
         <source>接続一覧</source>
-        <translation>Connections</translation>
+        <translation>连接列表</translation>
     </message>
     <message>
-        <source>Mage について</source>
-        <translation>About Mage</translation>
+        <source>MAGE について</source>
+        <translation>关于 MAGE</translation>
     </message>
     <message>
         <source>Qt について</source>
-        <translation>About Qt</translation>
+        <translation>关于 Qt</translation>
     </message>
     <message>
         <source>ライセンス</source>
-        <translation>Licenses</translation>
+        <translation>许可证</translation>
     </message>
     <message>
         <source>移動</source>
-        <translation>Go</translation>
+        <translation>转到</translation>
     </message>
     <message>
         <source>ツール</source>
-        <translation>Tools</translation>
+        <translation>工具</translation>
     </message>
     <message>
         <source>最近使ったファイル</source>
-        <translation>Recent Files</translation>
+        <translation>最近使用的文件</translation>
     </message>
     <message>
         <source>SQL ファイルを開く…</source>
-        <translation>Open SQL File…</translation>
+        <translation>打开 SQL 文件…</translation>
     </message>
     <message>
         <source>履歴を消去</source>
-        <translation>Clear History</translation>
+        <translation>清除历史记录</translation>
     </message>
     <message>
         <source>SQL を別名で保存…</source>
-        <translation>Save SQL As…</translation>
+        <translation>SQL 另存为…</translation>
     </message>
     <message>
         <source>SQL ファイルをインポート…</source>
-        <translation>Import SQL File…</translation>
+        <translation>导入 SQL 文件…</translation>
     </message>
     <message>
         <source>データベース全体をエクスポート（SQL）…</source>
-        <translation>Export Entire Database (SQL)…</translation>
+        <translation>导出整个数据库（SQL）…</translation>
     </message>
     <message>
         <source>クイックオープン…</source>
-        <translation>Quick Open…</translation>
+        <translation>快速打开…</translation>
     </message>
     <message>
         <source>プロセス一覧…</source>
-        <translation>Process List…</translation>
+        <translation>进程列表…</translation>
     </message>
     <message>
         <source>データベース内を検索…</source>
-        <translation>Search in Database…</translation>
+        <translation>在数据库中搜索…</translation>
     </message>
 </context>
 <context>
     <name>CompletionPopup</name>
     <message>
         <source>カラム</source>
-        <translation>Column</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>テーブル</source>
-        <translation>Table</translation>
+        <translation>表</translation>
     </message>
     <message>
         <source>ビュー</source>
-        <translation>View</translation>
+        <translation>视图</translation>
     </message>
     <message>
         <source>データベース</source>
-        <translation>Database</translation>
+        <translation>数据库</translation>
     </message>
     <message>
         <source>キーワード</source>
-        <translation>Keyword</translation>
+        <translation>关键字</translation>
     </message>
     <message>
         <source>関数</source>
-        <translation>Function</translation>
+        <translation>函数</translation>
     </message>
 </context>
 <context>
     <name>ConnectionListWindow</name>
     <message>
         <source>MySQL Client</source>
-        <translation>MySQL Client</translation>
+        <translation>MySQL 客户端</translation>
     </message>
     <message>
         <source>フィルター（名前・ラベル）</source>
-        <translation>Filter by name or label</translation>
+        <translation>筛选（名称、标签）</translation>
     </message>
     <message>
         <source>新しい接続を追加</source>
-        <translation>Add a new connection</translation>
+        <translation>添加新连接</translation>
     </message>
     <message>
         <source>＋</source>
-        <translation>+</translation>
+        <translation>＋</translation>
     </message>
     <message>
         <source>ライトモードに切り替え</source>
-        <translation>Switch to light mode</translation>
+        <translation>切换到浅色模式</translation>
     </message>
     <message>
         <source>テーマを切り替え</source>
-        <translation>Toggle theme</translation>
+        <translation>切换主题</translation>
     </message>
     <message>
         <source>接続の移動</source>
-        <translation>Move Connection</translation>
+        <translation>移动连接</translation>
     </message>
     <message>
         <source>グループの移動</source>
-        <translation>Move Group</translation>
+        <translation>移动分组</translation>
     </message>
     <message>
         <source>一致する接続はありません</source>
-        <translation>No matching connections</translation>
+        <translation>没有匹配的连接</translation>
     </message>
     <message>
         <source>ダークモードに切り替え</source>
-        <translation>Switch to dark mode</translation>
+        <translation>切换到深色模式</translation>
     </message>
     <message>
         <source>名前を変更…</source>
-        <translation>Rename…</translation>
+        <translation>重命名…</translation>
     </message>
     <message>
         <source>接続</source>
-        <translation>Connect</translation>
+        <translation>连接</translation>
     </message>
     <message>
         <source>編集…</source>
-        <translation>Edit…</translation>
+        <translation>编辑…</translation>
     </message>
     <message>
         <source>複製</source>
-        <translation>Duplicate</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>接続の複製</source>
-        <translation>Duplicate Connection</translation>
+        <translation>复制连接</translation>
     </message>
     <message>
         <source>削除…</source>
-        <translation>Delete…</translation>
+        <translation>删除…</translation>
     </message>
     <message>
         <source>接続の削除</source>
-        <translation>Delete Connection</translation>
+        <translation>删除连接</translation>
     </message>
     <message>
         <source>「%1」を削除しますか？</source>
-        <translation>Delete “%1”?</translation>
+        <translation>要删除“%1”吗？</translation>
     </message>
     <message>
         <source>グループ名の変更</source>
-        <translation>Rename Group</translation>
+        <translation>重命名分组</translation>
     </message>
     <message>
         <source>グループ名</source>
-        <translation>Group name</translation>
+        <translation>分组名称</translation>
     </message>
     <message>
         <source>接続名の変更</source>
-        <translation>Rename Connection</translation>
+        <translation>重命名连接</translation>
     </message>
     <message>
         <source>接続名</source>
-        <translation>Connection name</translation>
+        <translation>连接名称</translation>
     </message>
     <message>
         <source>接続名を入力してください。</source>
-        <translation>Enter a connection name.</translation>
+        <translation>请输入连接名称。</translation>
     </message>
     <message>
         <source>設定</source>
-        <translation>Settings</translation>
+        <translation>设置</translation>
     </message>
     <message>
         <source>接続の編集</source>
-        <translation>Edit Connection</translation>
+        <translation>编辑连接</translation>
     </message>
 </context>
 <context>
     <name>ConnectionStore</name>
     <message>
         <source>接続ファイルを読み込めません: %1</source>
-        <translation>Cannot read the connections file: %1</translation>
+        <translation>无法读取连接文件：%1</translation>
     </message>
     <message>
         <source>グループ名を入力してください。</source>
-        <translation>Enter a group name.</translation>
+        <translation>请输入分组名称。</translation>
     </message>
     <message>
         <source>「%1」というグループはすでにあります。</source>
-        <translation>A group named “%1” already exists.</translation>
+        <translation>已存在名为“%1”的分组。</translation>
     </message>
     <message>
         <source>接続が見つかりません。</source>
-        <translation>Connection not found.</translation>
+        <translation>找不到该连接。</translation>
     </message>
     <message>
         <source>%1 (コピー)</source>
-        <translation>%1 (copy)</translation>
+        <translation>%1（副本）</translation>
     </message>
     <message>
         <source>%1 (コピー %2)</source>
-        <translation>%1 (copy %2)</translation>
+        <translation>%1（副本 %2）</translation>
     </message>
     <message>
         <source>OS の資格情報ストアを利用できません。</source>
-        <translation>The system credential store is not available.</translation>
+        <translation>无法使用操作系统的凭据存储。</translation>
     </message>
     <message>
         <source>「%1」のパスワードを移せません: %2</source>
-        <translation>Could not move the password for “%1”: %2</translation>
+        <translation>无法迁移“%1”的密码：%2</translation>
     </message>
     <message>
         <source>書き込んだ値を読み戻せません。</source>
-        <translation>The saved value could not be read back.</translation>
+        <translation>无法读回已写入的值。</translation>
     </message>
 </context>
 <context>
     <name>DataTransfer</name>
     <message>
         <source>%1: %L2 行</source>
-        <translation>%1: %L2 rows</translation>
+        <translation>%1：%L2 行</translation>
     </message>
     <message>
         <source>%1 の定義を読み取る権限がありません。</source>
-        <translation>You do not have the privilege to read the definition of %1.</translation>
+        <translation>没有读取 %1 定义的权限。</translation>
     </message>
     <message>
         <source>%1 が見つかりません。</source>
-        <translation>%1 was not found.</translation>
+        <translation>找不到 %1。</translation>
     </message>
     <message>
         <source>%1（%2 / %3）: %L4 行</source>
-        <translation>%1 (%2 of %3): %L4 rows</translation>
+        <translation>%1（%2 / %3）：%L4 行</translation>
     </message>
     <message>
         <source>%L1 番目の文（%L2 行目）でエラーが発生しました。それより前の %L3 文は実行済みです。
@@ -388,7 +388,7 @@
 ERROR %4: %5
 
 %6</source>
-        <translation>Statement %L1 (line %L2) failed. Statements already executed before it: %L3.
+        <translation>第 %L1 条语句（第 %L2 行）出错。此前的 %L3 条语句已执行。
 
 ERROR %4: %5
 
@@ -396,132 +396,132 @@ ERROR %4: %5
     </message>
     <message>
         <source>%L1 文を実行しました</source>
-        <translation>Statements executed: %L1</translation>
+        <translation>已执行 %L1 条语句</translation>
     </message>
 </context>
 <context>
     <name>DatabaseSearchDialog</name>
     <message>
         <source>データベース内を検索</source>
-        <translation>Search in Database</translation>
+        <translation>在数据库中搜索</translation>
     </message>
     <message>
         <source>探す文字列</source>
-        <translation>Text to find</translation>
+        <translation>要查找的文本</translation>
     </message>
     <message>
         <source>部分一致</source>
-        <translation>Contains</translation>
+        <translation>部分匹配</translation>
     </message>
     <message>
         <source>完全一致</source>
-        <translation>Exact match</translation>
+        <translation>完全匹配</translation>
     </message>
     <message>
         <source>検索</source>
-        <translation>Search</translation>
+        <translation>搜索</translation>
     </message>
     <message>
         <source>停止</source>
-        <translation>Stop</translation>
+        <translation>停止</translation>
     </message>
     <message>
         <source>テーブル</source>
-        <translation>Table</translation>
+        <translation>表</translation>
     </message>
     <message>
         <source>カラム</source>
-        <translation>Column</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>件数</source>
-        <translation>Hits</translation>
+        <translation>命中数</translation>
     </message>
     <message>
         <source>ダブルクリックで、そのカラムで絞り込んだテーブルを開きます。</source>
-        <translation>Double-click to open the table filtered by that column.</translation>
+        <translation>双击以打开按该列筛选的表。</translation>
     </message>
     <message>
         <source>停止しました（%1 / %2 カラム）</source>
-        <translation>Stopped (%1 / %2 columns)</translation>
+        <translation>已停止（%1 / %2 列）</translation>
     </message>
     <message>
         <source>カラムを調べています…</source>
-        <translation>Looking up columns…</translation>
+        <translation>正在检查列…</translation>
     </message>
     <message>
         <source>完了: %1 カラムを調べ、%2 カラムに見つかりました。</source>
-        <translation>Done: checked %1 columns, found in %2 columns.</translation>
+        <translation>完成：检查了 %1 列，在 %2 列中找到。</translation>
     </message>
     <message>
         <source>検索中… %1 / %2 カラム</source>
-        <translation>Searching… %1 / %2 columns</translation>
+        <translation>搜索中… %1 / %2 列</translation>
     </message>
 </context>
 <context>
     <name>DbSession</name>
     <message>
         <source>SSH 経由ではソケット接続を使えません。接続方式を Host/IP にしてください。</source>
-        <translation>Socket connections cannot be used over SSH. Set the connection type to Host/IP.</translation>
+        <translation>通过 SSH 时无法使用套接字连接。请将连接方式改为 Host/IP。</translation>
     </message>
     <message>
         <source>接続は閉じられています。</source>
-        <translation>The connection is closed.</translation>
+        <translation>连接已关闭。</translation>
     </message>
     <message>
         <source>再接続できませんでした: %1</source>
-        <translation>Could not reconnect: %1</translation>
+        <translation>无法重新连接：%1</translation>
     </message>
     <message>
         <source>サーバーとの接続が切れていたため、この文は実行されていません。</source>
-        <translation>The connection to the server had been lost, so this statement was not run.</translation>
+        <translation>与服务器的连接已断开，此语句未执行。</translation>
     </message>
     <message>
         <source>実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。</source>
-        <translation>The connection to the server was lost while the statement was running. Whether it ran is unknown.</translation>
+        <translation>执行期间与服务器的连接断开。无法确定此语句是否已执行。</translation>
     </message>
     <message>
         <source>実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。これ以降の文は実行されていません。</source>
-        <translation>The connection to the server was lost while the statement was running. Whether it ran is unknown. The statements after it were not run.</translation>
+        <translation>执行期间与服务器的连接断开。无法确定此语句是否已执行。之后的语句未执行。</translation>
     </message>
     <message>
         <source>サーバーとの接続が切れたため、この文とそれ以降の文は実行されていません。</source>
-        <translation>The connection to the server was lost, so this statement and the ones after it were not run.</translation>
+        <translation>与服务器的连接断开，此语句及之后的语句均未执行。</translation>
     </message>
     <message>
         <source>COMMIT の途中でサーバーとの接続が切れました。変更が確定したかどうかは分かりません。</source>
-        <translation>The connection to the server was lost during COMMIT. Whether the changes were committed is unknown.</translation>
+        <translation>COMMIT 期间与服务器的连接断开。无法确定更改是否已提交。</translation>
     </message>
     <message>
         <source>サーバーとの接続が切れたため、トランザクションはロールバックされました。変更は適用されていません。</source>
-        <translation>The connection to the server was lost, so the transaction was rolled back. No changes were applied.</translation>
+        <translation>与服务器的连接断开，事务已回滚。更改未应用。</translation>
     </message>
     <message>
         <source>サーバーとの接続が切れています。</source>
-        <translation>The connection to the server has been lost.</translation>
+        <translation>与服务器的连接已断开。</translation>
     </message>
 </context>
 <context>
     <name>FilterRowWidget</name>
     <message>
         <source>この条件を使う</source>
-        <translation>Use this condition</translation>
+        <translation>启用此条件</translation>
     </message>
     <message>
         <source>列</source>
-        <translation>Column</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>条件</source>
-        <translation>Condition</translation>
+        <translation>条件</translation>
     </message>
     <message>
         <source>値</source>
-        <translation>Value</translation>
+        <translation>值</translation>
     </message>
     <message>
         <source>適用</source>
-        <translation>Apply</translation>
+        <translation>应用</translation>
     </message>
     <message>
         <source>−</source>
@@ -529,27 +529,27 @@ ERROR %4: %5
     </message>
     <message>
         <source>この条件を削除</source>
-        <translation>Remove this condition</translation>
+        <translation>删除此条件</translation>
     </message>
     <message>
         <source>＋</source>
-        <translation>+</translation>
+        <translation>＋</translation>
     </message>
     <message>
         <source>条件を追加</source>
-        <translation>Add condition</translation>
+        <translation>添加条件</translation>
     </message>
     <message>
         <source>任意の列</source>
-        <translation>Any column</translation>
+        <translation>任意列</translation>
     </message>
     <message>
         <source>SQL を直接入力</source>
-        <translation>Raw SQL</translation>
+        <translation>直接输入 SQL</translation>
     </message>
     <message>
         <source>WHERE 句</source>
-        <translation>WHERE clause</translation>
+        <translation>WHERE 子句</translation>
     </message>
     <message>
         <source>a, b, c</source>
@@ -557,438 +557,438 @@ ERROR %4: %5
     </message>
     <message>
         <source>下限, 上限</source>
-        <translation>min, max</translation>
+        <translation>下限, 上限</translation>
     </message>
 </context>
 <context>
     <name>FindBar</name>
     <message>
         <source>置換を表示</source>
-        <translation>Show replace</translation>
+        <translation>显示替换</translation>
     </message>
     <message>
         <source>検索</source>
-        <translation>Find</translation>
+        <translation>查找</translation>
     </message>
     <message>
         <source>置換</source>
-        <translation>Replace</translation>
+        <translation>替换</translation>
     </message>
     <message>
         <source>大文字と小文字を区別</source>
-        <translation>Match case</translation>
+        <translation>区分大小写</translation>
     </message>
     <message>
         <source>単語単位で検索</source>
-        <translation>Whole word</translation>
+        <translation>全字匹配</translation>
     </message>
     <message>
         <source>正規表現</source>
-        <translation>Regular expression</translation>
+        <translation>正则表达式</translation>
     </message>
     <message>
         <source>前を検索（Shift+Enter）</source>
-        <translation>Find previous (Shift+Enter)</translation>
+        <translation>查找上一个（Shift+Enter）</translation>
     </message>
     <message>
         <source>次を検索（Enter）</source>
-        <translation>Find next (Enter)</translation>
+        <translation>查找下一个（Enter）</translation>
     </message>
     <message>
         <source>閉じる（Esc）</source>
-        <translation>Close (Esc)</translation>
+        <translation>关闭（Esc）</translation>
     </message>
     <message>
         <source>すべて置換</source>
-        <translation>Replace All</translation>
+        <translation>全部替换</translation>
     </message>
     <message>
         <source>正規表現エラー</source>
-        <translation>Invalid regular expression</translation>
+        <translation>正则表达式错误</translation>
     </message>
     <message>
         <source>一致なし</source>
-        <translation>No matches</translation>
+        <translation>无匹配</translation>
     </message>
     <message>
         <source>%1 / %2</source>
-        <translation>%1 of %2</translation>
+        <translation>%1 / %2</translation>
     </message>
     <message>
         <source>%1 件</source>
-        <translation>%1 found</translation>
+        <translation>%1 处匹配</translation>
     </message>
     <message>
         <source>%1 件を置換しました</source>
-        <translation>Replaced: %1</translation>
+        <translation>已替换 %1 处</translation>
     </message>
     <message>
         <source>置換を隠す</source>
-        <translation>Hide replace</translation>
+        <translation>隐藏替换</translation>
     </message>
 </context>
 <context>
     <name>IndexDialog</name>
     <message>
         <source>インデックスを追加</source>
-        <translation>Add Index</translation>
+        <translation>添加索引</translation>
     </message>
     <message>
         <source>インデックスを編集</source>
-        <translation>Edit Index</translation>
+        <translation>编辑索引</translation>
     </message>
     <message>
         <source>列</source>
-        <translation>Column</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>プレフィックス長</source>
-        <translation>Prefix Length</translation>
+        <translation>前缀长度</translation>
     </message>
     <message>
         <source>上へ移動</source>
-        <translation>Move Up</translation>
+        <translation>上移</translation>
     </message>
     <message>
         <source>下へ移動</source>
-        <translation>Move Down</translation>
+        <translation>下移</translation>
     </message>
     <message>
         <source>名前</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>種類</source>
-        <translation>Type</translation>
+        <translation>类型</translation>
     </message>
     <message>
         <source>チェックした列が上から順にキーになります。</source>
-        <translation>Checked columns make up the key, in order from top to bottom.</translation>
+        <translation>勾选的列按从上到下的顺序组成键。</translation>
     </message>
 </context>
 <context>
     <name>KeychainSecretStore</name>
     <message>
         <source>OS の資格情報ストアにアクセスできません: %1</source>
-        <translation>Cannot access the system credential store: %1</translation>
+        <translation>无法访问操作系统的凭据存储：%1</translation>
     </message>
     <message>
         <source>OS の資格情報ストアに書き込んだ値を読み戻せません。</source>
-        <translation>The value written to the system credential store could not be read back.</translation>
+        <translation>无法读回写入操作系统凭据存储的值。</translation>
     </message>
 </context>
 <context>
     <name>Launcher</name>
     <message>
         <source>接続一覧</source>
-        <translation>Connections</translation>
+        <translation>连接列表</translation>
     </message>
     <message>
         <source>%1 に接続しています…</source>
-        <translation>Connecting to %1…</translation>
+        <translation>正在连接 %1…</translation>
     </message>
     <message>
         <source>キャンセル</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>接続できません</source>
-        <translation>Cannot Connect</translation>
+        <translation>无法连接</translation>
     </message>
     <message>
         <source>%1 に接続できませんでした。
 
 %2</source>
-        <translation>Could not connect to %1.
+        <translation>无法连接到 %1。
 
 %2</translation>
     </message>
     <message>
         <source>パスワードの保存先</source>
-        <translation>Password Storage</translation>
+        <translation>密码存储位置</translation>
     </message>
     <message>
         <source>コミットしていない変更、または実行中のクエリがあるウィンドウがあります。コミットするか破棄し、クエリが終わってから再起動してください。</source>
-        <translation>Some windows have uncommitted changes or running queries. Commit or discard the changes, wait for the queries to finish, and then restart.</translation>
+        <translation>有窗口存在未提交的更改或正在执行的查询。请提交或丢弃更改，并等待查询结束后再重启。</translation>
     </message>
 </context>
 <context>
     <name>LeftPane</name>
     <message>
         <source>新規作成</source>
-        <translation>New</translation>
+        <translation>新建</translation>
     </message>
     <message>
         <source>作成する種類を選ぶ</source>
-        <translation>Choose what to create</translation>
+        <translation>选择要创建的类型</translation>
     </message>
     <message>
         <source>テーブルを検索</source>
-        <translation>Search tables</translation>
+        <translation>搜索表</translation>
     </message>
     <message>
         <source>クエリを検索</source>
-        <translation>Search queries</translation>
+        <translation>搜索查询</translation>
     </message>
     <message>
         <source>履歴を検索</source>
-        <translation>Search history</translation>
+        <translation>搜索历史记录</translation>
     </message>
     <message>
         <source>新規テーブル…</source>
-        <translation>New Table…</translation>
+        <translation>新建表…</translation>
     </message>
     <message>
         <source>新規ビュー…</source>
-        <translation>New View…</translation>
+        <translation>新建视图…</translation>
     </message>
     <message>
         <source>新規関数…</source>
-        <translation>New Function…</translation>
+        <translation>新建函数…</translation>
     </message>
     <message>
         <source>関数</source>
-        <translation>Functions</translation>
+        <translation>函数</translation>
     </message>
     <message>
         <source>テーブル</source>
-        <translation>Tables</translation>
+        <translation>表</translation>
     </message>
     <message>
         <source>ビュー</source>
-        <translation>Views</translation>
+        <translation>视图</translation>
     </message>
     <message>
         <source>%1 個のテーブルを選択中</source>
-        <translation>%1 tables selected</translation>
+        <translation>已选择 %1 个表</translation>
     </message>
     <message>
         <source>インポート…</source>
-        <translation>Import…</translation>
+        <translation>导入…</translation>
     </message>
     <message>
         <source>エクスポート</source>
-        <translation>Export</translation>
+        <translation>导出</translation>
     </message>
     <message>
         <source>SELECT 文を SQL エディタで開く</source>
-        <translation>Open SELECT in SQL Editor</translation>
+        <translation>在 SQL 编辑器中打开 SELECT 语句</translation>
     </message>
     <message>
         <source>テーブル名をコピー</source>
-        <translation>Copy Table Name</translation>
+        <translation>复制表名</translation>
     </message>
     <message>
         <source>CREATE TABLE 文をコピー</source>
-        <translation>Copy CREATE TABLE Statement</translation>
+        <translation>复制 CREATE TABLE 语句</translation>
     </message>
     <message>
         <source>複製</source>
-        <translation>Duplicate</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>名前を変更…</source>
-        <translation>Rename…</translation>
+        <translation>重命名…</translation>
     </message>
     <message>
         <source>データを空にする（TRUNCATE）</source>
-        <translation>Empty Table (TRUNCATE)</translation>
+        <translation>清空数据（TRUNCATE）</translation>
     </message>
     <message>
         <source>削除</source>
-        <translation>Delete</translation>
+        <translation>删除</translation>
     </message>
     <message>
         <source>%1 にインポート</source>
-        <translation>Import into %1</translation>
+        <translation>导入到 %1</translation>
     </message>
     <message>
         <source>インポートできません</source>
-        <translation>Cannot Import</translation>
+        <translation>无法导入</translation>
     </message>
     <message>
         <source>ヘッダー行とデータ行が必要です。</source>
-        <translation>The file needs a header row and at least one data row.</translation>
+        <translation>需要表头行和数据行。</translation>
     </message>
     <message>
         <source>インポートに失敗しました</source>
-        <translation>Import Failed</translation>
+        <translation>导入失败</translation>
     </message>
     <message>
         <source>%1 へのインポートを取り消しました。
 
 %2</source>
-        <translation>The import into %1 was rolled back.
+        <translation>已回滚对 %1 的导入。
 
 %2</translation>
     </message>
     <message>
         <source>インポート</source>
-        <translation>Import</translation>
+        <translation>导入</translation>
     </message>
     <message>
         <source>%1 に %2 行をインポートしました。</source>
-        <translation>Import into %1 finished. Rows imported: %2.</translation>
+        <translation>已向 %1 导入 %2 行。</translation>
     </message>
     <message>
         <source>%1 をエクスポート</source>
-        <translation>Export %1</translation>
+        <translation>导出 %1</translation>
     </message>
     <message>
         <source>形式</source>
-        <translation>Format</translation>
+        <translation>格式</translation>
     </message>
     <message>
         <source>書き出し先のフォルダ</source>
-        <translation>Destination Folder</translation>
+        <translation>目标文件夹</translation>
     </message>
     <message>
         <source>エクスポートに失敗しました</source>
-        <translation>Export Failed</translation>
+        <translation>导出失败</translation>
     </message>
     <message>
         <source>名前を変更</source>
-        <translation>Rename</translation>
+        <translation>重命名</translation>
     </message>
     <message>
         <source>新しいテーブル名</source>
-        <translation>New table name</translation>
+        <translation>新表名</translation>
     </message>
     <message>
         <source>テーブルを削除</source>
-        <translation>Delete Table</translation>
+        <translation>删除表</translation>
     </message>
     <message>
         <source>データを空にする</source>
-        <translation>Empty Table</translation>
+        <translation>清空数据</translation>
     </message>
     <message>
         <source>テーブル「%1」を削除しますか？</source>
-        <translation>Delete table “%1”?</translation>
+        <translation>要删除表“%1”吗？</translation>
     </message>
     <message>
         <source>テーブル「%1」のデータをすべて削除（TRUNCATE）しますか？</source>
-        <translation>Delete all data in table “%1” (TRUNCATE)?</translation>
+        <translation>要删除表“%1”中的所有数据（TRUNCATE）吗？</translation>
     </message>
     <message>
         <source>次の %1 個のテーブルを削除しますか？</source>
-        <translation>Delete the following %1 tables?</translation>
+        <translation>要删除以下 %1 个表吗？</translation>
     </message>
     <message>
         <source>次の %1 個のテーブルのデータをすべて削除（TRUNCATE）しますか？</source>
-        <translation>Delete all data in the following %1 tables (TRUNCATE)?</translation>
+        <translation>要删除以下 %1 个表中的所有数据（TRUNCATE）吗？</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
-        <translation>This action cannot be undone.</translation>
+        <translation>此操作无法撤销。</translation>
     </message>
     <message>
         <source>空にする</source>
-        <translation>Empty</translation>
+        <translation>清空</translation>
     </message>
     <message>
         <source>実行できませんでした</source>
-        <translation>Operation Failed</translation>
+        <translation>执行失败</translation>
     </message>
     <message>
         <source>開く</source>
-        <translation>Open</translation>
+        <translation>打开</translation>
     </message>
     <message>
         <source>削除…</source>
-        <translation>Delete…</translation>
+        <translation>删除…</translation>
     </message>
     <message>
         <source>クエリを削除</source>
-        <translation>Delete Query</translation>
+        <translation>删除查询</translation>
     </message>
     <message>
         <source>保存したクエリ「%1」を削除しますか？</source>
-        <translation>Delete the saved query “%1”?</translation>
+        <translation>要删除已保存的查询“%1”吗？</translation>
     </message>
     <message>
         <source>%1（%2 個）</source>
-        <translation>%1 (%2)</translation>
+        <translation>%1（%2 个）</translation>
     </message>
     <message>
         <source>SQL ファイルをインポート…</source>
-        <translation>Import SQL File…</translation>
+        <translation>导入 SQL 文件…</translation>
     </message>
     <message>
         <source>データベース全体をエクスポート（SQL）…</source>
-        <translation>Export Database as SQL…</translation>
+        <translation>导出整个数据库（SQL）…</translation>
     </message>
     <message>
         <source>CSV (*.csv);;SQL (*.sql);;すべてのファイル (*)</source>
-        <translation>CSV (*.csv);;SQL (*.sql);;All Files (*)</translation>
+        <translation>CSV (*.csv);;SQL (*.sql);;所有文件 (*)</translation>
     </message>
     <message>
         <source>SQL ファイルをインポート</source>
-        <translation>Import SQL File</translation>
+        <translation>导入 SQL 文件</translation>
     </message>
     <message>
         <source>SQL (*.sql);;すべてのファイル (*)</source>
-        <translation>SQL (*.sql);;All Files (*)</translation>
+        <translation>SQL (*.sql);;所有文件 (*)</translation>
     </message>
     <message>
         <source>データベース「%1」に対して「%2」の文を順に実行します。</source>
-        <translation>The statements in “%2” will run in order against the database “%1”.</translation>
+        <translation>将对数据库“%1”依次执行“%2”中的语句。</translation>
     </message>
     <message>
         <source>同じ名前のテーブルは置き換えられることがあります。途中でエラーになった場合、そこまでの変更は元に戻りません。</source>
-        <translation>Tables with the same name may be replaced. If an error stops the import partway, the changes made up to that point stay.</translation>
+        <translation>同名的表可能会被替换。如果中途出错，此前的更改不会撤销。</translation>
     </message>
     <message>
         <source>実行</source>
-        <translation>Run</translation>
+        <translation>执行</translation>
     </message>
     <message>
         <source>%L1 文を実行しました。</source>
-        <translation>Statements executed: %L1.</translation>
+        <translation>已执行 %L1 条语句。</translation>
     </message>
     <message>
         <source>名前を変更できません</source>
-        <translation>Cannot rename</translation>
+        <translation>无法重命名</translation>
     </message>
     <message>
         <source>「%1」という名前のテーブルは既にあります。</source>
-        <translation>A table named "%1" already exists.</translation>
+        <translation>已存在名为“%1”的表。</translation>
     </message>
     <message>
         <source>固定済み</source>
-        <translation>Pinned</translation>
+        <translation>已固定</translation>
     </message>
     <message>
         <source>テーブルを開く</source>
-        <translation>Open Table</translation>
+        <translation>打开表</translation>
     </message>
     <message>
         <source>構造を開く</source>
-        <translation>Open Structure</translation>
+        <translation>打开结构</translation>
     </message>
     <message>
         <source>スクリプトをコピー</source>
-        <translation>Copy Script</translation>
+        <translation>复制脚本</translation>
     </message>
     <message>
         <source>SELECT 先頭 100 行</source>
-        <translation>SELECT First 100 Rows</translation>
+        <translation>SELECT 前 100 行</translation>
     </message>
     <message>
         <source>固定を解除</source>
-        <translation>Unpin</translation>
+        <translation>取消固定</translation>
     </message>
     <message>
         <source>先頭に固定</source>
-        <translation>Pin to Top</translation>
+        <translation>固定到顶部</translation>
     </message>
     <message>
         <source>項目の概要</source>
-        <translation>Overview</translation>
+        <translation>项目概览</translation>
     </message>
     <message>
         <source>項目の概要 — %1</source>
-        <translation>Overview — %1</translation>
+        <translation>项目概览 — %1</translation>
     </message>
     <message>
         <source>エンジン: %1
@@ -999,68 +999,68 @@ ERROR %4: %5
 コメント: %6
 作成日時: %7
 更新日時: %8</source>
-        <translation>Engine: %1
-Estimated rows: %2
-Data size: %3
-Index size: %4
-Collation: %5
-Comment: %6
-Created: %7
-Updated: %8</translation>
+        <translation>引擎：%1
+估计行数：%2
+数据大小：%3
+索引大小：%4
+排序规则：%5
+注释：%6
+创建时间：%7
+更新时间：%8</translation>
     </message>
 </context>
 <context>
     <name>LicensesDialog</name>
     <message>
         <source>ライセンス</source>
-        <translation>Licenses</translation>
+        <translation>许可证</translation>
     </message>
     <message>
-        <source>Mage と、Mage に含まれるソフトウェアのライセンスです。</source>
-        <translation>Licenses for Mage and the software it includes.</translation>
+        <source>MAGE と、MAGE に含まれるソフトウェアのライセンスです。</source>
+        <translation>MAGE 及其包含的软件的许可证。</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>MySQL Client</source>
-        <translation>MySQL Client</translation>
+        <translation>MySQL 客户端</translation>
     </message>
     <message>
         <source>左ペインの表示切替</source>
-        <translation>Show or hide the left pane</translation>
+        <translation>显示/隐藏左窗格</translation>
     </message>
     <message>
         <source>下ペインの表示切替</source>
-        <translation>Show or hide the bottom pane</translation>
+        <translation>显示/隐藏下窗格</translation>
     </message>
     <message>
         <source>右ペインの表示切替</source>
-        <translation>Show or hide the right pane</translation>
+        <translation>显示/隐藏右窗格</translation>
     </message>
     <message>
         <source>クエリを停止</source>
-        <translation>Stop query</translation>
+        <translation>停止查询</translation>
     </message>
     <message>
         <source>変更をコミット</source>
-        <translation>Commit changes</translation>
+        <translation>提交更改</translation>
     </message>
     <message>
         <source>変更をプレビュー</source>
-        <translation>Preview changes</translation>
+        <translation>预览更改</translation>
     </message>
     <message>
         <source>Prev</source>
-        <translation>Preview</translation>
+        <translation>预览</translation>
     </message>
     <message>
         <source>データベースを開く（Ctrl+K）</source>
-        <translation>Open database (Ctrl+K)</translation>
+        <translation>打开数据库（Ctrl+K）</translation>
     </message>
     <message>
         <source>SQL エディタ</source>
-        <translation>SQL Editor</translation>
+        <translation>SQL 编辑器</translation>
     </message>
     <message>
         <source>SQL</source>
@@ -1072,201 +1072,201 @@ Updated: %8</translation>
     </message>
     <message>
         <source>アイテム</source>
-        <translation>Items</translation>
+        <translation>对象</translation>
     </message>
     <message>
         <source>クエリ</source>
-        <translation>Queries</translation>
+        <translation>查询</translation>
     </message>
     <message>
         <source>履歴</source>
-        <translation>History</translation>
+        <translation>历史记录</translation>
     </message>
     <message>
         <source>テーブルを検索</source>
-        <translation>Search tables</translation>
-    </message>
-    <message>
-        <source>データベースが選択されていません。
-Ctrl + K で選択してください</source>
-        <translation>No database selected.
-Press Ctrl+K to choose one.</translation>
+        <translation>搜索表</translation>
     </message>
     <message>
         <source>新規作成</source>
-        <translation>New</translation>
+        <translation>新建</translation>
     </message>
     <message>
         <source>＋</source>
-        <translation>+</translation>
+        <translation>＋</translation>
     </message>
     <message>
         <source>作成する種類を選ぶ</source>
-        <translation>Choose what to create</translation>
+        <translation>选择要创建的类型</translation>
     </message>
     <message>
         <source>データベースが選択されていません</source>
-        <translation>No database selected</translation>
+        <translation>未选择数据库</translation>
     </message>
     <message>
         <source>データベースを開く…</source>
-        <translation>Open Database…</translation>
+        <translation>打开数据库…</translation>
     </message>
     <message>
         <source>実行</source>
-        <translation>Run</translation>
+        <translation>执行</translation>
     </message>
     <message>
         <source>カーソル位置の文を実行</source>
-        <translation>Run statement at cursor</translation>
+        <translation>执行光标处的语句</translation>
     </message>
     <message>
         <source>整形</source>
-        <translation>Format</translation>
+        <translation>格式化</translation>
     </message>
     <message>
         <source>保存…</source>
-        <translation>Save…</translation>
+        <translation>保存…</translation>
     </message>
     <message>
         <source>4 行　9 ms</source>
-        <translation>Rows: 4 · 9 ms</translation>
+        <translation>4 行　9 ms</translation>
     </message>
     <message>
         <source>エクスポート…</source>
-        <translation>Export…</translation>
+        <translation>导出…</translation>
     </message>
     <message>
         <source>クエリ 1</source>
-        <translation>Query 1</translation>
+        <translation>查询 1</translation>
     </message>
     <message>
         <source>コンソールログ：クエリを実行するか、テーブルを選択するとログが表示されます</source>
-        <translation>Console log — run a query or select a table to see entries here</translation>
+        <translation>控制台日志：执行查询或选择表后，日志将显示在这里</translation>
     </message>
     <message>
         <source>ログを消去</source>
-        <translation>Clear Log</translation>
+        <translation>清除日志</translation>
     </message>
     <message>
         <source>シンタックスハイライト</source>
-        <translation>Syntax Highlighting</translation>
+        <translation>语法高亮</translation>
     </message>
     <message>
         <source>詳細</source>
-        <translation>Details</translation>
+        <translation>详细信息</translation>
     </message>
     <message>
         <source>アシスタント</source>
-        <translation>Assistant</translation>
+        <translation>助手</translation>
     </message>
     <message>
         <source>項目を検索</source>
-        <translation>Search items</translation>
+        <translation>搜索项</translation>
     </message>
     <message>
         <source>表示設定</source>
-        <translation>Display options</translation>
+        <translation>显示设置</translation>
     </message>
     <message>
         <source>行が選択されていません</source>
-        <translation>No row selected</translation>
+        <translation>未选择行</translation>
     </message>
     <message>
         <source>選択中のテーブルについて質問したり、
 SQL の作成を頼めます</source>
-        <translation>Ask about the selected table,
-or have it write SQL for you.</translation>
+        <translation>可以询问有关所选表的问题，
+或让助手编写 SQL</translation>
     </message>
     <message>
         <source>質問を入力…</source>
-        <translation>Ask a question…</translation>
+        <translation>输入问题…</translation>
     </message>
     <message>
         <source>送信</source>
-        <translation>Send</translation>
+        <translation>发送</translation>
     </message>
     <message>
         <source>変更をコミット（%1）</source>
-        <translation>Commit Changes (%1)</translation>
+        <translation>提交更改（%1）</translation>
     </message>
     <message>
         <source>変更を取り消す</source>
-        <translation>Revert Changes</translation>
+        <translation>撤销更改</translation>
     </message>
     <message>
         <source>TLS なし</source>
-        <translation>No TLS</translation>
+        <translation>无 TLS</translation>
     </message>
     <message>
         <source>データベースを開けません</source>
-        <translation>Cannot Open Database</translation>
+        <translation>无法打开数据库</translation>
     </message>
     <message>
         <source>変更のプレビュー</source>
-        <translation>Preview Changes</translation>
+        <translation>预览更改</translation>
     </message>
     <message>
         <source>コミット</source>
-        <translation>Commit</translation>
+        <translation>提交</translation>
     </message>
     <message>
         <source>変更を破棄</source>
-        <translation>Discard Changes</translation>
+        <translation>丢弃更改</translation>
     </message>
     <message>
         <source>再接続しました（ユーザー変数・一時テーブル・セッション設定は引き継がれません）</source>
-        <translation>Reconnected (user variables, temporary tables and session settings are not carried over)</translation>
+        <translation>已重新连接（用户变量、临时表和会话设置不会保留）</translation>
     </message>
     <message>
         <source>テーブルを選ぶか、SQL エディタを開いてください</source>
-        <translation>Choose a table or open the SQL editor</translation>
+        <translation>请选择表，或打开 SQL 编辑器</translation>
     </message>
     <message>
         <source>SQL ファイルを開く</source>
-        <translation>Open SQL File</translation>
+        <translation>打开 SQL 文件</translation>
     </message>
     <message>
         <source>SQL (*.sql);;すべてのファイル (*)</source>
-        <translation>SQL (*.sql);;All files (*)</translation>
+        <translation>SQL (*.sql);;所有文件 (*)</translation>
     </message>
     <message>
         <source>ファイルを開けません</source>
-        <translation>Cannot Open File</translation>
+        <translation>无法打开文件</translation>
+    </message>
+    <message>
+        <source>データベースが選択されていません。
+Ctrl + K（⌘ + K）で選択してください</source>
+        <translation>未选择数据库。
+请按 Ctrl + K（⌘ + K）选择</translation>
     </message>
 </context>
 <context>
     <name>MySqlClient</name>
     <message>
         <source>VERIFY_IDENTITY は 127.0.0.1 や SSH トンネル経由の接続ではホスト名を照合できません。VERIFY_CA と CA 証明書を指定してください。</source>
-        <translation>VERIFY_IDENTITY cannot check the host name on connections to 127.0.0.1 or through an SSH tunnel. Use VERIFY_CA with a CA certificate.</translation>
+        <translation>对于连接到 127.0.0.1 或经由 SSH 隧道的连接，VERIFY_IDENTITY 无法校验主机名。请使用 VERIFY_CA 并指定 CA 证书。</translation>
     </message>
     <message>
         <source>127.0.0.1 や SSH トンネル経由の接続で VERIFY_CA を使うには CA 証明書の指定が必要です。</source>
-        <translation>VERIFY_CA needs a CA certificate on connections to 127.0.0.1 or through an SSH tunnel.</translation>
+        <translation>对于连接到 127.0.0.1 或经由 SSH 隧道的连接，使用 VERIFY_CA 需要指定 CA 证书。</translation>
     </message>
 </context>
 <context>
     <name>MySqlConnectionDialog</name>
     <message>
         <source>MySQL 接続</source>
-        <translation>MySQL Connection</translation>
+        <translation>MySQL 连接</translation>
     </message>
     <message>
         <source>MySQL 接続の新規登録</source>
-        <translation>New MySQL Connection</translation>
+        <translation>新建 MySQL 连接</translation>
     </message>
     <message>
         <source>名前</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>一覧に表示する名前</source>
-        <translation>Name shown in the list</translation>
+        <translation>在列表中显示的名称</translation>
     </message>
     <message>
         <source>ラベル</source>
-        <translation>Label</translation>
+        <translation>标签</translation>
     </message>
     <message>
         <source>Local</source>
@@ -1274,7 +1274,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ラベル: Local</source>
-        <translation>Label: Local</translation>
+        <translation>标签：Local</translation>
     </message>
     <message>
         <source>Development</source>
@@ -1282,7 +1282,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ラベル: Development</source>
-        <translation>Label: Development</translation>
+        <translation>标签：Development</translation>
     </message>
     <message>
         <source>Staging</source>
@@ -1290,7 +1290,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ラベル: Staging</source>
-        <translation>Label: Staging</translation>
+        <translation>标签：Staging</translation>
     </message>
     <message>
         <source>Production</source>
@@ -1298,7 +1298,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ラベル: Production</source>
-        <translation>Label: Production</translation>
+        <translation>标签：Production</translation>
     </message>
     <message>
         <source>Host/IP</source>
@@ -1310,7 +1310,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>接続方式</source>
-        <translation>Connection type</translation>
+        <translation>连接方式</translation>
     </message>
     <message>
         <source>127.0.0.1</source>
@@ -1318,7 +1318,7 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ポート</source>
-        <translation>Port</translation>
+        <translation>端口</translation>
     </message>
     <message>
         <source>3306</source>
@@ -1326,27 +1326,27 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>ユーザー</source>
-        <translation>User</translation>
+        <translation>用户</translation>
     </message>
     <message>
         <source>ユーザー名</source>
-        <translation>Username</translation>
+        <translation>用户名</translation>
     </message>
     <message>
         <source>パスワード</source>
-        <translation>Password</translation>
+        <translation>密码</translation>
     </message>
     <message>
         <source>データベース</source>
-        <translation>Database</translation>
+        <translation>数据库</translation>
     </message>
     <message>
         <source>データベース名</source>
-        <translation>Database name</translation>
+        <translation>数据库名</translation>
     </message>
     <message>
         <source>SSL モード</source>
-        <translation>SSL mode</translation>
+        <translation>SSL 模式</translation>
     </message>
     <message>
         <source>PREFERRED</source>
@@ -1370,19 +1370,19 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>SSL 鍵</source>
-        <translation>SSL keys</translation>
+        <translation>SSL 密钥</translation>
     </message>
     <message>
         <source>Key…</source>
-        <translation>Key…</translation>
+        <translation>密钥…</translation>
     </message>
     <message>
         <source>Cert…</source>
-        <translation>Cert…</translation>
+        <translation>证书…</translation>
     </message>
     <message>
         <source>CA Cert…</source>
-        <translation>CA Cert…</translation>
+        <translation>CA 证书…</translation>
     </message>
     <message>
         <source>−</source>
@@ -1390,11 +1390,11 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>SSL 鍵をクリア</source>
-        <translation>Clear SSL keys</translation>
+        <translation>清除 SSL 密钥</translation>
     </message>
     <message>
         <source>SSH 経由で接続</source>
-        <translation>Connect over SSH</translation>
+        <translation>通过 SSH 连接</translation>
     </message>
     <message>
         <source>SSH 0.11</source>
@@ -1410,11 +1410,11 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>SSH ライブラリのバージョン</source>
-        <translation>SSH library version</translation>
+        <translation>SSH 库版本</translation>
     </message>
     <message>
         <source>サーバー</source>
-        <translation>Server</translation>
+        <translation>服务器</translation>
     </message>
     <message>
         <source>bastion.example.com</source>
@@ -1426,112 +1426,112 @@ or have it write SQL for you.</translation>
     </message>
     <message>
         <source>SSH 鍵を使う</source>
-        <translation>Use SSH key</translation>
+        <translation>使用 SSH 密钥</translation>
     </message>
     <message>
         <source>秘密鍵を読み込む…</source>
-        <translation>Load Private Key…</translation>
+        <translation>读取私钥…</translation>
     </message>
     <message>
         <source>秘密鍵をクリア</source>
-        <translation>Clear private key</translation>
+        <translation>清除私钥</translation>
     </message>
     <message>
         <source>秘密鍵が空の場合は ~/.ssh/config の設定を使います</source>
-        <translation>If no private key is set, the settings in ~/.ssh/config are used</translation>
+        <translation>私钥为空时使用 ~/.ssh/config 中的设置</translation>
     </message>
     <message>
         <source>テスト</source>
-        <translation>Test</translation>
+        <translation>测试</translation>
     </message>
     <message>
         <source>保存</source>
-        <translation>Save</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <source>接続</source>
-        <translation>Connect</translation>
+        <translation>连接</translation>
     </message>
     <message>
         <source>SSL Key を選択</source>
-        <translation>Choose SSL Key</translation>
+        <translation>选择 SSL 密钥</translation>
     </message>
     <message>
         <source>SSL Cert を選択</source>
-        <translation>Choose SSL Cert</translation>
+        <translation>选择 SSL 证书</translation>
     </message>
     <message>
         <source>SSL CA Cert を選択</source>
-        <translation>Choose SSL CA Cert</translation>
+        <translation>选择 SSL CA 证书</translation>
     </message>
     <message>
         <source>秘密鍵を選択</source>
-        <translation>Choose Private Key</translation>
+        <translation>选择私钥</translation>
     </message>
     <message>
         <source>接続テスト</source>
-        <translation>Connection Test</translation>
+        <translation>测试连接</translation>
     </message>
     <message>
         <source>接続できませんでした。
 
 %1</source>
-        <translation>Could not connect.
+        <translation>无法连接。
 
 %1</translation>
     </message>
     <message>
         <source>暗号化なし</source>
-        <translation>Not encrypted</translation>
+        <translation>未加密</translation>
     </message>
     <message>
         <source>接続に成功しました。
 
 サーバー: %1
 TLS: %2</source>
-        <translation>Connected successfully.
+        <translation>连接成功。
 
-Server: %1
-TLS: %2</translation>
+服务器：%1
+TLS：%2</translation>
     </message>
     <message>
         <source>入力エラー</source>
-        <translation>Invalid Input</translation>
+        <translation>输入错误</translation>
     </message>
     <message>
         <source>接続名を入力してください。</source>
-        <translation>Enter a connection name.</translation>
+        <translation>请输入连接名称。</translation>
     </message>
     <message>
         <source>ソケットのパスを入力してください。</source>
-        <translation>Enter the socket path.</translation>
+        <translation>请输入套接字路径。</translation>
     </message>
     <message>
         <source>保存できません</source>
-        <translation>Cannot Save</translation>
+        <translation>无法保存</translation>
     </message>
     <message>
         <source>%1 接続</source>
-        <translation>%1 Connection</translation>
+        <translation>%1 连接</translation>
     </message>
     <message>
         <source>%1 接続の編集</source>
-        <translation>Edit %1 Connection</translation>
+        <translation>编辑 %1 连接</translation>
     </message>
     <message>
         <source>%1 接続の新規登録</source>
-        <translation>New %1 Connection</translation>
+        <translation>新建 %1 连接</translation>
     </message>
 </context>
 <context>
     <name>NewConnectionDialog</name>
     <message>
         <source>新しい接続</source>
-        <translation>New Connection</translation>
+        <translation>新建连接</translation>
     </message>
     <message>
         <source>データベースの種類を選択</source>
-        <translation>Choose a database type</translation>
+        <translation>选择数据库类型</translation>
     </message>
     <message>
         <source>MySQL</source>
@@ -1547,19 +1547,19 @@ TLS: %2</translation>
     </message>
     <message>
         <source>キャンセル</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>グループ追加</source>
-        <translation>Add Group</translation>
+        <translation>添加分组</translation>
     </message>
     <message>
         <source>作成</source>
-        <translation>Create</translation>
+        <translation>创建</translation>
     </message>
     <message>
         <source>グループ名</source>
-        <translation>Group name</translation>
+        <translation>分组名称</translation>
     </message>
     <message>
         <source>SQL Server</source>
@@ -1570,101 +1570,101 @@ TLS: %2</translation>
     <name>OpenDatabaseDialog</name>
     <message>
         <source>データベースを開く</source>
-        <translation>Open Database</translation>
+        <translation>打开数据库</translation>
     </message>
     <message>
         <source>データベースを検索…</source>
-        <translation>Search databases…</translation>
+        <translation>搜索数据库…</translation>
     </message>
     <message>
         <source>キャンセル</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>新規…</source>
-        <translation>New…</translation>
+        <translation>新建…</translation>
     </message>
     <message>
         <source>開く</source>
-        <translation>Open</translation>
+        <translation>打开</translation>
     </message>
     <message>
         <source>新しい%1</source>
-        <translation>New %1</translation>
+        <translation>新建%1</translation>
     </message>
     <message>
         <source>%1名</source>
-        <translation>%1 name</translation>
+        <translation>%1名</translation>
     </message>
     <message>
         <source>%1を作成できません</source>
-        <translation>Cannot Create %1</translation>
+        <translation>无法创建%1</translation>
     </message>
     <message>
         <source>%1一覧を取得できません</source>
-        <translation>Cannot Load %1 List</translation>
+        <translation>无法获取%1列表</translation>
     </message>
 </context>
 <context>
     <name>PgClient</name>
     <message>
         <source>サーバーとの接続が切れました。</source>
-        <translation>The connection to the server was closed.</translation>
+        <translation>与服务器的连接已断开。</translation>
     </message>
     <message>
         <source>%1 に接続できません（%2）</source>
-        <translation>Cannot connect to %1 (%2)</translation>
+        <translation>无法连接到 %1（%2）</translation>
     </message>
     <message>
         <source>この環境では TLS を使えません。SSL モードを PREFERRED か DISABLED にしてください。</source>
-        <translation>TLS is not available on this system. Set the SSL mode to PREFERRED or DISABLED.</translation>
+        <translation>此环境无法使用 TLS。请将 SSL 模式设为 PREFERRED 或 DISABLED。</translation>
     </message>
     <message>
         <source>サーバーが TLS 接続を受け付けていません。</source>
-        <translation>The server does not accept TLS connections.</translation>
+        <translation>服务器不接受 TLS 连接。</translation>
     </message>
     <message>
         <source>サーバーから想定外の応答がありました。</source>
-        <translation>The server sent an unexpected response.</translation>
+        <translation>服务器返回了意外的响应。</translation>
     </message>
     <message>
         <source>CA 証明書を読み込めません: %1</source>
-        <translation>Cannot read the CA certificate: %1</translation>
+        <translation>无法读取 CA 证书：%1</translation>
     </message>
     <message>
         <source>クライアント証明書か秘密鍵を読み込めません。</source>
-        <translation>Cannot read the client certificate or private key.</translation>
+        <translation>无法读取客户端证书或私钥。</translation>
     </message>
     <message>
         <source>秘密鍵を読み込めません: %1</source>
-        <translation>Cannot read the private key: %1</translation>
+        <translation>无法读取私钥：%1</translation>
     </message>
     <message>
         <source>このサーバーの認証方式（%1）には対応していません。</source>
-        <translation>This server's authentication method (%1) is not supported.</translation>
+        <translation>不支持此服务器的认证方式（%1）。</translation>
     </message>
     <message>
         <source>認証の途中でサーバーとの接続が切れました。</source>
-        <translation>The connection to the server was closed during authentication.</translation>
+        <translation>认证过程中与服务器的连接已断开。</translation>
     </message>
     <message>
         <source>サーバーの SCRAM 応答が正しくありません。</source>
-        <translation>The server's SCRAM response is invalid.</translation>
+        <translation>服务器的 SCRAM 响应无效。</translation>
     </message>
     <message>
         <source>サーバーの SCRAM 署名が一致しません。</source>
-        <translation>The server's SCRAM signature does not match.</translation>
+        <translation>服务器的 SCRAM 签名不匹配。</translation>
     </message>
     <message>
         <source>Lost connection to server</source>
-        <translation>Lost connection to server</translation>
+        <translation>与服务器的连接已中断</translation>
     </message>
 </context>
 <context>
     <name>ProcessListDialog</name>
     <message>
         <source>プロセス一覧</source>
-        <translation>Process List</translation>
+        <translation>进程列表</translation>
     </message>
     <message>
         <source>ID</source>
@@ -1672,27 +1672,27 @@ TLS: %2</translation>
     </message>
     <message>
         <source>ユーザー</source>
-        <translation>User</translation>
+        <translation>用户</translation>
     </message>
     <message>
         <source>ホスト</source>
-        <translation>Host</translation>
+        <translation>主机</translation>
     </message>
     <message>
         <source>DB</source>
-        <translation>DB</translation>
+        <translation>数据库</translation>
     </message>
     <message>
         <source>コマンド</source>
-        <translation>Command</translation>
+        <translation>命令</translation>
     </message>
     <message>
         <source>時間</source>
-        <translation>Time</translation>
+        <translation>时间</translation>
     </message>
     <message>
         <source>状態</source>
-        <translation>State</translation>
+        <translation>状态</translation>
     </message>
     <message>
         <source>SQL</source>
@@ -1700,166 +1700,166 @@ TLS: %2</translation>
     </message>
     <message>
         <source>更新</source>
-        <translation>Refresh</translation>
+        <translation>刷新</translation>
     </message>
     <message>
         <source>2 秒ごとに自動更新</source>
-        <translation>Auto-refresh every 2 seconds</translation>
+        <translation>每 2 秒自动刷新</translation>
     </message>
     <message>
         <source>終了</source>
-        <translation>Kill</translation>
+        <translation>终止</translation>
     </message>
     <message>
         <source>%1 件</source>
-        <translation>%1 items</translation>
+        <translation>%1 项</translation>
     </message>
     <message>
         <source>プロセスを終了</source>
-        <translation>Kill Process</translation>
+        <translation>终止进程</translation>
     </message>
     <message>
         <source>プロセス %1 を終了しますか？</source>
-        <translation>Kill process %1?</translation>
+        <translation>是否终止进程 %1？</translation>
     </message>
     <message>
         <source>プロセスを終了できません</source>
-        <translation>Cannot Kill Process</translation>
+        <translation>无法终止进程</translation>
     </message>
 </context>
 <context>
     <name>QNativeSocketEngine</name>
     <message>
         <source>Connection refused</source>
-        <translation>Connection refused</translation>
+        <translation>连接被拒绝</translation>
     </message>
     <message>
         <source>Network operation timed out</source>
-        <translation>Network operation timed out</translation>
+        <translation>网络操作超时</translation>
     </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
     <message>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
 </context>
 <context>
     <name>QuickOpenDialog</name>
     <message>
         <source>クイックオープン</source>
-        <translation>Quick Open</translation>
+        <translation>快速打开</translation>
     </message>
     <message>
         <source>テーブルや保存したクエリを探す</source>
-        <translation>Find tables and saved queries</translation>
+        <translation>查找表和已保存的查询</translation>
     </message>
     <message>
         <source>%1（クエリ）</source>
-        <translation>%1 (query)</translation>
+        <translation>%1（查询）</translation>
     </message>
 </context>
 <context>
     <name>RightPane</name>
     <message>
         <source>（なし）</source>
-        <translation>(none)</translation>
+        <translation>（无）</translation>
     </message>
     <message>
         <source>あなた: %1</source>
-        <translation>You: %1</translation>
+        <translation>你：%1</translation>
     </message>
     <message>
         <source>アシスタント: %1
 </source>
-        <translation>Assistant: %1
+        <translation>助手：%1
 </translation>
     </message>
     <message>
         <source>アシスタントの接続先はまだ決まっていません（SPEC §9-6）。</source>
-        <translation>The assistant backend has not been decided yet (SPEC §9-6).</translation>
+        <translation>助手的接入服务尚未确定（SPEC §9-6）。</translation>
     </message>
 </context>
 <context>
     <name>SettingsDialog</name>
     <message>
         <source>設定</source>
-        <translation>Settings</translation>
+        <translation>设置</translation>
     </message>
     <message>
         <source>システムに合わせる</source>
-        <translation>Use System Setting</translation>
+        <translation>跟随系统</translation>
     </message>
     <message>
         <source>今すぐ再起動</source>
-        <translation>Restart Now</translation>
+        <translation>立即重启</translation>
     </message>
     <message>
         <source>言語</source>
-        <translation>Language</translation>
+        <translation>语言</translation>
     </message>
     <message>
         <source>ライト</source>
-        <translation>Light</translation>
+        <translation>浅色</translation>
     </message>
     <message>
         <source>ダーク</source>
-        <translation>Dark</translation>
+        <translation>深色</translation>
     </message>
     <message>
         <source>テーマ</source>
-        <translation>Theme</translation>
+        <translation>主题</translation>
     </message>
     <message>
         <source> 行</source>
-        <translation> rows</translation>
+        <translation> 行</translation>
     </message>
     <message>
         <source>クエリ結果の最大行数</source>
-        <translation>Maximum rows in query results</translation>
+        <translation>查询结果的最大行数</translation>
     </message>
     <message>
         <source>クエリタブは、これを超える行を読み込みません。</source>
-        <translation>Query tabs do not load rows beyond this limit.</translation>
+        <translation>查询标签页不会读取超出此数量的行。</translation>
     </message>
     <message>
         <source>connections.json（既定）</source>
-        <translation>connections.json (default)</translation>
+        <translation>connections.json（默认）</translation>
     </message>
     <message>
         <source>OS の資格情報ストア</source>
-        <translation>System credential store</translation>
+        <translation>操作系统的凭据存储</translation>
     </message>
     <message>
         <source>パスワードの保存先</source>
-        <translation>Password storage</translation>
+        <translation>密码存储位置</translation>
     </message>
     <message>
         <source>connections.json には平文で保存します（読み書きできるのは所有者だけです）。資格情報ストアは macOS のキーチェーン、Windows の資格情報マネージャー、Linux の Secret Service です。切り替えると、保存済みのパスワードをすべて移します。署名のないビルドでは、macOS がキーチェーンへのアクセス許可を求めることがあります。</source>
-        <translation>connections.json stores passwords in plain text (only the file's owner can read or write it). The credential store is the Keychain on macOS, Credential Manager on Windows, and Secret Service on Linux. Switching moves all saved passwords. With unsigned builds, macOS may ask for permission to access the Keychain.</translation>
+        <translation>在 connections.json 中以明文保存（仅所有者可读写）。凭据存储指 macOS 的钥匙串、Windows 的凭据管理器或 Linux 的 Secret Service。切换后，所有已保存的密码都会迁移过去。对于未签名的构建，macOS 可能会请求访问钥匙串的权限。</translation>
     </message>
     <message>
         <source>再起動できません</source>
-        <translation>Cannot Restart</translation>
+        <translation>无法重启</translation>
     </message>
     <message>
         <source>言語の変更は再起動後に反映されます。</source>
-        <translation>Language changes take effect after a restart.</translation>
+        <translation>语言更改将在重启后生效。</translation>
     </message>
     <message>
         <source>言語は再起動後に切り替わります。</source>
-        <translation>The language will change after a restart.</translation>
+        <translation>语言将在重启后切换。</translation>
     </message>
     <message>
         <source>保存先を変更できません</source>
-        <translation>Cannot Change Password Storage</translation>
+        <translation>无法更改存储位置</translation>
     </message>
     <message>
         <source>パスワードはこれまでの場所に残したままです。保存先は変更していません。
 
 %1</source>
-        <translation>Your passwords were left where they were. The storage location was not changed.
+        <translation>密码仍保留在原位置，存储位置未更改。
 
 %1</translation>
     </message>
@@ -1867,249 +1867,253 @@ TLS: %2</translation>
         <source>保存先は変更しましたが、古い場所のパスワードを消せませんでした。
 
 %1</source>
-        <translation>The storage location was changed, but the passwords in the old location could not be removed.
+        <translation>存储位置已更改，但无法删除旧位置中的密码。
 
 %1</translation>
     </message>
     <message>
         <source>制限なし</source>
-        <translation>No limit</translation>
+        <translation>无限制</translation>
     </message>
     <message>
         <source>開く</source>
-        <translation>Open</translation>
+        <translation>打开</translation>
     </message>
     <message>
         <source>一般</source>
-        <translation>General</translation>
+        <translation>常规</translation>
     </message>
     <message>
         <source>テーブル</source>
-        <translation>Table</translation>
+        <translation>表</translation>
     </message>
     <message>
         <source>エディタ</source>
-        <translation>Editor</translation>
+        <translation>编辑器</translation>
     </message>
     <message>
         <source>セーフモード</source>
-        <translation>Safe mode</translation>
+        <translation>安全模式</translation>
     </message>
     <message>
         <source>キーマップ</source>
-        <translation>Keymap</translation>
+        <translation>快捷键</translation>
     </message>
     <message>
         <source>保存場所</source>
-        <translation>Storage</translation>
+        <translation>保存位置</translation>
     </message>
     <message>
         <source>ページあたりの行数</source>
-        <translation>Rows per page</translation>
+        <translation>每页行数</translation>
     </message>
     <message>
         <source>次にデータを読み込むときから反映されます。</source>
-        <translation>Applies the next time data is loaded.</translation>
+        <translation>下次加载数据时生效。</translation>
     </message>
     <message>
         <source>削除前に確認する</source>
-        <translation>Confirm before deleting</translation>
+        <translation>删除前确认</translation>
     </message>
     <message>
         <source>フォントサイズ</source>
-        <translation>Font size</translation>
+        <translation>字体大小</translation>
     </message>
     <message>
         <source>行の折り返し</source>
-        <translation>Wrap lines</translation>
+        <translation>自动换行</translation>
     </message>
     <message>
         <source>不可視文字の表示</source>
-        <translation>Show whitespace</translation>
+        <translation>显示不可见字符</translation>
     </message>
     <message>
         <source>現在の行を強調</source>
-        <translation>Highlight current line</translation>
+        <translation>高亮当前行</translation>
     </message>
     <message>
         <source>スペース 2</source>
-        <translation>2 spaces</translation>
+        <translation>2 个空格</translation>
     </message>
     <message>
         <source>スペース 4</source>
-        <translation>4 spaces</translation>
+        <translation>4 个空格</translation>
     </message>
     <message>
         <source>スペース 8</source>
-        <translation>8 spaces</translation>
+        <translation>8 个空格</translation>
     </message>
     <message>
         <source>タブ</source>
-        <translation>Tab</translation>
+        <translation>制表符</translation>
     </message>
     <message>
         <source>整形のインデント</source>
-        <translation>Format indent</translation>
+        <translation>格式化缩进</translation>
     </message>
     <message>
         <source>補完を有効にする</source>
-        <translation>Enable completion</translation>
+        <translation>启用自动补全</translation>
     </message>
     <message>
         <source>無効</source>
-        <translation>Off</translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>破壊的な文を確認</source>
-        <translation>Confirm destructive statements</translation>
+        <translation>确认破坏性语句</translation>
     </message>
     <message>
         <source>読み取り専用</source>
-        <translation>Read only</translation>
+        <translation>只读</translation>
     </message>
     <message>
         <source>レベル</source>
-        <translation>Level</translation>
+        <translation>级别</translation>
     </message>
     <message>
         <source>クエリタブの実行に適用します。確認: WHERE のない UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP を実行する前に確認します。読み取り専用: SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は送信しません。テーブルタブのコミットには影響しません。</source>
-        <translation>Applies to running in query tabs. Confirm: asks before running an UPDATE or DELETE without WHERE, DROP, TRUNCATE or ALTER ... DROP. Read only: sends nothing except SELECT, SHOW, DESCRIBE, EXPLAIN, USE and SET. Commits from table tabs are not affected.</translation>
+        <translation>适用于查询标签页的执行。确认：执行没有 WHERE 的 UPDATE / DELETE、DROP、TRUNCATE、ALTER ... DROP 之前会先确认。只读：除 SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 外不会发送任何语句。表标签页的提交不受影响。</translation>
     </message>
     <message>
         <source>コマンド</source>
-        <translation>Command</translation>
+        <translation>命令</translation>
     </message>
     <message>
         <source>ショートカット</source>
-        <translation>Shortcut</translation>
+        <translation>快捷键</translation>
     </message>
     <message>
         <source>接続</source>
-        <translation>Connections</translation>
+        <translation>连接</translation>
     </message>
     <message>
         <source>保存したクエリ</source>
-        <translation>Saved queries</translation>
+        <translation>已保存的查询</translation>
+    </message>
+    <message>
+        <source>フッターに MAGE ちゃんを表示する</source>
+        <translation>在页脚显示 MAGE 酱</translation>
     </message>
 </context>
 <context>
     <name>SqlDialect</name>
     <message>
         <source>データベース</source>
-        <translation>Database</translation>
+        <translation>数据库</translation>
     </message>
     <message>
         <source>スキーマ</source>
-        <translation>Schema</translation>
+        <translation>模式</translation>
     </message>
 </context>
 <context>
     <name>SqlEditorTab</name>
     <message>
         <source>実行</source>
-        <translation>Run</translation>
+        <translation>执行</translation>
     </message>
     <message>
         <source>カーソル位置の文を実行</source>
-        <translation>Run statement at cursor</translation>
+        <translation>执行光标处的语句</translation>
     </message>
     <message>
         <source>整形</source>
-        <translation>Format</translation>
+        <translation>格式化</translation>
     </message>
     <message>
         <source>保存…</source>
-        <translation>Save…</translation>
+        <translation>保存…</translation>
     </message>
     <message>
         <source>エクスポート…</source>
-        <translation>Export…</translation>
+        <translation>导出…</translation>
     </message>
     <message>
         <source>「実行」を押すと結果がここに表示されます</source>
-        <translation>Click Run to see the results here</translation>
+        <translation>点击“执行”后，结果将显示在这里</translation>
     </message>
     <message>
         <source>実行中…</source>
-        <translation>Running…</translation>
+        <translation>正在执行…</translation>
     </message>
     <message>
         <source>エラー　%1 ms</source>
-        <translation>Error · %1 ms</translation>
+        <translation>错误　%1 ms</translation>
     </message>
     <message>
         <source>%1 行　%2 ms</source>
-        <translation>Rows: %1 · %2 ms</translation>
+        <translation>%1 行　%2 ms</translation>
     </message>
     <message>
         <source>%1 行に影響しました</source>
-        <translation>Rows affected: %1</translation>
+        <translation>影响了 %1 行</translation>
     </message>
     <message>
         <source>%1　%2 ms</source>
-        <translation>%1 · %2 ms</translation>
+        <translation>%1　%2 ms</translation>
     </message>
     <message>
         <source>クエリを保存</source>
-        <translation>Save Query</translation>
+        <translation>保存查询</translation>
     </message>
     <message>
         <source>名前</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>結果をエクスポート</source>
-        <translation>Export Results</translation>
+        <translation>导出结果</translation>
     </message>
     <message>
         <source>エクスポートできません</source>
-        <translation>Cannot Export</translation>
+        <translation>无法导出</translation>
     </message>
     <message>
         <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
-        <translation>Showing the first %L1 rows (the result has more) · %2 ms</translation>
+        <translation>显示前 %L1 行（结果多于此数）　%2 ms</translation>
     </message>
     <message>
         <source>表示しているのは結果の先頭 %L1 行だけです。
 すべての行を書き出すには、次の文をもう一度実行します。</source>
-        <translation>Only the first %L1 rows of the result are shown.
-To export every row, Mage runs this statement again.</translation>
+        <translation>当前只显示结果的前 %L1 行。
+要导出所有行，将再次执行以下语句。</translation>
     </message>
     <message>
         <source>再実行してすべて書き出す</source>
-        <translation>Run Again and Export All</translation>
+        <translation>重新执行并全部导出</translation>
     </message>
     <message>
         <source>表示中の行だけ書き出す</source>
-        <translation>Export Shown Rows Only</translation>
+        <translation>仅导出显示的行</translation>
     </message>
     <message>
         <source>結果</source>
-        <translation>Result</translation>
+        <translation>结果</translation>
     </message>
     <message>
         <source>すべて実行（%1）</source>
-        <translation>Run all (%1)</translation>
+        <translation>全部执行（%1）</translation>
     </message>
     <message>
         <source>カーソル位置の文を実行（%1）</source>
-        <translation>Run statement at cursor (%1)</translation>
+        <translation>执行光标处的语句（%1）</translation>
     </message>
     <message>
         <source>行 %1, 列 %2</source>
-        <translation>Ln %1, Col %2</translation>
+        <translation>第 %1 行，第 %2 列</translation>
     </message>
     <message>
         <source>コピー</source>
-        <translation>Copy</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>列名付きでコピー</source>
-        <translation>Copy with Column Names</translation>
+        <translation>连同列名复制</translation>
     </message>
     <message>
         <source>形式を指定してコピー</source>
-        <translation>Copy As</translation>
+        <translation>按格式复制</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -2121,246 +2125,246 @@ To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>Markdown 表</source>
-        <translation>Markdown Table</translation>
+        <translation>Markdown 表格</translation>
     </message>
     <message>
         <source>INSERT 文</source>
-        <translation>INSERT Statements</translation>
+        <translation>INSERT 语句</translation>
     </message>
     <message>
         <source>実行のメニュー</source>
-        <translation>Run menu</translation>
+        <translation>运行菜单</translation>
     </message>
     <message>
         <source>すべて実行</source>
-        <translation>Run all</translation>
+        <translation>全部运行</translation>
     </message>
     <message>
         <source>クエリに追加</source>
-        <translation>Add to queries</translation>
+        <translation>添加到查询</translation>
     </message>
     <message>
         <source>SQL をファイルに保存…</source>
-        <translation>Save SQL to file…</translation>
+        <translation>将 SQL 保存到文件…</translation>
     </message>
     <message>
         <source>整形のメニュー</source>
-        <translation>Format menu</translation>
+        <translation>格式化菜单</translation>
     </message>
     <message>
         <source>圧縮</source>
-        <translation>Compress</translation>
+        <translation>压缩</translation>
     </message>
     <message>
         <source>インデント</source>
-        <translation>Indent</translation>
+        <translation>缩进</translation>
     </message>
     <message>
         <source>スペース 2</source>
-        <translation>2 spaces</translation>
+        <translation>2 个空格</translation>
     </message>
     <message>
         <source>スペース 4</source>
-        <translation>4 spaces</translation>
+        <translation>4 个空格</translation>
     </message>
     <message>
         <source>スペース 8</source>
-        <translation>8 spaces</translation>
+        <translation>8 个空格</translation>
     </message>
     <message>
         <source>タブ</source>
-        <translation>Tab</translation>
+        <translation>制表符</translation>
     </message>
     <message>
         <source>結果の最大行数</source>
-        <translation>Maximum result rows</translation>
+        <translation>结果最大行数</translation>
     </message>
     <message>
         <source>エディタの設定</source>
-        <translation>Editor settings</translation>
+        <translation>编辑器设置</translation>
     </message>
     <message>
         <source>結果 %1</source>
-        <translation>Result %1</translation>
+        <translation>结果 %1</translation>
     </message>
     <message>
         <source>SQL をファイルに保存</source>
-        <translation>Save SQL to file</translation>
+        <translation>将 SQL 保存到文件</translation>
     </message>
     <message>
         <source>保存できません</source>
-        <translation>Cannot save</translation>
+        <translation>无法保存</translation>
     </message>
     <message>
         <source>制限なし</source>
-        <translation>No limit</translation>
+        <translation>无限制</translation>
     </message>
     <message>
         <source>フォントサイズ</source>
-        <translation>Font size</translation>
+        <translation>字体大小</translation>
     </message>
     <message>
         <source>行の折り返し</source>
-        <translation>Wrap lines</translation>
+        <translation>自动换行</translation>
     </message>
     <message>
         <source>不可視文字の表示</source>
-        <translation>Show invisible characters</translation>
+        <translation>显示不可见字符</translation>
     </message>
     <message>
         <source>現在の行を強調</source>
-        <translation>Highlight current line</translation>
+        <translation>高亮当前行</translation>
     </message>
     <message>
         <source>セーフモード</source>
-        <translation>Safe mode</translation>
+        <translation>安全模式</translation>
     </message>
     <message>
         <source>読み取り専用モードです。SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET 以外は実行できません。</source>
-        <translation>Read-only mode is on. Only SELECT, SHOW, DESCRIBE, EXPLAIN, USE and SET can be run.</translation>
+        <translation>当前为只读模式。只能执行 SELECT、SHOW、DESCRIBE、EXPLAIN、USE、SET。</translation>
     </message>
     <message>
         <source>%1 を実行しますか？</source>
-        <translation>Run %1?</translation>
+        <translation>要执行 %1 吗？</translation>
     </message>
 </context>
 <context>
     <name>SqlServerClient</name>
     <message>
         <source>このビルドは SQL Server に対応していません。</source>
-        <translation>This build does not support SQL Server.</translation>
+        <translation>此构建不支持 SQL Server。</translation>
     </message>
     <message>
         <source>ログイン情報を作成できません。</source>
-        <translation>Cannot create the login information.</translation>
+        <translation>无法创建登录信息。</translation>
     </message>
     <message>
         <source>証明書の検証を設定できません。</source>
-        <translation>Cannot set up the certificate verification.</translation>
+        <translation>无法设置证书验证。</translation>
     </message>
     <message>
         <source>SQL Server に接続できません。</source>
-        <translation>Cannot connect to SQL Server.</translation>
+        <translation>无法连接到 SQL Server。</translation>
     </message>
     <message>
         <source>サーバーとの接続が切れています。</source>
-        <translation>The connection to the server has been lost.</translation>
+        <translation>与服务器的连接已断开。</translation>
     </message>
     <message>
         <source>クエリを実行できませんでした。</source>
-        <translation>The query could not be run.</translation>
+        <translation>无法执行查询。</translation>
     </message>
 </context>
 <context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
-        <translation>No database file is specified.</translation>
+        <translation>未指定数据库文件。</translation>
     </message>
     <message>
         <source>データベースファイルが見つかりません: %1</source>
-        <translation>Database file not found: %1</translation>
+        <translation>找不到数据库文件：%1</translation>
     </message>
     <message>
         <source>データベースは閉じられています。</source>
-        <translation>The database is closed.</translation>
+        <translation>数据库已关闭。</translation>
     </message>
 </context>
 <context>
     <name>SqliteConnectionDialog</name>
     <message>
         <source>SQLite 接続</source>
-        <translation>SQLite Connection</translation>
+        <translation>SQLite 连接</translation>
     </message>
     <message>
         <source>SQLite 接続の編集</source>
-        <translation>Edit SQLite Connection</translation>
+        <translation>编辑 SQLite 连接</translation>
     </message>
     <message>
         <source>SQLite 接続の新規登録</source>
-        <translation>New SQLite Connection</translation>
+        <translation>新建 SQLite 连接</translation>
     </message>
     <message>
         <source>名前</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>ラベル</source>
-        <translation>Label</translation>
+        <translation>标签</translation>
     </message>
     <message>
         <source>開く…</source>
-        <translation>Open…</translation>
+        <translation>打开…</translation>
     </message>
     <message>
         <source>新規作成…</source>
-        <translation>New…</translation>
+        <translation>新建…</translation>
     </message>
     <message>
         <source>ファイル</source>
-        <translation>File</translation>
+        <translation>文件</translation>
     </message>
     <message>
         <source>テスト</source>
-        <translation>Test</translation>
+        <translation>测试</translation>
     </message>
     <message>
         <source>保存</source>
-        <translation>Save</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <source>接続</source>
-        <translation>Connect</translation>
+        <translation>连接</translation>
     </message>
     <message>
         <source>キャンセル</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>SQLite データベース (*.sqlite *.sqlite3 *.db *.db3);;すべてのファイル (*)</source>
-        <translation>SQLite Databases (*.sqlite *.sqlite3 *.db *.db3);;All Files (*)</translation>
+        <translation>SQLite 数据库 (*.sqlite *.sqlite3 *.db *.db3);;所有文件 (*)</translation>
     </message>
     <message>
         <source>データベースファイルを開く</source>
-        <translation>Open Database File</translation>
+        <translation>打开数据库文件</translation>
     </message>
     <message>
         <source>新しいデータベースファイル</source>
-        <translation>New Database File</translation>
+        <translation>新建数据库文件</translation>
     </message>
     <message>
         <source>ファイルを作成できません</source>
-        <translation>Cannot Create File</translation>
+        <translation>无法创建文件</translation>
     </message>
     <message>
         <source>接続テスト</source>
-        <translation>Connection Test</translation>
+        <translation>测试连接</translation>
     </message>
     <message>
         <source>開けませんでした。
 
 %1</source>
-        <translation>Could not open.
+        <translation>无法打开。
 
 %1</translation>
     </message>
     <message>
         <source>入力エラー</source>
-        <translation>Invalid Input</translation>
+        <translation>输入错误</translation>
     </message>
     <message>
         <source>接続名を入力してください。</source>
-        <translation>Enter a connection name.</translation>
+        <translation>请输入连接名称。</translation>
     </message>
     <message>
         <source>データベースファイルを選んでください。</source>
-        <translation>Choose a database file.</translation>
+        <translation>请选择数据库文件。</translation>
     </message>
     <message>
         <source>開けました。
 
 %1</source>
-        <translation>Opened successfully.
+        <translation>打开成功。
 
 %1</translation>
     </message>
@@ -2369,134 +2373,134 @@ To export every row, Mage runs this statement again.</translation>
     <name>SshTunnel</name>
     <message>
         <source>ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。</source>
-        <translation>The ssh command was not found. Install the OpenSSH client.</translation>
+        <translation>找不到 ssh 命令。请安装 OpenSSH 客户端。</translation>
     </message>
     <message>
         <source>トンネル用のローカルポートを確保できません。</source>
-        <translation>Could not reserve a local port for the tunnel.</translation>
+        <translation>无法为隧道分配本地端口。</translation>
     </message>
     <message>
         <source>SSH トンネルが終了しました（終了コード %1）: %2</source>
-        <translation>The SSH tunnel exited (exit code %1): %2</translation>
+        <translation>SSH 隧道已退出（退出码 %1）：%2</translation>
     </message>
     <message>
         <source>ssh を起動できません: %1</source>
-        <translation>Could not start ssh: %1</translation>
+        <translation>无法启动 ssh：%1</translation>
     </message>
     <message>
         <source>SSH トンネルの確立がタイムアウトしました。</source>
-        <translation>Timed out while establishing the SSH tunnel.</translation>
+        <translation>建立 SSH 隧道超时。</translation>
     </message>
     <message>
         <source>SSH のホスト名またはユーザー名が不正です。</source>
-        <translation>The SSH host name or user name is not valid.</translation>
+        <translation>SSH 主机名或用户名无效。</translation>
     </message>
 </context>
 <context>
     <name>StructureEditor</name>
     <message>
         <source>列: %1</source>
-        <translation>Columns: %1</translation>
+        <translation>列：%1</translation>
     </message>
     <message>
         <source>インデックス: %1</source>
-        <translation>Indexes: %1</translation>
+        <translation>索引：%1</translation>
     </message>
     <message>
         <source>テーブル「%1」から次を削除します。列のデータも失われます。</source>
-        <translation>The following will be deleted from table “%1”. Data in these columns will also be lost.</translation>
+        <translation>将从表“%1”中删除以下项目。列中的数据也会丢失。</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
-        <translation>This action cannot be undone.</translation>
+        <translation>此操作无法撤销。</translation>
     </message>
     <message>
         <source>列・インデックスを削除</source>
-        <translation>Delete Columns and Indexes</translation>
+        <translation>删除列和索引</translation>
     </message>
     <message>
         <source>削除して適用</source>
-        <translation>Delete and Apply</translation>
+        <translation>删除并应用</translation>
     </message>
     <message>
         <source>構造を変更できません</source>
-        <translation>Cannot Change Structure</translation>
+        <translation>无法更改结构</translation>
     </message>
     <message>
         <source>サーバーがエラーを返しました。変更は保留されたままです。
 
 %1</source>
-        <translation>The server returned an error. Your changes are still pending.
+        <translation>服务器返回了错误。更改仍处于待提交状态。
 
 %1</translation>
     </message>
     <message>
         <source>%1 列を選択中</source>
-        <translation>%1 columns selected</translation>
+        <translation>已选择 %1 列</translation>
     </message>
     <message>
         <source>列を追加</source>
-        <translation>Add Column</translation>
+        <translation>添加列</translation>
     </message>
     <message>
         <source>NULL にする</source>
-        <translation>Set to NULL</translation>
+        <translation>设为 NULL</translation>
     </message>
     <message>
         <source>空文字にする</source>
-        <translation>Set to Empty String</translation>
+        <translation>设为空字符串</translation>
     </message>
     <message>
         <source>デフォルトなしにする</source>
-        <translation>Set to No Default</translation>
+        <translation>设为无默认值</translation>
     </message>
     <message>
         <source>上へ移動</source>
-        <translation>Move Up</translation>
+        <translation>上移</translation>
     </message>
     <message>
         <source>下へ移動</source>
-        <translation>Move Down</translation>
+        <translation>下移</translation>
     </message>
     <message>
         <source>インデックスを追加…</source>
-        <translation>Add Index…</translation>
+        <translation>添加索引…</translation>
     </message>
     <message>
         <source>削除を取り消す</source>
-        <translation>Undo Delete</translation>
+        <translation>撤销删除</translation>
     </message>
     <message>
         <source>列を削除</source>
-        <translation>Delete Column</translation>
+        <translation>删除列</translation>
     </message>
     <message>
         <source>インデックスを削除</source>
-        <translation>Delete Index</translation>
+        <translation>删除索引</translation>
     </message>
     <message>
         <source>列を複製</source>
-        <translation>Duplicate Column</translation>
+        <translation>复制列</translation>
     </message>
     <message>
         <source>列名をコピー</source>
-        <translation>Copy Column Name</translation>
+        <translation>复制列名</translation>
     </message>
     <message>
         <source>行をコピー</source>
-        <translation>Copy Row</translation>
+        <translation>复制行</translation>
     </message>
     <message>
         <source>インデックスを編集…</source>
-        <translation>Edit Index…</translation>
+        <translation>编辑索引…</translation>
     </message>
     <message>
         <source>インデックス名をコピー</source>
-        <translation>Copy Index Name</translation>
+        <translation>复制索引名</translation>
     </message>
     <message>
         <source>（式）</source>
-        <translation>(expression)</translation>
+        <translation>（表达式）</translation>
     </message>
 </context>
 <context>
@@ -2507,15 +2511,15 @@ To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>画面を分割</source>
-        <translation>Split view</translation>
+        <translation>拆分视图</translation>
     </message>
     <message>
         <source>フィルターの設定</source>
-        <translation>Filter settings</translation>
+        <translation>筛选设置</translation>
     </message>
     <message>
         <source>エクスポート</source>
-        <translation>Export</translation>
+        <translation>导出</translation>
     </message>
     <message>
         <source>SQL</source>
@@ -2523,75 +2527,75 @@ To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
-        <translation>Show: Ctrl+F · Add: Ctrl+I · Remove: Ctrl+Shift+I · Apply all: Ctrl+Enter · Up: Ctrl+↑ · Down: Ctrl+↓</translation>
+        <translation>显示：Ctrl+F　添加：Ctrl+I　删除：Ctrl+Shift+I　全部应用：Ctrl+Enter　上移：Ctrl+↑　下移：Ctrl+↓</translation>
     </message>
     <message>
         <source>クリア</source>
-        <translation>Clear</translation>
+        <translation>清除</translation>
     </message>
     <message>
         <source>すべて適用</source>
-        <translation>Apply All</translation>
+        <translation>全部应用</translation>
     </message>
     <message>
         <source>名前</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>主キー</source>
-        <translation>Primary Key</translation>
+        <translation>主键</translation>
     </message>
     <message>
         <source>列を検索</source>
-        <translation>Search columns</translation>
+        <translation>搜索列</translation>
     </message>
     <message>
         <source>インデックスを検索</source>
-        <translation>Search indexes</translation>
+        <translation>搜索索引</translation>
     </message>
     <message>
         <source>データ</source>
-        <translation>Data</translation>
+        <translation>数据</translation>
     </message>
     <message>
         <source>構造</source>
-        <translation>Structure</translation>
+        <translation>结构</translation>
     </message>
     <message>
         <source>インデックス</source>
-        <translation>Indexes</translation>
+        <translation>索引</translation>
     </message>
     <message>
         <source>＋ 行</source>
-        <translation>+ Row</translation>
+        <translation>＋ 行</translation>
     </message>
     <message>
         <source>1–10 / 10 行</source>
-        <translation>Rows 1–10 of 10</translation>
+        <translation>1–10 / 10 行</translation>
     </message>
     <message>
         <source>フィルター（Ctrl+F）</source>
-        <translation>Filter (Ctrl+F)</translation>
+        <translation>筛选（Ctrl+F）</translation>
     </message>
     <message>
         <source>列</source>
-        <translation>Columns</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>前のページ</source>
-        <translation>Previous page</translation>
+        <translation>上一页</translation>
     </message>
     <message>
         <source>絞り込み</source>
-        <translation>Filter rows</translation>
+        <translation>筛选</translation>
     </message>
     <message>
         <source>次のページ</source>
-        <translation>Next page</translation>
+        <translation>下一页</translation>
     </message>
     <message>
         <source>トリガー</source>
-        <translation>Triggers</translation>
+        <translation>触发器</translation>
     </message>
     <message>
         <source>DDL</source>
@@ -2599,51 +2603,51 @@ To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>コピー</source>
-        <translation>Copy</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>行を複製</source>
-        <translation>Duplicate Row</translation>
+        <translation>复制行</translation>
     </message>
     <message>
         <source>行を削除…</source>
-        <translation>Delete Row…</translation>
+        <translation>删除行…</translation>
     </message>
     <message>
         <source>未確定の変更</source>
-        <translation>Uncommitted Changes</translation>
+        <translation>未提交的更改</translation>
     </message>
     <message>
         <source>コミットしていない変更があります。破棄して続けますか？</source>
-        <translation>You have uncommitted changes. Discard them and continue?</translation>
+        <translation>有未提交的更改。要丢弃更改并继续吗？</translation>
     </message>
     <message>
         <source>＋ 列</source>
-        <translation>+ Column</translation>
+        <translation>＋ 列</translation>
     </message>
     <message>
         <source>＋ インデックス</source>
-        <translation>+ Index</translation>
+        <translation>＋ 索引</translation>
     </message>
     <message>
         <source>データを読み込めません</source>
-        <translation>Cannot Load Data</translation>
+        <translation>无法读取数据</translation>
     </message>
     <message>
         <source>%1 / %2 行</source>
-        <translation>Rows %1 of %2</translation>
+        <translation>%1 / %2 行</translation>
     </message>
     <message>
         <source>%1 / %2 行（絞り込み中）</source>
-        <translation>Rows %1 of %2 (filtered)</translation>
+        <translation>%1 / %2 行（已筛选）</translation>
     </message>
     <message>
         <source>すべて表示</source>
-        <translation>Show All</translation>
+        <translation>全部显示</translation>
     </message>
     <message>
         <source>コミットに失敗しました</source>
-        <translation>Commit Failed</translation>
+        <translation>提交失败</translation>
     </message>
     <message>
         <source>次の文でエラーが発生しました。変更は保留されたままです。
@@ -2651,7 +2655,7 @@ To export every row, Mage runs this statement again.</translation>
 %1
 
 %2</source>
-        <translation>An error occurred in the following statement. Your changes are still pending.
+        <translation>以下语句出错。更改仍处于待提交状态。
 
 %1
 
@@ -2659,33 +2663,33 @@ To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>%1 行目</source>
-        <translation>Row %1</translation>
+        <translation>第 %1 行</translation>
     </message>
     <message>
         <source>%1 行</source>
-        <translation>%1 rows</translation>
+        <translation>%1 行</translation>
     </message>
     <message>
         <source>行を削除</source>
-        <translation>Delete Rows</translation>
+        <translation>删除行</translation>
     </message>
     <message>
         <source>%1を削除しますか？
 コミットするまでデータベースには反映されません。</source>
-        <translation>Delete %1?
-Nothing changes in the database until you commit.</translation>
+        <translation>要删除%1吗？
+提交之前不会写入数据库。</translation>
     </message>
     <message>
         <source>%1 行を選択中</source>
-        <translation>%1 rows selected</translation>
+        <translation>已选择 %1 行</translation>
     </message>
     <message>
         <source>列名付きでコピー</source>
-        <translation>Copy with Column Names</translation>
+        <translation>连同列名复制</translation>
     </message>
     <message>
         <source>形式を指定してコピー</source>
-        <translation>Copy As</translation>
+        <translation>按格式复制</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -2697,43 +2701,43 @@ Nothing changes in the database until you commit.</translation>
     </message>
     <message>
         <source>Markdown 表</source>
-        <translation>Markdown Table</translation>
+        <translation>Markdown 表格</translation>
     </message>
     <message>
         <source>INSERT 文</source>
-        <translation>INSERT Statements</translation>
+        <translation>INSERT 语句</translation>
     </message>
     <message>
         <source>UPDATE 文</source>
-        <translation>UPDATE Statements</translation>
+        <translation>UPDATE 语句</translation>
     </message>
     <message>
         <source>セルの値をコピー</source>
-        <translation>Copy Cell Value</translation>
+        <translation>复制单元格值</translation>
     </message>
     <message>
         <source>NULL にする</source>
-        <translation>Set to NULL</translation>
+        <translation>设为 NULL</translation>
     </message>
     <message>
         <source>デフォルト値にする</source>
-        <translation>Set to Default</translation>
+        <translation>设为默认值</translation>
     </message>
     <message>
         <source>新しい行を追加</source>
-        <translation>Add New Row</translation>
+        <translation>添加新行</translation>
     </message>
     <message>
         <source>詳細を表示</source>
-        <translation>Show Details</translation>
+        <translation>显示详细信息</translation>
     </message>
     <message>
         <source>トリガー — %1</source>
-        <translation>Triggers — %1</translation>
+        <translation>触发器 — %1</translation>
     </message>
     <message>
         <source>トリガーはありません</source>
-        <translation>No triggers</translation>
+        <translation>没有触发器</translation>
     </message>
     <message>
         <source>DDL — %1</source>
@@ -2741,93 +2745,95 @@ Nothing changes in the database until you commit.</translation>
     </message>
     <message>
         <source>現在のフィルター</source>
-        <translation>Current filter</translation>
+        <translation>当前筛选</translation>
     </message>
     <message>
         <source>エクスポートに失敗しました</source>
-        <translation>Export Failed</translation>
+        <translation>导出失败</translation>
     </message>
     <message>
         <source>列を上へ移動</source>
-        <translation>Move Column Up</translation>
+        <translation>上移列</translation>
     </message>
     <message>
         <source>列を下へ移動</source>
-        <translation>Move Column Down</translation>
+        <translation>下移列</translation>
     </message>
     <message>
         <source>%1（変更 %2 件）</source>
-        <translation>%1 (pending changes: %2)</translation>
+        <translation>%1（%2 项更改）</translation>
     </message>
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln column</numerusform><numerusform>%Ln columns</numerusform></translation>
+            <numerusform>%Ln 列</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>%Ln index</numerusform><numerusform>%Ln indexes</numerusform></translation>
+            <numerusform>%Ln 个索引</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
-        <translation>%1 (%2 rows)</translation>
+        <translation>%1（%2 行）</translation>
     </message>
     <message>
         <source>列名をコピー</source>
-        <translation>Copy Column Name</translation>
+        <translation>复制列名</translation>
     </message>
     <message>
         <source>この列を非表示</source>
-        <translation>Hide This Column</translation>
+        <translation>隐藏此列</translation>
     </message>
     <message>
         <source>昇順で並べ替え</source>
-        <translation>Sort Ascending</translation>
+        <translation>升序排序</translation>
     </message>
     <message>
         <source>降順で並べ替え</source>
-        <translation>Sort Descending</translation>
+        <translation>降序排序</translation>
     </message>
     <message>
         <source>並べ替えを解除</source>
-        <translation>Clear Sorting</translation>
+        <translation>取消排序</translation>
     </message>
     <message>
         <source>この列でフィルタリング</source>
-        <translation>Filter by this column</translation>
+        <translation>按此列筛选</translation>
     </message>
     <message>
         <source>列幅を自動調整</source>
-        <translation>Auto-fit column width</translation>
+        <translation>自动调整列宽</translation>
     </message>
     <message>
         <source>列の全値をコピー</source>
-        <translation>Copy all values in column</translation>
+        <translation>复制整列的值</translation>
     </message>
     <message>
         <source>ペースト</source>
-        <translation>Paste</translation>
+        <translation>粘贴</translation>
     </message>
     <message>
         <source>値を拡大表示</source>
-        <translation>Show value enlarged</translation>
+        <translation>放大显示值</translation>
     </message>
     <message>
         <source>クイックフィルター</source>
-        <translation>Quick filter</translation>
+        <translation>快速筛选</translation>
     </message>
     <message>
         <source>%1 = 値</source>
-        <translation>%1 = value</translation>
+        <translation>%1 = 值</translation>
     </message>
     <message>
         <source>%1 ≠ 値</source>
-        <translation>%1 ≠ value</translation>
+        <translation>%1 ≠ 值</translation>
     </message>
     <message>
         <source>%1 を含む</source>
-        <translation>%1 contains value</translation>
+        <translation>%1 包含值</translation>
     </message>
     <message>
         <source>%1 IS NULL</source>
@@ -2839,205 +2845,205 @@ Nothing changes in the database until you commit.</translation>
     </message>
     <message>
         <source>空文字にする</source>
-        <translation>Set to empty string</translation>
+        <translation>设为空字符串</translation>
     </message>
     <message>
         <source>更新</source>
-        <translation>Refresh</translation>
+        <translation>刷新</translation>
     </message>
     <message>
         <source>ページを書き出す</source>
-        <translation>Export this page</translation>
+        <translation>导出当前页</translation>
     </message>
     <message>
         <source>＋ トリガー</source>
-        <translation>+ Trigger</translation>
+        <translation>＋ 触发器</translation>
     </message>
     <message>
         <source>削除</source>
-        <translation>Delete</translation>
+        <translation>删除</translation>
     </message>
     <message>
         <source>トリガーを削除</source>
-        <translation>Delete Trigger</translation>
+        <translation>删除触发器</translation>
     </message>
     <message>
         <source>トリガー「%1」を削除しますか？</source>
-        <translation>Delete trigger "%1"?</translation>
+        <translation>要删除触发器“%1”吗？</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
-        <translation>This cannot be undone.</translation>
+        <translation>此操作无法撤销。</translation>
     </message>
     <message>
         <source>実行できませんでした</source>
-        <translation>Could not run</translation>
+        <translation>无法执行</translation>
     </message>
     <message>
         <source>タイミング</source>
-        <translation>Timing</translation>
+        <translation>时机</translation>
     </message>
     <message>
         <source>イベント</source>
-        <translation>Event</translation>
+        <translation>事件</translation>
     </message>
     <message>
         <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
-        <translation>Engine: %1  AUTO_INCREMENT: %2  Estimated rows: %3  Created: %4</translation>
+        <translation>引擎: %1  AUTO_INCREMENT: %2  预估行数: %3  创建时间: %4</translation>
     </message>
     <message>
         <source>列の表示と位置をリセット</source>
-        <translation>Reset column visibility and order</translation>
+        <translation>重置列的显示与顺序</translation>
     </message>
     <message>
         <source>テーブル「%1」の名前を「%2」に変更しますか？</source>
-        <translation>Rename table “%1” to “%2”?</translation>
+        <translation>要将表“%1”重命名为“%2”吗？</translation>
     </message>
     <message>
         <source>コミットしていない変更は破棄されます。</source>
-        <translation>Changes that are not committed will be discarded.</translation>
+        <translation>尚未提交的更改将被丢弃。</translation>
     </message>
     <message>
         <source>テーブル名の変更</source>
-        <translation>Rename Table</translation>
+        <translation>重命名表</translation>
     </message>
 </context>
 <context>
     <name>TransferUi</name>
     <message>
         <source>キャンセル</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>参照…</source>
-        <translation>Browse…</translation>
+        <translation>浏览…</translation>
     </message>
     <message>
         <source>ファイル</source>
-        <translation>File</translation>
+        <translation>文件</translation>
     </message>
     <message>
         <source>形式</source>
-        <translation>Format</translation>
+        <translation>格式</translation>
     </message>
     <message>
         <source>列の選択</source>
-        <translation>Columns</translation>
+        <translation>选择列</translation>
     </message>
     <message>
         <source>カンマ</source>
-        <translation>Comma</translation>
+        <translation>逗号</translation>
     </message>
     <message>
         <source>タブ</source>
-        <translation>Tab</translation>
+        <translation>制表符</translation>
     </message>
     <message>
         <source>セミコロン</source>
-        <translation>Semicolon</translation>
+        <translation>分号</translation>
     </message>
     <message>
         <source>パイプ</source>
-        <translation>Pipe</translation>
+        <translation>竖线</translation>
     </message>
     <message>
         <source>ダブル</source>
-        <translation>Double</translation>
+        <translation>双引号</translation>
     </message>
     <message>
         <source>シングル</source>
-        <translation>Single</translation>
+        <translation>单引号</translation>
     </message>
     <message>
         <source>なし</source>
-        <translation>None</translation>
+        <translation>无</translation>
     </message>
     <message>
         <source>ヘッダー行を含める</source>
-        <translation>Include header row</translation>
+        <translation>包含标题行</translation>
     </message>
     <message>
         <source>空欄</source>
-        <translation>Empty</translation>
+        <translation>空白</translation>
     </message>
     <message>
         <source>区切り文字</source>
-        <translation>Delimiter</translation>
+        <translation>分隔符</translation>
     </message>
     <message>
         <source>引用符</source>
-        <translation>Quote</translation>
+        <translation>引号</translation>
     </message>
     <message>
         <source>NULL の表現</source>
-        <translation>NULL as</translation>
+        <translation>NULL 的表示</translation>
     </message>
     <message>
         <source>改行</source>
-        <translation>Line breaks</translation>
+        <translation>换行符</translation>
     </message>
     <message>
         <source>文字コード</source>
-        <translation>Encoding</translation>
+        <translation>字符编码</translation>
     </message>
     <message>
         <source>エクスポート</source>
-        <translation>Export</translation>
+        <translation>导出</translation>
     </message>
     <message>
         <source>%1 は既にあります。上書きしますか？</source>
-        <translation>%1 already exists. Overwrite it?</translation>
+        <translation>%1 已存在。要覆盖吗？</translation>
     </message>
     <message>
         <source>テーブル全体のダンプです。インポート時に同名のテーブルがあれば DROP TABLE IF EXISTS で削除してから作り直します。</source>
-        <translation>This is a dump of the whole table. When imported, a table of the same name is dropped with DROP TABLE IF EXISTS and created again.</translation>
+        <translation>这是整张表的转储。导入时，如果存在同名的表，会先用 DROP TABLE IF EXISTS 删除再重新创建。</translation>
     </message>
 </context>
 <context>
     <name>WorkTabs</name>
     <message>
         <source>新しいクエリタブ</source>
-        <translation>New Query Tab</translation>
+        <translation>新建查询标签页</translation>
     </message>
     <message>
         <source>タブを閉じる</source>
-        <translation>Close Tab</translation>
+        <translation>关闭标签页</translation>
     </message>
     <message>
         <source>クエリ %1</source>
-        <translation>Query %1</translation>
+        <translation>查询 %1</translation>
     </message>
     <message>
         <source>未確定の変更があります。破棄して閉じますか？</source>
-        <translation>There are uncommitted changes. Discard them and close?</translation>
+        <translation>有未提交的更改。要丢弃更改并关闭吗？</translation>
     </message>
     <message>
         <source>未確定の変更</source>
-        <translation>Uncommitted Changes</translation>
+        <translation>未提交的更改</translation>
     </message>
     <message>
         <source>コミットしていない変更があります。破棄してテーブルのタブを閉じますか？</source>
-        <translation>You have uncommitted changes. Discard them and close the table tab?</translation>
+        <translation>有未提交的更改。要丢弃更改并关闭表的标签页吗？</translation>
     </message>
     <message>
         <source>コミットしていない変更があります。破棄して閉じますか？</source>
-        <translation>You have uncommitted changes. Discard them and close?</translation>
+        <translation>有未提交的更改。要丢弃更改并关闭吗？</translation>
     </message>
     <message>
         <source>閉じる</source>
-        <translation>Close</translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>他を閉じる</source>
-        <translation>Close Others</translation>
+        <translation>关闭其他标签页</translation>
     </message>
     <message>
         <source>右側を閉じる</source>
-        <translation>Close Tabs to the Right</translation>
+        <translation>关闭右侧标签页</translation>
     </message>
     <message>
         <source>すべて閉じる</source>
-        <translation>Close All</translation>
+        <translation>全部关闭</translation>
     </message>
 </context>
 </TS>

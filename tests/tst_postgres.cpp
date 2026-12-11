@@ -1,4 +1,4 @@
-// PostgreSQL end to end: PgClient through DbSession, with the SQL Mage writes itself.
+// PostgreSQL end to end: PgClient through DbSession, with the SQL MAGE writes itself.
 // MAGE_TEST_POSTGRES=host:port:user:password[:database] (skipped when unset). The tests work in
 // the schemas mage_pg and mage_pg2, which they drop and create.
 

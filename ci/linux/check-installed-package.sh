@@ -11,7 +11,7 @@ echo "     Depends: $(dpkg-query -W -f '${Depends}' mage)"
 
 version=$(mage --version)
 case $version in
-    ("Mage "[0-9]*) echo "ok   mage --version prints '$version'" ;;
+    ("MAGE "[0-9]*) echo "ok   mage --version prints '$version'" ;;
     (*) echo "FAIL mage --version printed '$version'"; exit 1 ;;
 esac
 
@@ -43,7 +43,7 @@ echo "ok   hicolor icons for $app_id from 16 to 512 px"
 [ -s /usr/share/licenses/mage/LICENSE ] || { echo "FAIL missing /usr/share/licenses/mage/LICENSE"; exit 1; }
 echo "ok   licences: $(ls /usr/share/licenses/mage | tr '\n' ' ')"
 
-# --print-language prints the language that Mage chose and the word "Cancel" from the
+# --print-language prints the language that MAGE chose and the word "Cancel" from the
 # Qt catalogue of that language.
 export QT_QPA_PLATFORM=offscreen
 while read -r lang expected; do

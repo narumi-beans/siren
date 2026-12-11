@@ -6,10 +6,10 @@
 #include <QStringList>
 #include <QVariant>
 
-// What differs between MySQL, PostgreSQL, SQLite and SQL Server in the SQL Mage writes itself.
+// What differs between MySQL, PostgreSQL, SQLite and SQL Server in the SQL MAGE writes itself.
 //
 // The workspace keeps MySQL's two levels, database and table. A PostgreSQL connection is to
-// one database, and the level Mage calls "database" is its schemas (SQL Server's likewise); an SQLite connection is
+// one database, and the level MAGE calls "database" is its schemas (SQL Server's likewise); an SQLite connection is
 // to one file, whose schemas are "main" and whatever is attached.
 //
 // The catalog queries return the same columns for every type, in the order given here, so

@@ -51,7 +51,7 @@ bool isSpace(char c)
 QByteArray header(const Header &h)
 {
     QByteArray out;
-    out += "-- Mage SQL dump\n";
+    out += "-- MAGE SQL dump\n";
     out += "-- Database: " + commentText(h.database) + "\n";
     out += "-- Server: " + commentText(h.server) + "\n";
     out += "-- Date: " + h.at.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")).toUtf8() + "\n";

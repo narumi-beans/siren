@@ -14,6 +14,7 @@
 #include "ui/IndexDialog.h"
 #include "ui/LeftPane.h"
 #include "ui/Launcher.h"
+#include "ui/MageWalker.h"
 #include "ui/MainWindow.h"
 #include "ui/SettingsDialog.h"
 #include "ui/SqlEditorTab.h"
@@ -183,7 +184,7 @@ void clearPreferences()
 {
     clearEditorPreferences();
     QSettings settings;
-    for (const char *key : {"pageSize", "confirmRowDelete", "completionEnabled", "safeMode", "export"})
+    for (const char *key : {"pageSize", "confirmRowDelete", "completionEnabled", "footerMage", "safeMode", "export"})
         settings.remove(QString::fromLatin1(key));
 }
 
@@ -472,7 +473,7 @@ private slots:
 
         // ウィンドウ lists the open workspace and marks the one the bar belongs to.
         const QAction *listed = menu(bar, "ウィンドウ")->actions().constLast();
-        QCOMPARE(listed->text(), QString("Shell — Mage"));
+        QCOMPARE(listed->text(), QString("Shell — MAGE"));
         QVERIFY(listed->isChecked());
         shot(m_window, "shell-menubar-dark");
     }
@@ -2909,6 +2910,98 @@ private slots:
         QCOMPARE(query->resultTable()->model()->rowCount(), 2);
     }
 
+    void footerMageLivesHerDayAndFollowsTheSetting()
+    {
+        clearPreferences();
+        const auto cleanup = qScopeGuard(clearPreferences);
+        for (const char *sheet : {"idle", "walk_left", "walk_right", "cast_fireball_left", "cast_fireball_right",
+                                  "miscast_smoke_left", "miscast_smoke_right", "trip_fall_left", "trip_fall_right",
+                                  "sleep", "eat_onigiri", "read_book", "jump", "teleport_out", "teleport_in"})
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(192, 48));
+        for (const char *ball : {"fireball_left", "fireball_right"})
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(ball)).size(), QSize(96, 24));
+
+        ConnectionStore store(m_dir.filePath("footer-connections.json"));
+        SettingsDialog dialog(&store, {});
+        auto *check = child<QCheckBox>(&dialog, "footerMageCheck");
+        QVERIFY(check->isChecked());
+        QVERIFY(AppSettings::footerMage());
+
+        MageWalker walker(nullptr, 7);
+        walker.setClock([] { return QTime(10, 0); });
+        walker.resize(400, MageWalker::kFooterHeight);
+        QVERIFY(!walker.isHidden());
+        check->setChecked(false);
+        QVERIFY(!AppSettings::footerMage());
+        QVERIFY(walker.isHidden());
+        check->setChecked(true);
+        QVERIFY(!walker.isHidden());
+
+        QSet<int> seen;
+        bool fireball = false;
+        for (int i = 0; i < 3 * 60 * 60 * 30; ++i) {
+            walker.advance(33);
+            seen.insert(int(walker.act()));
+            fireball = fireball || walker.fireballCount() > 0;
+            QVERIFY2(walker.x() >= 0 && walker.x() <= 400 - MageWalker::kFrameSize, qPrintable(QString::number(walker.x())));
+        }
+        QCOMPARE(seen.size(), 9);
+        QVERIFY(!seen.contains(int(MageWalker::Act::Sleep)));
+        QVERIFY(!seen.contains(int(MageWalker::Act::Eat)));
+        QVERIFY(fireball);
+        QVERIFY(!walker.grab().isNull());
+    }
+
+    void footerMageSleepsAtNightAndEatsAtMealtimes()
+    {
+        using Slot = MageWalker::Slot;
+        const auto slot = [](int h, int m) { return MageWalker::slotAt(QTime(h, m)); };
+        QCOMPARE(slot(22, 0), Slot::Sleep);
+        QCOMPARE(slot(23, 59), Slot::Sleep);
+        QCOMPARE(slot(0, 0), Slot::Sleep);
+        QCOMPARE(slot(6, 59), Slot::Sleep);
+        QCOMPARE(slot(7, 0), Slot::Meal);
+        QCOMPARE(slot(7, 59), Slot::Meal);
+        QCOMPARE(slot(8, 0), Slot::Free);
+        QCOMPARE(slot(11, 59), Slot::Free);
+        QCOMPARE(slot(12, 0), Slot::Meal);
+        QCOMPARE(slot(13, 0), Slot::Free);
+        QCOMPARE(slot(19, 30), Slot::Meal);
+        QCOMPARE(slot(20, 0), Slot::Free);
+        QCOMPARE(slot(21, 59), Slot::Free);
+
+        QTime now(21, 0);
+        MageWalker walker(nullptr, 3);
+        walker.setClock([&now] { return now; });
+        walker.resize(400, MageWalker::kFooterHeight);
+        walker.advance(30000);
+        QVERIFY(walker.act() != MageWalker::Act::Sleep);
+
+        now = QTime(22, 0);
+        walker.advance(30000);
+        QCOMPARE(walker.act(), MageWalker::Act::Sleep);
+        for (int i = 0; i < 600; ++i) {
+            walker.advance(1000);
+            QCOMPARE(walker.act(), MageWalker::Act::Sleep);
+        }
+
+        now = QTime(7, 0);
+        walker.advance(33);
+        QCOMPARE(walker.act(), MageWalker::Act::Eat);
+        for (int i = 0; i < 600; ++i) {
+            walker.advance(1000);
+            QCOMPARE(walker.act(), MageWalker::Act::Eat);
+        }
+
+        now = QTime(8, 0);
+        walker.advance(30000);
+        QVERIFY(walker.act() != MageWalker::Act::Eat);
+
+        now = QTime(12, 30);
+        walker.advance(30000);
+        QCOMPARE(walker.act(), MageWalker::Act::Eat);
+    }
+
     void workspaceCompletionCanBeTurnedOff()
     {
         clearPreferences();
@@ -3068,8 +3161,8 @@ private slots:
             Theme::instance().apply(mode);
             AboutDialog about;
             about.show();
-            QCOMPARE(about.windowTitle(), QString("Mage について"));
-            QCOMPARE(child<QLabel>(&about, "aboutName")->text(), QString("Mage"));
+            QCOMPARE(about.windowTitle(), QString("MAGE について"));
+            QCOMPARE(child<QLabel>(&about, "aboutName")->text(), QString("MAGE"));
             QCOMPARE(child<QLabel>(&about, "aboutVersion")->text(), QString("バージョン 9.8.7"));
             QCOMPARE(child<QLabel>(&about, "aboutQtVersion")->text(), QString("Qt %1").arg(qVersion()));
             const QString client = child<QLabel>(&about, "aboutClientVersion")->text();
@@ -3084,7 +3177,7 @@ private slots:
         QStringList names;
         for (const auto &c : LicensesDialog::components())
             names << c.name + " / " + c.license;
-        QStringList expected{"Mage / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1"};
+        QStringList expected{"MAGE / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1"};
 #ifndef Q_OS_WIN
         expected << "FreeTDS / LGPL-2.0-or-later";
 #endif
@@ -3096,7 +3189,7 @@ private slots:
         QCOMPARE(names, expected);
 
         const QHash<QString, QStringList> mustContain{
-            {"Mage", {"MIT License", "Permission is hereby granted"}},
+            {"MAGE", {"MIT License", "Permission is hereby granted"}},
             {"Qt", {"linked dynamically", "https://download.qt.io/official_releases/qt/",
                     "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "GNU GENERAL PUBLIC LICENSE"}},
             {"MariaDB Connector/C", {"GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999"}},

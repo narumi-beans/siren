@@ -1,5 +1,5 @@
 # Builds FreeTDS (LGPL 2) as a shared library for the SQL Server client and exposes the DB-Library
-# part of it as Mage::FreeTDS. It stays a shared library so that Mage's own licence remains open,
+# part of it as MAGE::FreeTDS. It stays a shared library so that MAGE's own licence remains open,
 # the same reason MariaDB Connector/C is. FreeTDS's CMake build assumes it is the top-level project,
 # so it is built by a separate CMake run and only the sybdb library is taken from it.
 #
@@ -18,7 +18,7 @@ option(MAGE_SQLSERVER "Build FreeTDS and connect to SQL Server" ${mage_sqlserver
 set(MAGE_FREETDS_TAG v1.6.3 CACHE STRING "FreeTDS git tag")
 
 add_library(mage_freetds INTERFACE)
-add_library(Mage::FreeTDS ALIAS mage_freetds)
+add_library(MAGE::FreeTDS ALIAS mage_freetds)
 
 if(NOT MAGE_SQLSERVER)
     message(STATUS "SQL Server client: disabled")

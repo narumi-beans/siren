@@ -268,7 +268,7 @@ bool SqlServerClient::connect(const ConnectTarget &target, QString *error, Error
     const QByteArray database = target.database.toUtf8();
     DBSETLUSER(login, user.constData());
     DBSETLPWD(login, password.constData());
-    DBSETLAPP(login, "Mage");
+    DBSETLAPP(login, "MAGE");
     DBSETLCHARSET(login, "UTF-8");
     DBSETLVERSION(login, DBVERSION_74);
     if (!database.isEmpty())

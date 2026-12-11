@@ -9,11 +9,11 @@
 #   share/licenses/mage/
 
 set(MAGE_PRIVATE_LIBDIR lib/mage)
-set_target_properties(Mage PROPERTIES
+set_target_properties(MAGE PROPERTIES
     OUTPUT_NAME mage
     INSTALL_RPATH "$ORIGIN/../${MAGE_PRIVATE_LIBDIR}")
 
-install(TARGETS Mage RUNTIME DESTINATION bin)
+install(TARGETS MAGE RUNTIME DESTINATION bin)
 if(TARGET libmariadb)
     install(FILES $<TARGET_SONAME_FILE:libmariadb> DESTINATION ${MAGE_PRIVATE_LIBDIR})
 endif()

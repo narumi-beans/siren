@@ -925,7 +925,7 @@ private slots:
         const QString path = dir.filePath("dump.sql");
         QCOMPARE(dumpTo(session, "mage_dump_src", {}, path), QString());
         const QByteArray dump = fileBytes(path);
-        QVERIFY(dump.startsWith("-- Mage SQL dump\n-- Database: mage_dump_src\n-- Server: test server\n"));
+        QVERIFY(dump.startsWith("-- MAGE SQL dump\n-- Database: mage_dump_src\n-- Server: test server\n"));
         QVERIFY(dump.contains("\nDROP TABLE IF EXISTS `nasty`;\nCREATE TABLE `nasty` (\n"));
         // Generated columns are not in the INSERT.
         QVERIFY(dump.contains("\nINSERT INTO `nasty` (`id`, `txt`, `bin`, `bits`, `js`, `dec_v`, `d`, `dt`, `ts`, `f`, `parent_id`) VALUES\n(0,'it\\'s \"q\" \\\\ back\\nline\\r\t\\0\\Z日本語\U0001F600;',0x00FF27225C0A1A,0x0201,"));

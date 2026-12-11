@@ -38,7 +38,7 @@ struct ColumnDef {
     bool generatedStored = false;
     bool invisible = false;
     QString comment;
-    QString otherAttributes;      // attributes Mage does not model (SRID, COLUMN_FORMAT, …), kept verbatim
+    QString otherAttributes;      // attributes MAGE does not model (SRID, COLUMN_FORMAT, …), kept verbatim
 
     bool isGenerated() const { return !generatedExpression.isEmpty(); }
     bool supportsUnsigned() const;

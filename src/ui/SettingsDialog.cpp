@@ -144,6 +144,9 @@ SettingsDialog::SettingsDialog(ConnectionStore *store, Hooks hooks, QWidget *par
     m_theme->addItem(tr("ライト"), int(Theme::Mode::Light));
     m_theme->addItem(tr("ダーク"), int(Theme::Mode::Dark));
     general.add(tr("テーマ"), m_theme);
+    auto *footerMage = checkBox(tr("フッターに MAGE ちゃんを表示する"), "footerMageCheck", this);
+    footerMage->setChecked(AppSettings::footerMage());
+    general.add({}, footerMage);
 
     m_secrets = new QComboBox(this);
     m_secrets->setObjectName(QStringLiteral("secretsCombo"));
@@ -275,6 +278,7 @@ SettingsDialog::SettingsDialog(ConnectionStore *store, Hooks hooks, QWidget *par
             [this] { Theme::instance().apply(Theme::Mode(m_theme->currentData().toInt())); });
 
     connect(m_secrets, &QComboBox::currentIndexChanged, this, &SettingsDialog::moveSecrets);
+    connect(footerMage, &QCheckBox::toggled, this, [](bool on) { AppSettings::setFooterMage(on); });
 
     connect(pageSize, &QComboBox::currentIndexChanged, this, [pageSize] { AppSettings::setPageSize(pageSize->currentData().toInt()); });
     connect(confirmDelete, &QCheckBox::toggled, this, [](bool on) { AppSettings::setConfirmRowDelete(on); });

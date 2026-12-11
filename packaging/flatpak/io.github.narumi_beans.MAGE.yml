@@ -1,8 +1,8 @@
 # Flatpak manifest. Build and install it locally:
 #   flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-#       build-flatpak packaging/flatpak/io.github.narumi_beans.Mage.yml
+#       build-flatpak packaging/flatpak/io.github.narumi_beans.MAGE.yml
 # docs/RELEASING.md lists what changes in the copy that goes to Flathub.
-app-id: io.github.narumi_beans.Mage
+app-id: io.github.narumi_beans.MAGE
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk

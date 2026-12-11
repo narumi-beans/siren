@@ -1,4 +1,4 @@
-# Builds QtKeychain (BSD-3-Clause) as a static library and exposes it as Mage::QtKeychain.
+# Builds QtKeychain (BSD-3-Clause) as a static library and exposes it as MAGE::QtKeychain.
 # It is fetched rather than taken from the system so that every platform ships the same version
 # and no extra runtime library has to be bundled.
 
@@ -7,7 +7,7 @@ include(FetchContent)
 set(MAGE_QTKEYCHAIN_TAG 0.18.0 CACHE STRING "QtKeychain git tag")
 
 # QtKeychain's options read these as normal variables (CMP0077). The previous values are
-# restored afterwards so Mage's own BUILD_SHARED_LIBS and BUILD_TESTING are unaffected.
+# restored afterwards so MAGE's own BUILD_SHARED_LIBS and BUILD_TESTING are unaffected.
 set(_mage_qtkeychain_options
     BUILD_SHARED_LIBS=OFF BUILD_TESTING=OFF BUILD_WITH_QT5=OFF
     BUILD_TRANSLATIONS=OFF BUILD_TEST_APPLICATION=OFF BUILD_QTQUICK_DEMO=OFF)
@@ -58,6 +58,6 @@ unset(CMAKE_POLICY_DEFAULT_CMP0077)
 target_compile_definitions(qt6keychain PUBLIC QT6KEYCHAIN_STATIC_DEFINE)
 set_target_properties(qt6keychain PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 
-add_library(Mage::QtKeychain INTERFACE IMPORTED)
-target_link_libraries(Mage::QtKeychain INTERFACE qt6keychain)
+add_library(MAGE::QtKeychain INTERFACE IMPORTED)
+target_link_libraries(MAGE::QtKeychain INTERFACE qt6keychain)
 message(STATUS "QtKeychain: bundled ${MAGE_QTKEYCHAIN_TAG}")

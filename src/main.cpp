@@ -15,13 +15,13 @@ int main(int argc, char *argv[])
         return 0;
 
     if (argc > 1 && (!std::strcmp(argv[1], "--version") || !std::strcmp(argv[1], "-v"))) {
-        std::puts("Mage " MAGE_VERSION);
+        std::puts("MAGE " MAGE_VERSION);
         return 0;
     }
 
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("Mage"));
-    QApplication::setOrganizationName(QStringLiteral("Mage"));
+    QApplication::setApplicationName(QStringLiteral("MAGE"));
+    QApplication::setOrganizationName(QStringLiteral("MAGE"));
     QApplication::setApplicationVersion(QStringLiteral(MAGE_VERSION));
     // Wayland compositors match a window to its desktop file, and so to its icon, by this id.
     QGuiApplication::setDesktopFileName(QStringLiteral(MAGE_APP_ID));

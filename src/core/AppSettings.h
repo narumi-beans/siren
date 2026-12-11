@@ -64,6 +64,10 @@ void setConfirmRowDelete(bool on);
 bool completionEnabled();
 void setCompletionEnabled(bool on);
 
+// The sprite that walks along the footer of the windows.
+bool footerMage();
+void setFooterMage(bool on);
+
 // What SqlEditorTab::run lets through: Confirm asks before statements that destroy data, ReadOnly sends
 // nothing that changes it.
 enum class SafeMode { Off, Confirm, ReadOnly };

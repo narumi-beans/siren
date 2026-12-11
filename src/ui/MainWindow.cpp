@@ -4,6 +4,7 @@
 #include "core/QueryStore.h"
 #include "core/SqlDialect.h"
 #include "db/DbSession.h"
+#include "ui/MageWalker.h"
 #include "ui/ConnectionDialogs.h"
 #include "ui/LeftPane.h"
 #include "ui/RightPane.h"
@@ -31,9 +32,10 @@ MainWindow::MainWindow(DbSession *session, QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow), m_session(session)
 {
     ui->setupUi(this);
+    ui->centralLayout->addWidget(new MageWalker(this));
     setAttribute(Qt::WA_DeleteOnClose);
     m_session->setParent(this);
-    setWindowTitle(QStringLiteral("%1 — Mage").arg(m_session->config().name));
+    setWindowTitle(QStringLiteral("%1 — MAGE").arg(m_session->config().name));
 
     m_queries = new QueryStore(QueryStore::filePathFor(m_session->config().id), this);
     m_queries->load();

@@ -38,5 +38,22 @@
     <file alias="licenses/SQLite-blessing.txt">../licenses/SQLite-blessing.txt</file>
     <file alias="licenses/OpenSSL-Apache-2.0.txt">../licenses/OpenSSL-Apache-2.0.txt</file>
     <file alias="licenses/zlib-LICENSE.txt">../licenses/zlib-LICENSE.txt</file>
+    <file alias="sprites/cast_fireball_left.png">../resources/sprites/cast_fireball_left.png</file>
+    <file alias="sprites/cast_fireball_right.png">../resources/sprites/cast_fireball_right.png</file>
+    <file alias="sprites/eat_onigiri.png">../resources/sprites/eat_onigiri.png</file>
+    <file alias="sprites/fireball_left.png">../resources/sprites/fireball_left.png</file>
+    <file alias="sprites/fireball_right.png">../resources/sprites/fireball_right.png</file>
+    <file alias="sprites/idle.png">../resources/sprites/idle.png</file>
+    <file alias="sprites/jump.png">../resources/sprites/jump.png</file>
+    <file alias="sprites/miscast_smoke_left.png">../resources/sprites/miscast_smoke_left.png</file>
+    <file alias="sprites/miscast_smoke_right.png">../resources/sprites/miscast_smoke_right.png</file>
+    <file alias="sprites/read_book.png">../resources/sprites/read_book.png</file>
+    <file alias="sprites/sleep.png">../resources/sprites/sleep.png</file>
+    <file alias="sprites/teleport_in.png">../resources/sprites/teleport_in.png</file>
+    <file alias="sprites/teleport_out.png">../resources/sprites/teleport_out.png</file>
+    <file alias="sprites/trip_fall_left.png">../resources/sprites/trip_fall_left.png</file>
+    <file alias="sprites/trip_fall_right.png">../resources/sprites/trip_fall_right.png</file>
+    <file alias="sprites/walk_left.png">../resources/sprites/walk_left.png</file>
+    <file alias="sprites/walk_right.png">../resources/sprites/walk_right.png</file>
   </qresource>
 </RCC>

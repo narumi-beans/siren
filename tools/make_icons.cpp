@@ -3,7 +3,7 @@
 // The source artwork is a rounded card drawn on an opaque black square, so this
 // tool cuts the card out and gives every platform transparent corners:
 //   - macOS: Apple's grid (824 px squircle centred on a 1024 px canvas, drop shadow),
-//            written as resources/platform/Mage.icns
+//            written as resources/platform/MAGE.icns
 //   - Windows: rounded square with a small margin, written as resources/platform/mage.ico
 //   - Linux: the same shape, written as resources/platform/hicolor/mage-<size>.png
 // resources/platform/mage-256.png (the window icon and About picture) uses the
@@ -219,7 +219,7 @@ int main()
     const QRectF flatShape(32, 32, 960, 960);
     const QImage flat = drawMaster(card, flatShape, roundedSquare(flatShape), false);
 
-    bool ok = write(QStringLiteral("resources/platform/Mage.icns"), icns(mac))
+    bool ok = write(QStringLiteral("resources/platform/MAGE.icns"), icns(mac))
         && write(QStringLiteral("resources/platform/mage.ico"), ico(flat, {16, 24, 32, 48, 64, 128, 256}))
         && savePng(QStringLiteral("resources/platform/mage-256.png"), scaled(flat, 256))
         && write(QStringLiteral("resources/platform/mage.rc"), "IDI_ICON1 ICON \"mage.ico\"\n");

@@ -1790,7 +1790,7 @@ private slots:
     void dumpText()
     {
         QCOMPARE(SqlDump::header({"shop", "MySQL 8.4.3", QDateTime(QDate(2026, 12, 4), QTime(9, 5, 7))}),
-                 QByteArray("-- Mage SQL dump\n"
+                 QByteArray("-- MAGE SQL dump\n"
                             "-- Database: shop\n"
                             "-- Server: MySQL 8.4.3\n"
                             "-- Date: 2026-12-04 09:05:07\n"

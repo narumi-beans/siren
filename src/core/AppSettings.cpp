@@ -136,6 +136,17 @@ void setCompletionEnabled(bool on)
     QSettings().setValue(QStringLiteral("completionEnabled"), on);
 }
 
+bool footerMage()
+{
+    return QSettings().value(QStringLiteral("footerMage"), true).toBool();
+}
+
+void setFooterMage(bool on)
+{
+    QSettings().setValue(QStringLiteral("footerMage"), on);
+    emit notifier().changed();
+}
+
 SafeMode safeMode()
 {
     const int mode = QSettings().value(QStringLiteral("safeMode"), int(SafeMode::Off)).toInt();

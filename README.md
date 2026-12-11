@@ -1,2 +1,2 @@
 # mage
-Mage SQL Client
+MAGE SQL Client

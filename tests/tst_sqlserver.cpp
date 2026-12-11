@@ -1,4 +1,4 @@
-// SQL Server end to end: SqlServerClient through DbSession, with the SQL Mage writes itself.
+// SQL Server end to end: SqlServerClient through DbSession, with the SQL MAGE writes itself.
 // MAGE_TEST_SQLSERVER=host:port:user:password[:database] (skipped when unset). The tests work in
 // the schemas mage_ms and mage_ms2, which they drop and create.
 

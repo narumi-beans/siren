@@ -1,4 +1,4 @@
-# Builds MariaDB Connector/C (LGPL 2.1) as a shared library and exposes it as Mage::MySQLClient.
+# Builds MariaDB Connector/C (LGPL 2.1) as a shared library and exposes it as MAGE::MySQLClient.
 # The authentication plugins are compiled into the library so that no plugin directory has to ship.
 
 include(FetchContent)
@@ -53,5 +53,5 @@ target_link_libraries(mage_mysqlclient INTERFACE libmariadb)
 target_include_directories(mage_mysqlclient SYSTEM INTERFACE
     ${mariadb_connector_c_SOURCE_DIR}/include
     ${mariadb_connector_c_BINARY_DIR}/include)
-add_library(Mage::MySQLClient ALIAS mage_mysqlclient)
+add_library(MAGE::MySQLClient ALIAS mage_mysqlclient)
 message(STATUS "MySQL client: bundled MariaDB Connector/C ${MAGE_MARIADB_TAG}")
