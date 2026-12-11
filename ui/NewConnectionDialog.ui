@@ -3,7 +3,7 @@
  <class>NewConnectionDialog</class>
  <widget class="QDialog" name="NewConnectionDialog">
   <property name="geometry">
-   <rect><x>0</x><y>0</y><width>420</width><height>260</height></rect>
+   <rect><x>0</x><y>0</y><width>560</width><height>260</height></rect>
   </property>
   <property name="windowTitle">
    <string>新しい接続</string>
@@ -58,6 +58,17 @@
           <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy></property>
           <property name="minimumSize"><size><width>0</width><height>112</height></size></property>
           <property name="text"><string>SQLite</string></property>
+          <property name="checkable"><bool>true</bool></property>
+          <property name="iconSize"><size><width>48</width><height>48</height></size></property>
+          <property name="toolButtonStyle"><enum>Qt::ToolButtonTextUnderIcon</enum></property>
+          <attribute name="buttonGroup"><string notr="true">typeGroup</string></attribute>
+         </widget>
+        </item>
+        <item>
+         <widget class="QToolButton" name="typeSqlServerButton">
+          <property name="sizePolicy"><sizepolicy hsizetype="Expanding" vsizetype="Fixed"><horstretch>1</horstretch><verstretch>0</verstretch></sizepolicy></property>
+          <property name="minimumSize"><size><width>0</width><height>112</height></size></property>
+          <property name="text"><string>SQL Server</string></property>
           <property name="checkable"><bool>true</bool></property>
           <property name="iconSize"><size><width>48</width><height>48</height></size></property>
           <property name="toolButtonStyle"><enum>Qt::ToolButtonTextUnderIcon</enum></property>

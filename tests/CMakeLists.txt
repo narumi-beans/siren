@@ -13,7 +13,8 @@ set_tests_properties(tst_shell PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # tst_sqlite runs the bundled SQLite on temporary files; it needs no server.
 # tst_postgres needs SIREN_TEST_POSTGRES=host:port:user:password[:database].
-foreach(name tst_core tst_db tst_sqlite tst_postgres)
+# tst_sqlserver needs SIREN_TEST_SQLSERVER=host:port:user:password[:database].
+foreach(name tst_core tst_db tst_sqlite tst_postgres tst_sqlserver)
     qt_add_executable(${name} ${name}.cpp)
     target_link_libraries(${name} PRIVATE siren_core Qt6::Test)
     add_test(NAME ${name} COMMAND ${name})

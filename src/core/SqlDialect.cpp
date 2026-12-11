@@ -63,6 +63,34 @@ QString pgRelation(const QString &schema, const QString &table)
         .arg(lit(DbType::PostgreSql, schema), lit(DbType::PostgreSql, table));
 }
 
+// A string for SQL Server: N'' keeps every character, a backslash is a backslash.
+QString sqlServerLiteral(const QString &s)
+{
+    QString escaped = s;
+    escaped.replace('\'', QLatin1String("''"));
+    return QStringLiteral("N'") + escaped + '\'';
+}
+
+// The object id of a table or view, as a scalar expression.
+QString msRelation(const QString &schema, const QString &table)
+{
+    return QStringLiteral("OBJECT_ID(%1)").arg(sqlServerLiteral(quoteIdent(DbType::SqlServer, schema) + '.' + quoteIdent(DbType::SqlServer, table)));
+}
+
+// A column's type the way it is written in DDL: varchar(20), decimal(10,2), nvarchar(max).
+const char *const kMsColumnType =
+    "CASE WHEN t.name IN ('char', 'varchar', 'binary', 'varbinary') THEN t.name + '(' + "
+    "CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length AS varchar(10)) END + ')' "
+    "WHEN t.name IN ('nchar', 'nvarchar') THEN t.name + '(' + "
+    "CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length / 2 AS varchar(10)) END + ')' "
+    "WHEN t.name IN ('decimal', 'numeric') THEN t.name + '(' + CAST(c.precision AS varchar(10)) + ',' + CAST(c.scale AS varchar(10)) + ')' "
+    "WHEN t.name IN ('datetime2', 'datetimeoffset', 'time') THEN t.name + '(' + CAST(c.scale AS varchar(10)) + ')' "
+    "ELSE t.name END";
+
+// Seconds since 1970 of a datetime that the server stores in its own time zone.
+const char *const kMsEpochOf =
+    "DATEDIFF_BIG(SECOND, '1970-01-01', DATEADD(MINUTE, DATEDIFF(MINUTE, GETDATE(), GETUTCDATE()), %1))";
+
 // Objects of SQLite's own that every database file has.
 const char *const kSqliteInternal = "name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
 
@@ -70,6 +98,11 @@ const char *const kSqliteInternal = "name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
 
 QString quoteIdent(DbType type, const QString &name)
 {
+    if (type == DbType::SqlServer) {
+        QString escaped = name;
+        escaped.replace(']', QLatin1String("]]"));
+        return '[' + escaped + ']';
+    }
     const QChar quote = type == DbType::MySql ? QLatin1Char('`') : QLatin1Char('"');
     QString escaped = name;
     escaped.replace(quote, QString(2, quote));
@@ -87,6 +120,8 @@ QString literal(DbType type, const QVariant &value)
         return QStringLiteral("NULL");
     if (value.typeId() == QMetaType::QByteArray) {
         const QString hex = QString::fromLatin1(value.toByteArray().toHex());
+        if (type == DbType::SqlServer)
+            return QStringLiteral("0x") + hex;
         if (type == DbType::PostgreSql)
             return QStringLiteral("decode('%1', 'hex')").arg(hex);
         return QStringLiteral("X'") + hex + '\'';
@@ -96,6 +131,7 @@ QString literal(DbType type, const QVariant &value)
     case DbType::MySql: return mysqlLiteral(s);
     case DbType::PostgreSql: return postgresLiteral(s);
     case DbType::Sqlite: return standardLiteral(s);
+    case DbType::SqlServer: return sqlServerLiteral(s);
     }
     return standardLiteral(s);
 }
@@ -103,7 +139,7 @@ QString literal(DbType type, const QVariant &value)
 QString likeEscape(DbType type)
 {
     // MySQL and PostgreSQL escape with a backslash unless told otherwise; SQLite has no default.
-    return type == DbType::Sqlite ? QStringLiteral(" ESCAPE '\\'") : QString();
+    return type == DbType::Sqlite || type == DbType::SqlServer ? QStringLiteral(" ESCAPE '\\'") : QString();
 }
 
 bool supports(DbType type, Feature feature)
@@ -116,8 +152,10 @@ bool supports(DbType type, Feature feature)
     case Feature::ProcessList:
     case Feature::CreateDatabase:
     case Feature::Routines:
-    case Feature::SwitchDatabase:
         return type != DbType::Sqlite;
+    case Feature::SwitchDatabase:
+        // SQL Server has no session setting for the default schema.
+        return type == DbType::MySql || type == DbType::PostgreSql;
     }
     return false;
 }
@@ -137,7 +175,8 @@ QString use(DbType type, const QString &database)
         if (database == QLatin1String("public"))
             return QStringLiteral("SET search_path TO \"public\";");
         return QStringLiteral("SET search_path TO %1, \"public\";").arg(quoteIdent(type, database));
-    case DbType::Sqlite: return {};
+    case DbType::Sqlite:
+    case DbType::SqlServer: return {};
     }
     return {};
 }
@@ -148,6 +187,7 @@ QString currentDatabase(DbType type)
     case DbType::MySql: return QStringLiteral("SELECT DATABASE()");
     case DbType::PostgreSql: return QStringLiteral("SELECT current_schema()");
     case DbType::Sqlite: return QStringLiteral("SELECT 'main'");
+    case DbType::SqlServer: return QStringLiteral("SELECT SCHEMA_NAME()");
     }
     return {};
 }
@@ -164,28 +204,45 @@ bool selectsDatabase(DbType type, const QString &sql)
 
 QString begin(DbType type)
 {
-    return type == DbType::Sqlite ? QStringLiteral("BEGIN;") : QStringLiteral("START TRANSACTION;");
+    switch (type) {
+    case DbType::Sqlite: return QStringLiteral("BEGIN;");
+    case DbType::SqlServer: return QStringLiteral("BEGIN TRANSACTION;");
+    default: return QStringLiteral("START TRANSACTION;");
+    }
 }
 
-QString truncate(DbType type, const QString &table)
+namespace {
+// SQL Server has no default schema to select, so its statements name the schema.
+QString named(DbType type, const QString &schema, const QString &table)
+{
+    return type == DbType::SqlServer ? qualified(type, schema, table) : quoteIdent(type, table);
+}
+} // namespace
+
+QString truncate(DbType type, const QString &table, const QString &schema)
 {
     if (type == DbType::Sqlite)
         return QStringLiteral("DELETE FROM %1;").arg(quoteIdent(type, table));
-    return QStringLiteral("TRUNCATE TABLE %1;").arg(quoteIdent(type, table));
+    return QStringLiteral("TRUNCATE TABLE %1;").arg(named(type, schema, table));
 }
 
-QString renameTable(DbType type, const QString &from, const QString &to)
+QString renameTable(DbType type, const QString &from, const QString &to, const QString &schema)
 {
+    if (type == DbType::SqlServer)
+        return QStringLiteral("EXEC sp_rename %1, %2;").arg(sqlServerLiteral(qualified(type, schema, from)), sqlServerLiteral(to));
     if (type == DbType::MySql)
         return QStringLiteral("RENAME TABLE %1 TO %2;").arg(quoteIdent(type, from), quoteIdent(type, to));
     return QStringLiteral("ALTER TABLE %1 RENAME TO %2;").arg(quoteIdent(type, from), quoteIdent(type, to));
 }
 
-QStringList duplicateTable(DbType type, const QString &from, const QString &to)
+QStringList duplicateTable(DbType type, const QString &from, const QString &to, const QString &schema)
 {
-    const QString f = quoteIdent(type, from);
-    const QString t = quoteIdent(type, to);
+    const QString f = named(type, schema, from);
+    const QString t = named(type, schema, to);
     switch (type) {
+    case DbType::SqlServer:
+        // Columns and rows; keys, indexes and defaults are not copied by SELECT INTO.
+        return {QStringLiteral("SELECT * INTO %1 FROM %2;").arg(t, f)};
     case DbType::MySql:
         return {QStringLiteral("CREATE TABLE %1 LIKE %2;").arg(t, f), QStringLiteral("INSERT INTO %1 SELECT * FROM %2;").arg(t, f)};
     case DbType::PostgreSql:
@@ -212,7 +269,8 @@ QString createDatabase(DbType type, const QString &name)
 {
     switch (type) {
     case DbType::MySql: return QStringLiteral("CREATE DATABASE %1;").arg(quoteIdent(type, name));
-    case DbType::PostgreSql: return QStringLiteral("CREATE SCHEMA %1;").arg(quoteIdent(type, name));
+    case DbType::PostgreSql:
+    case DbType::SqlServer: return QStringLiteral("CREATE SCHEMA %1;").arg(quoteIdent(type, name));
     case DbType::Sqlite: return {};
     }
     return {};
@@ -221,7 +279,8 @@ QString createDatabase(DbType type, const QString &name)
 QString killProcess(DbType type, quint64 id)
 {
     switch (type) {
-    case DbType::MySql: return QStringLiteral("KILL %1;").arg(id);
+    case DbType::MySql:
+    case DbType::SqlServer: return QStringLiteral("KILL %1;").arg(id);
     case DbType::PostgreSql: return QStringLiteral("SELECT pg_terminate_backend(%1);").arg(id);
     case DbType::Sqlite: return {};
     }
@@ -232,6 +291,20 @@ QString insertDefaults(DbType type, const QString &target)
 {
     return type == DbType::MySql ? QStringLiteral("INSERT INTO %1 () VALUES ();").arg(target)
                                  : QStringLiteral("INSERT INTO %1 DEFAULT VALUES;").arg(target);
+}
+
+QString selectFirst(DbType type, const QString &target, int rows)
+{
+    if (type == DbType::SqlServer)
+        return QStringLiteral("SELECT TOP (%1) * FROM %2;").arg(rows).arg(target);
+    return QStringLiteral("SELECT * FROM %1 LIMIT %2;").arg(target).arg(rows);
+}
+
+QString hitCount(DbType type, const QString &target, const QString &where, int cap)
+{
+    if (type == DbType::SqlServer)
+        return QStringLiteral("SELECT COUNT(*) FROM (SELECT TOP (%3) 1 AS x FROM %1 WHERE %2) AS hits;").arg(target, where).arg(cap);
+    return QStringLiteral("SELECT COUNT(*) FROM (SELECT 1 FROM %1 WHERE %2 LIMIT %3) AS hits;").arg(target, where).arg(cap);
 }
 
 QString oneRowWhere(DbType type, const QString &target, const QString &where, QString *suffix)
@@ -246,6 +319,9 @@ QString oneRowWhere(DbType type, const QString &target, const QString &where, QS
     case DbType::Sqlite:
         suffix->clear();
         return QStringLiteral("rowid = (SELECT rowid FROM %1 WHERE %2 LIMIT 1)").arg(target, where);
+    case DbType::SqlServer:
+        suffix->clear();
+        return QStringLiteral("%%physloc%% = (SELECT TOP 1 %%physloc%% FROM %1 WHERE %2)").arg(target, where);
     }
     return where;
 }
@@ -268,6 +344,11 @@ QString newTableTemplate(DbType type)
                               "    \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n"
                               "    \"created_at\" TEXT DEFAULT CURRENT_TIMESTAMP\n"
                               ");\n");
+    case DbType::SqlServer:
+        return QStringLiteral("CREATE TABLE [new_table] (\n"
+                              "    [id] BIGINT IDENTITY(1, 1) PRIMARY KEY,\n"
+                              "    [created_at] DATETIME2 DEFAULT SYSDATETIME()\n"
+                              ");\n");
     }
     return {};
 }
@@ -276,6 +357,8 @@ QString newViewTemplate(DbType type)
 {
     if (type == DbType::MySql)
         return QStringLiteral("CREATE VIEW `new_view` AS\nSELECT\n    1 AS `id`;\n");
+    if (type == DbType::SqlServer)
+        return QStringLiteral("CREATE VIEW [new_view] AS\nSELECT\n    1 AS [id];\n");
     return QStringLiteral("CREATE VIEW \"new_view\" AS\nSELECT\n    1 AS \"id\";\n");
 }
 
@@ -295,6 +378,13 @@ QString newFunctionTemplate(DbType type)
                               "AS $$\n"
                               "    SELECT x;\n"
                               "$$;\n");
+    case DbType::SqlServer:
+        return QStringLiteral("CREATE FUNCTION [new_function](@x INT)\n"
+                              "RETURNS INT\n"
+                              "AS\n"
+                              "BEGIN\n"
+                              "    RETURN @x;\n"
+                              "END;\n");
     case DbType::Sqlite:
         return {};
     }
@@ -309,6 +399,10 @@ QString databases(DbType type)
         return QStringLiteral("SELECT nspname FROM pg_catalog.pg_namespace "
                               "WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' ORDER BY nspname;");
     case DbType::Sqlite: return QStringLiteral("SELECT name FROM pragma_database_list ORDER BY seq;");
+    case DbType::SqlServer:
+        // Fixed database roles have schemas with ids from 16384 on.
+        return QStringLiteral("SELECT name FROM sys.schemas WHERE schema_id < 16384 "
+                              "AND name NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest') ORDER BY name;");
     }
     return {};
 }
@@ -329,6 +423,11 @@ QString tables(DbType type, const QString &database)
         return QStringLiteral("SELECT name, CASE type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END FROM %1.sqlite_master "
                               "WHERE type IN ('table', 'view') AND %2 ORDER BY name;")
             .arg(quoteIdent(type, database), QLatin1String(kSqliteInternal));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT o.name, CASE o.type WHEN 'V' THEN 'VIEW' ELSE 'BASE TABLE' END FROM sys.objects o "
+                              "JOIN sys.schemas s ON s.schema_id = o.schema_id "
+                              "WHERE s.name = %1 AND o.type IN ('U', 'V') AND o.is_ms_shipped = 0 ORDER BY o.name;")
+            .arg(lit(type, database));
     }
     return {};
 }
@@ -344,6 +443,11 @@ QString routines(DbType type, const QString &database)
         return QStringLiteral("SELECT p.proname, CASE p.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END "
                               "FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace "
                               "WHERE n.nspname = %1 AND p.prokind IN ('f', 'p') ORDER BY p.proname;")
+            .arg(lit(type, database));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT o.name, CASE o.type WHEN 'P' THEN 'PROCEDURE' ELSE 'FUNCTION' END FROM sys.objects o "
+                              "JOIN sys.schemas s ON s.schema_id = o.schema_id "
+                              "WHERE s.name = %1 AND o.type IN ('FN', 'IF', 'TF', 'P') AND o.is_ms_shipped = 0 ORDER BY o.name;")
             .arg(lit(type, database));
     case DbType::Sqlite:
         return {};
@@ -369,6 +473,11 @@ QString columns(DbType type, const QString &database)
         return QStringLiteral("SELECT m.name, p.name, p.type FROM %1.sqlite_master m JOIN pragma_table_info(m.name, %2) p "
                               "WHERE m.type IN ('table', 'view') AND m.%3 ORDER BY m.name, p.cid;")
             .arg(quoteIdent(type, database), lit(type, database), QLatin1String(kSqliteInternal));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT o.name, c.name, %2 FROM sys.columns c JOIN sys.objects o ON o.object_id = c.object_id "
+                              "JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.types t ON t.user_type_id = c.user_type_id "
+                              "WHERE s.name = %1 AND o.type IN ('U', 'V') AND o.is_ms_shipped = 0 ORDER BY o.name, c.column_id;")
+            .arg(lit(type, database), QLatin1String(kMsColumnType));
     }
     return {};
 }
@@ -398,6 +507,15 @@ QString columnDetails(DbType type, const QString &database, const QString &table
         return QStringLiteral("SELECT name, type, NULL, NULL, CASE WHEN \"notnull\" THEN 'NO' ELSE 'YES' END, dflt_value, NULL "
                               "FROM pragma_table_info(%1, %2) ORDER BY cid;")
             .arg(lit(type, table), lit(type, database));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT c.name, %2, NULL, c.collation_name, CASE WHEN c.is_nullable = 1 THEN 'YES' ELSE 'NO' END, "
+                              "CASE WHEN c.is_identity = 1 THEN 'IDENTITY' ELSE dc.definition END, "
+                              "CAST(ep.value AS nvarchar(max)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id "
+                              "LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id "
+                              "LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = c.object_id "
+                              "AND ep.minor_id = c.column_id AND ep.name = 'MS_Description' "
+                              "WHERE c.object_id = %1 ORDER BY c.column_id;")
+            .arg(msRelation(database, table), QLatin1String(kMsColumnType));
     }
     return {};
 }
@@ -422,6 +540,13 @@ QString indexes(DbType type, const QString &database, const QString &table)
                               "FROM pragma_index_list(%1, %2) il JOIN pragma_index_info(il.name, %2) ii "
                               "ORDER BY il.origin = 'pk' DESC, il.name, ii.seqno;")
             .arg(lit(type, table), lit(type, database));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT i.name, i.is_unique, i.is_primary_key, c.name, ic.key_ordinal FROM sys.indexes i "
+                              "JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id "
+                              "JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id "
+                              "WHERE i.object_id = %1 AND i.index_id > 0 AND ic.is_included_column = 0 "
+                              "ORDER BY i.is_primary_key DESC, i.name, ic.key_ordinal;")
+            .arg(msRelation(database, table));
     }
     return {};
 }
@@ -443,6 +568,12 @@ QString primaryKey(DbType type, const QString &database, const QString &table)
     case DbType::Sqlite:
         return QStringLiteral("SELECT name FROM pragma_table_info(%1, %2) WHERE pk > 0 ORDER BY pk;")
             .arg(lit(type, table), lit(type, database));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT c.name FROM sys.indexes i "
+                              "JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id "
+                              "JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id "
+                              "WHERE i.object_id = %1 AND i.is_primary_key = 1 ORDER BY ic.key_ordinal;")
+            .arg(msRelation(database, table));
     }
     return {};
 }
@@ -484,6 +615,28 @@ QString createTable(DbType type, const QString &database, const QString &table)
         return QStringLiteral("SELECT %1, group_concat(sql, ';' || char(10)) FROM (SELECT sql FROM %2.sqlite_master "
                               "WHERE tbl_name = %1 AND sql IS NOT NULL ORDER BY type <> 'table' AND type <> 'view', name);")
             .arg(lit(type, table), quoteIdent(type, database));
+    case DbType::SqlServer:
+        // SQL Server keeps no CREATE TABLE text either: a view has its definition, a table is put together
+        // from its columns and primary key.
+        return QStringLiteral(
+                   "SELECT o.name, CASE WHEN o.type = 'V' THEN OBJECT_DEFINITION(o.object_id) ELSE "
+                   "'CREATE TABLE ' + QUOTENAME(s.name) + '.' + QUOTENAME(o.name) + ' (' + CHAR(10) + "
+                   "(SELECT STRING_AGG(CAST('    ' + QUOTENAME(c.name) + ' ' + %2 "
+                   "+ CASE WHEN c.is_identity = 1 THEN ' IDENTITY(' + CAST(IDENT_SEED(%3) AS varchar(40)) + ',' "
+                   "+ CAST(IDENT_INCR(%3) AS varchar(40)) + ')' ELSE '' END "
+                   "+ CASE WHEN c.is_nullable = 1 THEN ' NULL' ELSE ' NOT NULL' END "
+                   "+ CASE WHEN dc.definition IS NOT NULL THEN ' DEFAULT ' + dc.definition ELSE '' END AS nvarchar(max)), "
+                   "',' + CHAR(10)) WITHIN GROUP (ORDER BY c.column_id) "
+                   "FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id "
+                   "LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id "
+                   "WHERE c.object_id = o.object_id) "
+                   "+ ISNULL((SELECT ',' + CHAR(10) + '    CONSTRAINT ' + QUOTENAME(i.name) + ' PRIMARY KEY (' + "
+                   "(SELECT STRING_AGG(CAST(QUOTENAME(kc.name) AS nvarchar(max)), ', ') WITHIN GROUP (ORDER BY ic.key_ordinal) "
+                   "FROM sys.index_columns ic JOIN sys.columns kc ON kc.object_id = ic.object_id AND kc.column_id = ic.column_id "
+                   "WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id) + ')' "
+                   "FROM sys.indexes i WHERE i.object_id = o.object_id AND i.is_primary_key = 1), '') "
+                   "+ CHAR(10) + ')' END FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id WHERE o.object_id = %1;")
+            .arg(msRelation(database, table), QLatin1String(kMsColumnType), sqlServerLiteral(qualified(type, database, table)));
     }
     return {};
 }
@@ -502,6 +655,15 @@ QString tableSummary(DbType type, const QString &database, const QString &table)
             .arg(pgRelation(database, table));
     case DbType::Sqlite:
         return QStringLiteral("SELECT NULL, NULL, COUNT(*), NULL FROM %1;").arg(qualified(type, database, table));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT SUM(CASE WHEN ps.index_id < 2 THEN ps.in_row_data_page_count + ps.lob_used_page_count "
+                              "+ ps.row_overflow_used_page_count ELSE 0 END) * 8192, "
+                              "SUM(CASE WHEN ps.index_id >= 2 THEN ps.used_page_count ELSE 0 END) * 8192, "
+                              "SUM(CASE WHEN ps.index_id < 2 THEN ps.row_count ELSE 0 END), "
+                              "(SELECT CAST(value AS nvarchar(max)) FROM sys.extended_properties WHERE class = 1 "
+                              "AND major_id = %1 AND minor_id = 0 AND name = 'MS_Description') "
+                              "FROM sys.dm_db_partition_stats ps WHERE ps.object_id = %1;")
+            .arg(msRelation(database, table));
     }
     return {};
 }
@@ -522,6 +684,18 @@ QString tableOverview(DbType type, const QString &database, const QString &table
     case DbType::Sqlite:
         return QStringLiteral("SELECT NULL, COUNT(*), NULL, NULL, NULL, NULL, NULL, NULL FROM %1;")
             .arg(qualified(type, database, table));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT NULL, SUM(CASE WHEN ps.index_id < 2 THEN ps.row_count ELSE 0 END), "
+                              "SUM(CASE WHEN ps.index_id < 2 THEN ps.in_row_data_page_count + ps.lob_used_page_count "
+                              "+ ps.row_overflow_used_page_count ELSE 0 END) * 8192, "
+                              "SUM(CASE WHEN ps.index_id >= 2 THEN ps.used_page_count ELSE 0 END) * 8192, "
+                              "CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(128)), "
+                              "(SELECT CAST(value AS nvarchar(max)) FROM sys.extended_properties WHERE class = 1 "
+                              "AND major_id = %1 AND minor_id = 0 AND name = 'MS_Description'), "
+                              "(SELECT %2 FROM sys.objects WHERE object_id = %1), (SELECT %3 FROM sys.objects WHERE object_id = %1) "
+                              "FROM sys.dm_db_partition_stats ps WHERE ps.object_id = %1;")
+            .arg(msRelation(database, table), QString(kMsEpochOf).arg(QStringLiteral("create_date")),
+                 QString(kMsEpochOf).arg(QStringLiteral("modify_date")));
     }
     return {};
 }
@@ -539,6 +713,12 @@ QString tableFacts(DbType type, const QString &database, const QString &table)
             .arg(pgRelation(database, table));
     case DbType::Sqlite:
         return QStringLiteral("SELECT NULL, NULL, COUNT(*), NULL FROM %1;").arg(qualified(type, database, table));
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT NULL, CAST(IDENT_CURRENT(%2) AS bigint), "
+                              "(SELECT SUM(row_count) FROM sys.dm_db_partition_stats WHERE object_id = %1 AND index_id < 2), "
+                              "(SELECT %3 FROM sys.objects WHERE object_id = %1);")
+            .arg(msRelation(database, table), sqlServerLiteral(qualified(type, database, table)),
+                 QString(kMsEpochOf).arg(QStringLiteral("create_date")));
     }
     return {};
 }
@@ -566,6 +746,13 @@ QString textColumns(DbType type, const QString &database)
                               "WHERE m.type = 'table' AND m.%3 AND (upper(p.type) LIKE '%CHAR%' OR upper(p.type) LIKE '%TEXT%' "
                               "OR upper(p.type) LIKE '%CLOB%' OR p.type = '') ORDER BY m.name, p.cid;")
             .arg(quoteIdent(type, database), lit(type, database), QLatin1String(kSqliteInternal));
+    case DbType::SqlServer:
+        // text, ntext, char, varchar, nchar, nvarchar
+        return QStringLiteral("SELECT o.name, c.name FROM sys.columns c JOIN sys.objects o ON o.object_id = c.object_id "
+                              "JOIN sys.schemas s ON s.schema_id = o.schema_id "
+                              "WHERE s.name = %1 AND o.type = 'U' AND o.is_ms_shipped = 0 "
+                              "AND c.system_type_id IN (35, 99, 167, 175, 231, 239) ORDER BY o.name, c.column_id;")
+            .arg(lit(type, database));
     }
     return {};
 }
@@ -578,6 +765,11 @@ QString processList(DbType type)
         return QStringLiteral("SELECT pid, usename, COALESCE(client_addr::text, 'local'), datname, backend_type, "
                               "COALESCE(EXTRACT(EPOCH FROM now() - query_start)::bigint, 0), state, query "
                               "FROM pg_catalog.pg_stat_activity WHERE backend_type = 'client backend' ORDER BY pid;");
+    case DbType::SqlServer:
+        return QStringLiteral("SELECT s.session_id, s.login_name, s.host_name, DB_NAME(s.database_id), r.command, "
+                              "ISNULL(DATEDIFF(SECOND, r.start_time, GETDATE()), 0), s.status, t.text "
+                              "FROM sys.dm_exec_sessions s LEFT JOIN sys.dm_exec_requests r ON r.session_id = s.session_id "
+                              "OUTER APPLY sys.dm_exec_sql_text(r.sql_handle) t WHERE s.is_user_process = 1 ORDER BY s.session_id;");
     case DbType::Sqlite: return {};
     }
     return {};

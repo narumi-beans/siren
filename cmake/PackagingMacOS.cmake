@@ -1,4 +1,4 @@
-# macOS: Siren.app with Qt, libmariadb and OpenSSL inside, signed, packed as a dmg.
+# macOS: Siren.app with Qt, libmariadb, FreeTDS and OpenSSL inside, signed, packed as a dmg.
 
 # "-" signs ad hoc. A "Developer ID Application: ..." identity also turns on the hardened runtime.
 set(SIREN_CODESIGN_IDENTITY "-" CACHE STRING "codesign identity for the installed Siren.app")
@@ -25,7 +25,7 @@ endforeach()
 set_target_properties(Siren PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_COPYRIGHT "Copyright (c) 2026 narupon. MIT License."
+    MACOSX_BUNDLE_COPYRIGHT "Copyright (c) 2026 lisalita. MIT License."
     INSTALL_RPATH @executable_path/../Frameworks
 )
 
@@ -35,6 +35,9 @@ set(contents Siren.app/Contents)
 install(TARGETS Siren BUNDLE DESTINATION .)
 if(TARGET libmariadb)
     install(FILES $<TARGET_SONAME_FILE:libmariadb> DESTINATION ${contents}/Frameworks)
+endif()
+if(SIREN_SQLSERVER)
+    install(FILES ${SIREN_FREETDS_LIBRARY} DESTINATION ${contents}/Frameworks)
 endif()
 foreach(plugin ${SIREN_QT_PLUGINS})
     get_filename_component(type ${plugin} DIRECTORY)

@@ -952,7 +952,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>「%1」という名前のテーブルは既にあります。</source>
-        <translation>A table named &quot;%1&quot; already exists.</translation>
+        <translation>A table named "%1" already exists.</translation>
     </message>
     <message>
         <source>固定済み</source>
@@ -1129,7 +1129,7 @@ Press Ctrl+K to choose one.</translation>
         <translation>Save…</translation>
     </message>
     <message>
-        <source>4 行&#x3000;9 ms</source>
+        <source>4 行　9 ms</source>
         <translation>Rows: 4 · 9 ms</translation>
     </message>
     <message>
@@ -1561,6 +1561,10 @@ TLS: %2</translation>
         <source>グループ名</source>
         <translation>Group name</translation>
     </message>
+    <message>
+        <source>SQL Server</source>
+        <translation>SQL Server</translation>
+    </message>
 </context>
 <context>
     <name>OpenDatabaseDialog</name>
@@ -1637,7 +1641,7 @@ TLS: %2</translation>
     </message>
     <message>
         <source>このサーバーの認証方式（%1）には対応していません。</source>
-        <translation>This server&apos;s authentication method (%1) is not supported.</translation>
+        <translation>This server's authentication method (%1) is not supported.</translation>
     </message>
     <message>
         <source>認証の途中でサーバーとの接続が切れました。</source>
@@ -1645,11 +1649,11 @@ TLS: %2</translation>
     </message>
     <message>
         <source>サーバーの SCRAM 応答が正しくありません。</source>
-        <translation>The server&apos;s SCRAM response is invalid.</translation>
+        <translation>The server's SCRAM response is invalid.</translation>
     </message>
     <message>
         <source>サーバーの SCRAM 署名が一致しません。</source>
-        <translation>The server&apos;s SCRAM signature does not match.</translation>
+        <translation>The server's SCRAM signature does not match.</translation>
     </message>
     <message>
         <source>Lost connection to server</source>
@@ -1833,7 +1837,7 @@ TLS: %2</translation>
     </message>
     <message>
         <source>connections.json には平文で保存します（読み書きできるのは所有者だけです）。資格情報ストアは macOS のキーチェーン、Windows の資格情報マネージャー、Linux の Secret Service です。切り替えると、保存済みのパスワードをすべて移します。署名のないビルドでは、macOS がキーチェーンへのアクセス許可を求めることがあります。</source>
-        <translation>connections.json stores passwords in plain text (only the file&apos;s owner can read or write it). The credential store is the Keychain on macOS, Credential Manager on Windows, and Secret Service on Linux. Switching moves all saved passwords. With unsigned builds, macOS may ask for permission to access the Keychain.</translation>
+        <translation>connections.json stores passwords in plain text (only the file's owner can read or write it). The credential store is the Keychain on macOS, Credential Manager on Windows, and Secret Service on Linux. Switching moves all saved passwords. With unsigned builds, macOS may ask for permission to access the Keychain.</translation>
     </message>
     <message>
         <source>再起動できません</source>
@@ -2030,11 +2034,11 @@ TLS: %2</translation>
         <translation>Running…</translation>
     </message>
     <message>
-        <source>エラー&#x3000;%1 ms</source>
+        <source>エラー　%1 ms</source>
         <translation>Error · %1 ms</translation>
     </message>
     <message>
-        <source>%1 行&#x3000;%2 ms</source>
+        <source>%1 行　%2 ms</source>
         <translation>Rows: %1 · %2 ms</translation>
     </message>
     <message>
@@ -2042,7 +2046,7 @@ TLS: %2</translation>
         <translation>Rows affected: %1</translation>
     </message>
     <message>
-        <source>%1&#x3000;%2 ms</source>
+        <source>%1　%2 ms</source>
         <translation>%1 · %2 ms</translation>
     </message>
     <message>
@@ -2062,7 +2066,7 @@ TLS: %2</translation>
         <translation>Cannot Export</translation>
     </message>
     <message>
-        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
         <translation>Showing the first %L1 rows (the result has more) · %2 ms</translation>
     </message>
     <message>
@@ -2221,6 +2225,33 @@ To export every row, Siren runs this statement again.</translation>
     </message>
 </context>
 <context>
+    <name>SqlServerClient</name>
+    <message>
+        <source>このビルドは SQL Server に対応していません。</source>
+        <translation>This build does not support SQL Server.</translation>
+    </message>
+    <message>
+        <source>ログイン情報を作成できません。</source>
+        <translation>Cannot create the login information.</translation>
+    </message>
+    <message>
+        <source>証明書の検証を設定できません。</source>
+        <translation>Cannot set up the certificate verification.</translation>
+    </message>
+    <message>
+        <source>SQL Server に接続できません。</source>
+        <translation>Cannot connect to SQL Server.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>The connection to the server has been lost.</translation>
+    </message>
+    <message>
+        <source>クエリを実行できませんでした。</source>
+        <translation>The query could not be run.</translation>
+    </message>
+</context>
+<context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
@@ -2356,6 +2387,10 @@ To export every row, Siren runs this statement again.</translation>
         <source>SSH トンネルの確立がタイムアウトしました。</source>
         <translation>Timed out while establishing the SSH tunnel.</translation>
     </message>
+    <message>
+        <source>SSH のホスト名またはユーザー名が不正です。</source>
+        <translation>The SSH host name or user name is not valid.</translation>
+    </message>
 </context>
 <context>
     <name>StructureEditor</name>
@@ -2487,7 +2522,7 @@ To export every row, Siren runs this statement again.</translation>
         <translation>SQL</translation>
     </message>
     <message>
-        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
+        <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
         <translation>Show: Ctrl+F · Add: Ctrl+I · Remove: Ctrl+Shift+I · Apply all: Ctrl+Enter · Up: Ctrl+↑ · Down: Ctrl+↓</translation>
     </message>
     <message>
@@ -2727,16 +2762,12 @@ Nothing changes in the database until you commit.</translation>
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln column</numerusform>
-            <numerusform>%Ln columns</numerusform>
-        </translation>
+            <numerusform>%Ln column</numerusform><numerusform>%Ln columns</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>%Ln index</numerusform>
-            <numerusform>%Ln indexes</numerusform>
-        </translation>
+            <numerusform>%Ln index</numerusform><numerusform>%Ln indexes</numerusform></translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
@@ -2832,7 +2863,7 @@ Nothing changes in the database until you commit.</translation>
     </message>
     <message>
         <source>トリガー「%1」を削除しますか？</source>
-        <translation>Delete trigger &quot;%1&quot;?</translation>
+        <translation>Delete trigger "%1"?</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
@@ -2851,7 +2882,7 @@ Nothing changes in the database until you commit.</translation>
         <translation>Event</translation>
     </message>
     <message>
-        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
         <translation>Engine: %1  AUTO_INCREMENT: %2  Estimated rows: %3  Created: %4</translation>
     </message>
     <message>

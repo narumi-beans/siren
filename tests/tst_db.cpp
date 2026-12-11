@@ -1,5 +1,6 @@
 // Integration tests against a real server.
 // SIREN_TEST_MYSQL=host:port:user:password (skipped when unset).
+#include "core/SqlText.h"
 #include "core/StructureEditModel.h"
 #include "core/TableStructure.h"
 #include "db/DbSession.h"
@@ -8,6 +9,7 @@
 
 #include <functional>
 
+#include <QScopeGuard>
 #include <QtTest>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -566,6 +568,20 @@ private slots:
             QCOMPARE(model.alterSql(), QString());
         }
         QVERIFY(run("DROP TABLE siren_test.s1").ok());
+    }
+
+    void backslashEscapesSurviveAServerWithNoBackslashEscapes()
+    {
+        DbSession admin(m_config);
+        QCOMPARE(openError(admin), QString());
+        const QString saved = scalar(admin, "SELECT @@GLOBAL.sql_mode");
+        QVERIFY(run(admin, "SET GLOBAL sql_mode = CONCAT_WS(',', NULLIF(@@GLOBAL.sql_mode, ''), 'NO_BACKSLASH_ESCAPES')").ok());
+        const auto restore = qScopeGuard([&] { run(admin, "SET GLOBAL sql_mode = " + SqlText::literal(saved)); });
+        DbSession session(m_config);
+        QCOMPARE(openError(session), QString());
+        QVERIFY(!scalar(session, "SELECT @@SESSION.sql_mode").contains("NO_BACKSLASH_ESCAPES"));
+        const QString value = QStringLiteral("a\\' OR '1'='1");
+        QCOMPARE(scalar(session, "SELECT " + SqlText::literal(value)), value);
     }
 
     void killedIdleConnectionIsReplacedAndTheStatementRuns()

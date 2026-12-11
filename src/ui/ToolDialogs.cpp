@@ -247,9 +247,7 @@ void DatabaseSearchDialog::step(quint64 run)
     const QString test = FilterSql::predicate(
         {true, FilterTarget::Column, column, m_exact ? FilterOp::Eq : FilterOp::Contains, m_text}, {}, type);
     m_session->exec(
-        QStringLiteral("SELECT COUNT(*) FROM (SELECT 1 FROM %1 WHERE %2 LIMIT %3) AS hits;")
-            .arg(SqlDialect::qualified(type, m_database, table), test)
-            .arg(kHitCap),
+        SqlDialect::hitCount(type, SqlDialect::qualified(type, m_database, table), test, kHitCap),
         this,
         [this, run, table, column](const QueryResult &r) {
             if (run != m_run)

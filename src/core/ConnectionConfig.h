@@ -43,13 +43,20 @@ struct ConnectionConfig {
     QString socketPath;  // Socket
     QString user;
     QString password;
-    QString database;   // MySQL: the one selected first. PostgreSQL: the database connected to.
+    QString database;   // MySQL: the one selected first. PostgreSQL, SQL Server: the database connected to.
     QString filePath;   // SQLite: the database file
     SslConfig ssl;
     SshConfig ssh;
 
     QString effectiveHost() const { return host.isEmpty() ? QStringLiteral("127.0.0.1") : host; }
-    static int defaultPort(DbType type) { return type == DbType::PostgreSql ? 5432 : 3306; }
+    static int defaultPort(DbType type)
+    {
+        switch (type) {
+        case DbType::PostgreSql: return 5432;
+        case DbType::SqlServer: return 1433;
+        default: return 3306;
+        }
+    }
 
     QJsonObject toJson() const;
     // Returns nullopt when required fields are missing or malformed.

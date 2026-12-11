@@ -294,7 +294,7 @@
     </message>
     <message>
         <source>「%1」を削除しますか？</source>
-        <translation>&apos;%1&apos;을(를) 삭제하시겠습니까?</translation>
+        <translation>'%1'을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>グループ名の変更</source>
@@ -337,7 +337,7 @@
     </message>
     <message>
         <source>「%1」というグループはすでにあります。</source>
-        <translation>&apos;%1&apos; 그룹이 이미 있습니다.</translation>
+        <translation>'%1' 그룹이 이미 있습니다.</translation>
     </message>
     <message>
         <source>接続が見つかりません。</source>
@@ -357,7 +357,7 @@
     </message>
     <message>
         <source>「%1」のパスワードを移せません: %2</source>
-        <translation>&apos;%1&apos;의 암호를 옮길 수 없습니다: %2</translation>
+        <translation>'%1'의 암호를 옮길 수 없습니다: %2</translation>
     </message>
     <message>
         <source>書き込んだ値を読み戻せません。</source>
@@ -864,11 +864,11 @@ ERROR %4: %5
     </message>
     <message>
         <source>テーブル「%1」を削除しますか？</source>
-        <translation>테이블 &apos;%1&apos;을(를) 삭제하시겠습니까?</translation>
+        <translation>테이블 '%1'을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>テーブル「%1」のデータをすべて削除（TRUNCATE）しますか？</source>
-        <translation>테이블 &apos;%1&apos;의 데이터를 모두 삭제(TRUNCATE)하시겠습니까?</translation>
+        <translation>테이블 '%1'의 데이터를 모두 삭제(TRUNCATE)하시겠습니까?</translation>
     </message>
     <message>
         <source>次の %1 個のテーブルを削除しますか？</source>
@@ -904,7 +904,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>保存したクエリ「%1」を削除しますか？</source>
-        <translation>저장된 쿼리 &apos;%1&apos;을(를) 삭제하시겠습니까?</translation>
+        <translation>저장된 쿼리 '%1'을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>%1（%2 個）</source>
@@ -932,7 +932,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>データベース「%1」に対して「%2」の文を順に実行します。</source>
-        <translation>데이터베이스 &apos;%1&apos;에서 &apos;%2&apos;의 문을 차례로 실행합니다.</translation>
+        <translation>데이터베이스 '%1'에서 '%2'의 문을 차례로 실행합니다.</translation>
     </message>
     <message>
         <source>同じ名前のテーブルは置き換えられることがあります。途中でエラーになった場合、そこまでの変更は元に戻りません。</source>
@@ -952,7 +952,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>「%1」という名前のテーブルは既にあります。</source>
-        <translation>&quot;%1&quot;(이)라는 이름의 테이블이 이미 있습니다.</translation>
+        <translation>"%1"(이)라는 이름의 테이블이 이미 있습니다.</translation>
     </message>
     <message>
         <source>固定済み</source>
@@ -1129,7 +1129,7 @@ Ctrl + K를 눌러 선택하세요</translation>
         <translation>저장…</translation>
     </message>
     <message>
-        <source>4 行&#x3000;9 ms</source>
+        <source>4 行　9 ms</source>
         <translation>4행  9 ms</translation>
     </message>
     <message>
@@ -1560,6 +1560,10 @@ TLS: %2</translation>
     <message>
         <source>グループ名</source>
         <translation>그룹 이름</translation>
+    </message>
+    <message>
+        <source>SQL Server</source>
+        <translation>SQL Server</translation>
     </message>
 </context>
 <context>
@@ -2023,18 +2027,18 @@ TLS: %2</translation>
     </message>
     <message>
         <source>「実行」を押すと結果がここに表示されます</source>
-        <translation>&apos;실행&apos;을 누르면 여기에 결과가 표시됩니다</translation>
+        <translation>'실행'을 누르면 여기에 결과가 표시됩니다</translation>
     </message>
     <message>
         <source>実行中…</source>
         <translation>실행 중…</translation>
     </message>
     <message>
-        <source>エラー&#x3000;%1 ms</source>
+        <source>エラー　%1 ms</source>
         <translation>오류  %1 ms</translation>
     </message>
     <message>
-        <source>%1 行&#x3000;%2 ms</source>
+        <source>%1 行　%2 ms</source>
         <translation>%1행  %2 ms</translation>
     </message>
     <message>
@@ -2042,7 +2046,7 @@ TLS: %2</translation>
         <translation>%1행이 영향을 받았습니다</translation>
     </message>
     <message>
-        <source>%1&#x3000;%2 ms</source>
+        <source>%1　%2 ms</source>
         <translation>%1  %2 ms</translation>
     </message>
     <message>
@@ -2062,7 +2066,7 @@ TLS: %2</translation>
         <translation>내보낼 수 없음</translation>
     </message>
     <message>
-        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
         <translation>처음 %L1행을 표시 중(결과는 더 많습니다)  %2 ms</translation>
     </message>
     <message>
@@ -2221,6 +2225,33 @@ TLS: %2</translation>
     </message>
 </context>
 <context>
+    <name>SqlServerClient</name>
+    <message>
+        <source>このビルドは SQL Server に対応していません。</source>
+        <translation>이 빌드는 SQL Server를 지원하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>ログイン情報を作成できません。</source>
+        <translation>로그인 정보를 만들 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>証明書の検証を設定できません。</source>
+        <translation>인증서 검증을 설정할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>SQL Server に接続できません。</source>
+        <translation>SQL Server에 연결할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>서버와의 연결이 끊어졌습니다.</translation>
+    </message>
+    <message>
+        <source>クエリを実行できませんでした。</source>
+        <translation>쿼리를 실행할 수 없습니다.</translation>
+    </message>
+</context>
+<context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
@@ -2356,6 +2387,10 @@ TLS: %2</translation>
         <source>SSH トンネルの確立がタイムアウトしました。</source>
         <translation>SSH 터널 연결 시간이 초과되었습니다.</translation>
     </message>
+    <message>
+        <source>SSH のホスト名またはユーザー名が不正です。</source>
+        <translation>SSH 호스트 이름 또는 사용자 이름이 올바르지 않습니다.</translation>
+    </message>
 </context>
 <context>
     <name>StructureEditor</name>
@@ -2369,7 +2404,7 @@ TLS: %2</translation>
     </message>
     <message>
         <source>テーブル「%1」から次を削除します。列のデータも失われます。</source>
-        <translation>테이블 &apos;%1&apos;에서 다음 항목을 삭제합니다. 열의 데이터도 함께 삭제됩니다.</translation>
+        <translation>테이블 '%1'에서 다음 항목을 삭제합니다. 열의 데이터도 함께 삭제됩니다.</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
@@ -2487,7 +2522,7 @@ TLS: %2</translation>
         <translation>SQL</translation>
     </message>
     <message>
-        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
+        <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
         <translation>표시: Ctrl+F  추가: Ctrl+I  삭제: Ctrl+Shift+I  모두 적용: Ctrl+Enter  위로: Ctrl+↑  아래로: Ctrl+↓</translation>
     </message>
     <message>
@@ -2727,14 +2762,12 @@ TLS: %2</translation>
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln열</numerusform>
-        </translation>
+            <numerusform>%Ln개 열</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>인덱스 %Ln개</numerusform>
-        </translation>
+            <numerusform>%Ln개 인덱스</numerusform></translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
@@ -2830,7 +2863,7 @@ TLS: %2</translation>
     </message>
     <message>
         <source>トリガー「%1」を削除しますか？</source>
-        <translation>트리거 &quot;%1&quot;을(를) 삭제하시겠습니까?</translation>
+        <translation>트리거 "%1"을(를) 삭제하시겠습니까?</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
@@ -2849,7 +2882,7 @@ TLS: %2</translation>
         <translation>이벤트</translation>
     </message>
     <message>
-        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
         <translation>엔진: %1  AUTO_INCREMENT: %2  예상 행 수: %3  생성 시각: %4</translation>
     </message>
     <message>

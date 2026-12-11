@@ -294,7 +294,7 @@
     </message>
     <message>
         <source>「%1」を削除しますか？</source>
-        <translation>Excluir &quot;%1&quot;?</translation>
+        <translation>Excluir "%1"?</translation>
     </message>
     <message>
         <source>グループ名の変更</source>
@@ -337,7 +337,7 @@
     </message>
     <message>
         <source>「%1」というグループはすでにあります。</source>
-        <translation>Já existe um grupo chamado &quot;%1&quot;.</translation>
+        <translation>Já existe um grupo chamado "%1".</translation>
     </message>
     <message>
         <source>接続が見つかりません。</source>
@@ -357,7 +357,7 @@
     </message>
     <message>
         <source>「%1」のパスワードを移せません: %2</source>
-        <translation>Não foi possível mover a senha de &quot;%1&quot;: %2</translation>
+        <translation>Não foi possível mover a senha de "%1": %2</translation>
     </message>
     <message>
         <source>書き込んだ値を読み戻せません。</source>
@@ -864,11 +864,11 @@ ERROR %4: %5
     </message>
     <message>
         <source>テーブル「%1」を削除しますか？</source>
-        <translation>Excluir a tabela &quot;%1&quot;?</translation>
+        <translation>Excluir a tabela "%1"?</translation>
     </message>
     <message>
         <source>テーブル「%1」のデータをすべて削除（TRUNCATE）しますか？</source>
-        <translation>Excluir todos os dados da tabela &quot;%1&quot; (TRUNCATE)?</translation>
+        <translation>Excluir todos os dados da tabela "%1" (TRUNCATE)?</translation>
     </message>
     <message>
         <source>次の %1 個のテーブルを削除しますか？</source>
@@ -904,7 +904,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>保存したクエリ「%1」を削除しますか？</source>
-        <translation>Excluir a consulta salva &quot;%1&quot;?</translation>
+        <translation>Excluir a consulta salva "%1"?</translation>
     </message>
     <message>
         <source>%1（%2 個）</source>
@@ -932,7 +932,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>データベース「%1」に対して「%2」の文を順に実行します。</source>
-        <translation>As instruções de &quot;%2&quot; serão executadas em ordem no banco de dados &quot;%1&quot;.</translation>
+        <translation>As instruções de "%2" serão executadas em ordem no banco de dados "%1".</translation>
     </message>
     <message>
         <source>同じ名前のテーブルは置き換えられることがあります。途中でエラーになった場合、そこまでの変更は元に戻りません。</source>
@@ -952,7 +952,7 @@ ERROR %4: %5
     </message>
     <message>
         <source>「%1」という名前のテーブルは既にあります。</source>
-        <translation>Já existe uma tabela chamada &quot;%1&quot;.</translation>
+        <translation>Já existe uma tabela chamada "%1".</translation>
     </message>
     <message>
         <source>固定済み</source>
@@ -1129,8 +1129,8 @@ Pressione Ctrl + K para selecionar um</translation>
         <translation>Salvar…</translation>
     </message>
     <message>
-        <source>4 行&#x3000;9 ms</source>
-        <translation>4 linhas&#x3000;9 ms</translation>
+        <source>4 行　9 ms</source>
+        <translation>4 linhas　9 ms</translation>
     </message>
     <message>
         <source>エクスポート…</source>
@@ -1560,6 +1560,10 @@ TLS: %2</translation>
     <message>
         <source>グループ名</source>
         <translation>Nome do grupo</translation>
+    </message>
+    <message>
+        <source>SQL Server</source>
+        <translation>SQL Server</translation>
     </message>
 </context>
 <context>
@@ -2023,27 +2027,27 @@ TLS: %2</translation>
     </message>
     <message>
         <source>「実行」を押すと結果がここに表示されます</source>
-        <translation>Clique em &quot;Executar&quot; para ver os resultados aqui</translation>
+        <translation>Clique em "Executar" para ver os resultados aqui</translation>
     </message>
     <message>
         <source>実行中…</source>
         <translation>Executando…</translation>
     </message>
     <message>
-        <source>エラー&#x3000;%1 ms</source>
-        <translation>Erro&#x3000;%1 ms</translation>
+        <source>エラー　%1 ms</source>
+        <translation>Erro　%1 ms</translation>
     </message>
     <message>
-        <source>%1 行&#x3000;%2 ms</source>
-        <translation>%1 linhas&#x3000;%2 ms</translation>
+        <source>%1 行　%2 ms</source>
+        <translation>%1 linhas　%2 ms</translation>
     </message>
     <message>
         <source>%1 行に影響しました</source>
         <translation>Linhas afetadas: %1</translation>
     </message>
     <message>
-        <source>%1&#x3000;%2 ms</source>
-        <translation>%1&#x3000;%2 ms</translation>
+        <source>%1　%2 ms</source>
+        <translation>%1　%2 ms</translation>
     </message>
     <message>
         <source>クエリを保存</source>
@@ -2062,8 +2066,8 @@ TLS: %2</translation>
         <translation>Não foi possível exportar</translation>
     </message>
     <message>
-        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
-        <translation>Mostrando as primeiras %L1 linhas (o resultado tem mais)&#x3000;%2 ms</translation>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
+        <translation>Mostrando as primeiras %L1 linhas (o resultado tem mais)　%2 ms</translation>
     </message>
     <message>
         <source>表示しているのは結果の先頭 %L1 行だけです。
@@ -2221,6 +2225,33 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     </message>
 </context>
 <context>
+    <name>SqlServerClient</name>
+    <message>
+        <source>このビルドは SQL Server に対応していません。</source>
+        <translation>Esta versão não oferece suporte ao SQL Server.</translation>
+    </message>
+    <message>
+        <source>ログイン情報を作成できません。</source>
+        <translation>Não foi possível criar as informações de login.</translation>
+    </message>
+    <message>
+        <source>証明書の検証を設定できません。</source>
+        <translation>Não foi possível configurar a verificação do certificado.</translation>
+    </message>
+    <message>
+        <source>SQL Server に接続できません。</source>
+        <translation>Não foi possível conectar ao SQL Server.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>A conexão com o servidor foi perdida.</translation>
+    </message>
+    <message>
+        <source>クエリを実行できませんでした。</source>
+        <translation>Não foi possível executar a consulta.</translation>
+    </message>
+</context>
+<context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
@@ -2356,6 +2387,10 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
         <source>SSH トンネルの確立がタイムアウトしました。</source>
         <translation>Tempo esgotado ao estabelecer o túnel SSH.</translation>
     </message>
+    <message>
+        <source>SSH のホスト名またはユーザー名が不正です。</source>
+        <translation>O nome do host ou do usuário SSH não é válido.</translation>
+    </message>
 </context>
 <context>
     <name>StructureEditor</name>
@@ -2369,7 +2404,7 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
     </message>
     <message>
         <source>テーブル「%1」から次を削除します。列のデータも失われます。</source>
-        <translation>Os itens a seguir serão removidos da tabela &quot;%1&quot;. Os dados das colunas também serão perdidos.</translation>
+        <translation>Os itens a seguir serão removidos da tabela "%1". Os dados das colunas também serão perdidos.</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
@@ -2487,8 +2522,8 @@ Para exportar todas as linhas, o Siren executa esta instrução novamente.</tran
         <translation>SQL</translation>
     </message>
     <message>
-        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
-        <translation>Mostrar: Ctrl+F&#x3000;Adicionar: Ctrl+I&#x3000;Remover: Ctrl+Shift+I&#x3000;Aplicar tudo: Ctrl+Enter&#x3000;Subir: Ctrl+↑&#x3000;Descer: Ctrl+↓</translation>
+        <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
+        <translation>Mostrar: Ctrl+F　Adicionar: Ctrl+I　Remover: Ctrl+Shift+I　Aplicar tudo: Ctrl+Enter　Subir: Ctrl+↑　Descer: Ctrl+↓</translation>
     </message>
     <message>
         <source>クリア</source>
@@ -2727,16 +2762,12 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln coluna</numerusform>
-            <numerusform>%Ln colunas</numerusform>
-        </translation>
+            <numerusform>%Ln coluna</numerusform><numerusform>%Ln colunas</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>%Ln índice</numerusform>
-            <numerusform>%Ln índices</numerusform>
-        </translation>
+            <numerusform>%Ln índice</numerusform><numerusform>%Ln índices</numerusform></translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
@@ -2832,7 +2863,7 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
     </message>
     <message>
         <source>トリガー「%1」を削除しますか？</source>
-        <translation>Excluir o gatilho &quot;%1&quot;?</translation>
+        <translation>Excluir o gatilho "%1"?</translation>
     </message>
     <message>
         <source>この操作は元に戻せません。</source>
@@ -2851,7 +2882,7 @@ Nada será aplicado ao banco de dados até você confirmar as alterações.</tra
         <translation>Evento</translation>
     </message>
     <message>
-        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
         <translation>Mecanismo: %1  AUTO_INCREMENT: %2  Linhas estimadas: %3  Criada em: %4</translation>
     </message>
     <message>

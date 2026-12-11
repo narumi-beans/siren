@@ -33,8 +33,10 @@ MySqlConnectionDialog::MySqlConnectionDialog(ConnectionStore *store, ConnectionC
     ui->setupUi(this);
     setFixedSize(520, 780);
     ui->scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    // The same form serves PostgreSQL: host, port, user, password, database, TLS and SSH.
-    const QString kind = m_initial.dbType == DbType::PostgreSql ? QStringLiteral("PostgreSQL") : QStringLiteral("MySQL");
+    // The same form serves PostgreSQL and SQL Server: host, port, user, password, database, TLS and SSH.
+    const QString kind = m_initial.dbType == DbType::PostgreSql ? QStringLiteral("PostgreSQL")
+                         : m_initial.dbType == DbType::SqlServer ? QStringLiteral("SQL Server")
+                                                                 : QStringLiteral("MySQL");
     setWindowTitle(m_initial.id.isEmpty() ? tr("%1 接続").arg(kind) : tr("%1 接続の編集").arg(kind));
     ui->titleLabel->setText(m_initial.id.isEmpty() ? tr("%1 接続の新規登録").arg(kind) : tr("%1 接続の編集").arg(kind));
     ui->portEdit->setPlaceholderText(QString::number(ConnectionConfig::defaultPort(m_initial.dbType)));
@@ -48,6 +50,12 @@ MySqlConnectionDialog::MySqlConnectionDialog(ConnectionStore *store, ConnectionC
 
     ui->hostTypeCombo->clear();
     ui->hostTypeCombo->addItems({QStringLiteral("Host/IP"), QStringLiteral("Socket")});
+    if (m_initial.dbType == DbType::SqlServer) {
+        // SQL Server is reached over TCP only.
+        ui->hostTypeCombo->clear();
+        ui->hostTypeCombo->addItem(QStringLiteral("Host/IP"));
+        ui->hostTypeCombo->setEnabled(false);
+    }
     ui->sslModeCombo->clear();
     ui->sslModeCombo->addItems(SslModes);
     ui->sshVersionCombo->clear();

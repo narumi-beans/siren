@@ -4,6 +4,7 @@
 #include "db/MySqlClient.h"
 #include "db/PgClient.h"
 #include "db/SqliteClient.h"
+#include "db/SqlServerClient.h"
 
 ConnectTarget ConnectTarget::direct(const ConnectionConfig &c)
 {
@@ -45,6 +46,7 @@ std::unique_ptr<DbClient> DbClient::create(DbType type)
     case DbType::MySql: return std::make_unique<MySqlClient>();
     case DbType::PostgreSql: return std::make_unique<PgClient>();
     case DbType::Sqlite: return std::make_unique<SqliteClient>();
+    case DbType::SqlServer: return std::make_unique<SqlServerClient>();
     }
     return std::make_unique<MySqlClient>();
 }

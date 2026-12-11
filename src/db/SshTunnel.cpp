@@ -64,6 +64,11 @@ void SshTunnel::start(const SshConfig &ssh, const QString &remoteHost, int remot
         finish(tr("ssh コマンドが見つかりません。OpenSSH クライアントをインストールしてください。"));
         return;
     }
+    // ssh reads a host or user that starts with "-" as an option (-oProxyCommand=... runs a command).
+    if (ssh.host.trimmed().startsWith('-') || ssh.user.startsWith('-') || remoteHost.startsWith('-')) {
+        finish(tr("SSH のホスト名またはユーザー名が不正です。"));
+        return;
+    }
     m_localPort = freeLocalPort();
     if (m_localPort == 0) {
         finish(tr("トンネル用のローカルポートを確保できません。"));
@@ -96,7 +101,7 @@ void SshTunnel::start(const SshConfig &ssh, const QString &remoteHost, int remot
     } else {
         args << "-o" << "BatchMode=yes";
     }
-    args << ssh.host;
+    args << "--" << ssh.host;
 
     m_process = new QProcess(this);
     m_process->setProcessEnvironment(env);

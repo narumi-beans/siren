@@ -36,6 +36,8 @@ modules:
       - -DFETCHCONTENT_FULLY_DISCONNECTED=ON
       - -DFETCHCONTENT_SOURCE_DIR_MARIADB_CONNECTOR_C=/run/build/siren/deps/mariadb-connector-c
       - -DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=/run/build/siren/deps/qtkeychain
+      # FreeTDS is built from a git checkout it makes itself, which needs the network.
+      - -DSIREN_SQLSERVER=OFF
     sources:
       - type: dir
         path: ../..

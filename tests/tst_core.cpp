@@ -210,6 +210,70 @@ private slots:
         QCOMPARE(ConnectionConfig::defaultPort(DbType::MySql), 3306);
     }
 
+    void sqlServerDialect()
+    {
+        constexpr DbType ms = DbType::SqlServer;
+        QCOMPARE(SqlDialect::quoteIdent(ms, "a]b"), QString("[a]]b]"));
+        QCOMPARE(SqlText::quoteIdent("x", ms), QString("[x]"));
+        QCOMPARE(SqlDialect::qualified(ms, "dbo", "t"), QString("[dbo].[t]"));
+        // A backslash is a backslash; every string is Unicode.
+        QCOMPARE(SqlDialect::literal(ms, QString("it's\\")), QString("N'it''s\\'"));
+        QCOMPARE(SqlDialect::literal(ms, QByteArray("\x01\xff", 2)), QString("0x01ff"));
+        QCOMPARE(SqlDialect::literal(ms, QVariant()), QString("NULL"));
+        QVERIFY(SqlDialect::use(ms, "app").isEmpty());
+        QVERIFY(!SqlDialect::supports(ms, SqlDialect::Feature::SwitchDatabase));
+        QVERIFY(SqlDialect::supports(ms, SqlDialect::Feature::ProcessList));
+        QVERIFY(!SqlDialect::supports(ms, SqlDialect::Feature::StructureEditing));
+        QCOMPARE(SqlDialect::begin(ms), QString("BEGIN TRANSACTION;"));
+        QCOMPARE(SqlDialect::truncate(ms, "t", "app"), QString("TRUNCATE TABLE [app].[t];"));
+        QCOMPARE(SqlDialect::renameTable(ms, "a", "b", "app"), QString("EXEC sp_rename N'[app].[a]', N'b';"));
+        QCOMPARE(SqlDialect::duplicateTable(ms, "a", "b", "app"), QStringList{"SELECT * INTO [app].[b] FROM [app].[a];"});
+        QCOMPARE(SqlDialect::selectFirst(ms, "[a].[t]", 5), QString("SELECT TOP (5) * FROM [a].[t];"));
+        QCOMPARE(SqlDialect::selectFirst(DbType::MySql, "`t`", 5), QString("SELECT * FROM `t` LIMIT 5;"));
+        QCOMPARE(SqlDialect::hitCount(ms, "[a].[t]", "x = 1", 9), QString("SELECT COUNT(*) FROM (SELECT TOP (9) 1 AS x FROM [a].[t] WHERE x = 1) AS hits;"));
+        QCOMPARE(ConnectionConfig::defaultPort(ms), 1433);
+        ConnectionConfig saved;
+        saved.id = "id";
+        saved.name = "n";
+        saved.dbType = ms;
+        saved.host = "h";
+        const auto loaded = ConnectionConfig::fromJson(saved.toJson());
+        QVERIFY(loaded.has_value());
+        QCOMPARE(loaded->dbType, ms);
+
+        // [ ] quotes a name, with ]] inside; a ; in it does not end the statement.
+        QCOMPARE(SqlText::splitStatements("SELECT [a;b]]c] FROM t; SELECT 2", ms).size(), 2);
+        QCOMPARE(SqlText::splitStatements("SELECT N'a;b'; SELECT 2", ms).size(), 2);
+
+        FilterSql::SelectSpec spec;
+        spec.database = "dbo";
+        spec.table = "t";
+        spec.type = ms;
+        spec.orderBy = "id";
+        spec.limit = 10;
+        spec.offset = 20;
+        QCOMPARE(FilterSql::select(spec), QString("SELECT * FROM [dbo].[t] ORDER BY [id] OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;"));
+        spec.orderBy.clear();
+        QCOMPARE(FilterSql::select(spec),
+                 QString("SELECT * FROM [dbo].[t] ORDER BY (SELECT NULL) OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;"));
+        spec.limit = 0;
+        QCOMPARE(FilterSql::select(spec), QString("SELECT * FROM [dbo].[t];"));
+        const auto where = [&](FilterOp op, const QString &value) {
+            return FilterSql::predicate({true, FilterTarget::Column, "name", op, value}, {}, ms);
+        };
+        QCOMPARE(where(FilterOp::Contains, "a[1]_"),
+                 QString("CAST([name] AS NVARCHAR(MAX)) COLLATE Latin1_General_100_CI_AS_SC LIKE N'%a\\[1]\\_%' ESCAPE '\\'"));
+        QCOMPARE(where(FilterOp::ContainsCs, "x"),
+                 QString("CAST([name] AS NVARCHAR(MAX)) COLLATE Latin1_General_100_CS_AS_SC LIKE N'%x%' ESCAPE '\\'"));
+
+        const QList<ColumnInfo> columns{{"id", "t"}, {"v", "t"}};
+        TableEditModel model;
+        model.setTable({"dbo", "t", ms}, columns, {Row{1, QString("a")}}, {}, 0);
+        model.setCell(0, 1, TableEditModel::Cell{TableEditModel::Cell::Kind::Value, QString("b")});
+        const QString update = model.pendingStatements().value(0);
+        QVERIFY2(update.contains("%%physloc%% = (SELECT TOP 1 %%physloc%% FROM [dbo].[t] WHERE"), qPrintable(update));
+    }
+
     void dialectSplitting()
     {
         // PostgreSQL: dollar quoting, double-quoted identifiers, '#' is no comment, backslash is literal.

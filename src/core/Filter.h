@@ -53,7 +53,7 @@ struct SelectSpec {
     QString table;
     QString where;     // without the WHERE keyword
     QString orderBy;   // column name, empty for none
-    int limit = 300;
+    int limit = 300;   // 0 selects every row, without paging
     int offset = 0;
     bool descending = false;  // for orderBy
     QString thenBy;    // tie-break column (the key) so that paging stays stable; empty for none

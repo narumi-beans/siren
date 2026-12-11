@@ -2,6 +2,7 @@
 #
 #   bin/siren
 #   lib/siren/libmariadb.so.3                       private, found through the RPATH of bin/siren
+#   lib/siren/libsybdb.so.5.1.0                     FreeTDS, private in the same way
 #   share/applications/<app id>.desktop
 #   share/metainfo/<app id>.metainfo.xml
 #   share/icons/hicolor/<size>x<size>/apps/<app id>.png
@@ -15,6 +16,9 @@ set_target_properties(Siren PROPERTIES
 install(TARGETS Siren RUNTIME DESTINATION bin)
 if(TARGET libmariadb)
     install(FILES $<TARGET_SONAME_FILE:libmariadb> DESTINATION ${SIREN_PRIVATE_LIBDIR})
+endif()
+if(SIREN_SQLSERVER)
+    install(FILES ${SIREN_FREETDS_LIBRARY} DESTINATION ${SIREN_PRIVATE_LIBDIR})
 endif()
 
 file(STRINGS ${CMAKE_SOURCE_DIR}/packaging/linux/siren.metainfo.xml.in current_release
@@ -51,9 +55,10 @@ set(CPACK_DEBIAN_PACKAGE_SECTION database)
 set(CPACK_DEBIAN_PACKAGE_DESCRIPTION
     "Desktop client for MySQL and MariaDB servers: browse and edit tables, run SQL, connect through SSH tunnels.")
 # dpkg-shlibdeps derives the Qt, OpenSSL and libc dependencies from the binaries.
-# It must be told where the private libmariadb is.
+# It must be told where the private libmariadb and libsybdb are.
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS ${CMAKE_BINARY_DIR}/_deps/mariadb_connector_c-build/libmariadb)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS ${CMAKE_BINARY_DIR}/_deps/mariadb_connector_c-build/libmariadb
+    ${CMAKE_BINARY_DIR}/_deps/freetds/src/freetds_ep-build/src/dblib)
 # Plugins and data that Qt loads at run time, which dpkg-shlibdeps cannot see:
 # the platform plugins and Qt's own translations. The SVG plugins are in libqt6svg6.
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-qpa-plugins, qt6-translations-l10n")

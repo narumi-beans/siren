@@ -1129,7 +1129,7 @@ Selecciona una con Ctrl + K</translation>
         <translation>Guardar…</translation>
     </message>
     <message>
-        <source>4 行&#x3000;9 ms</source>
+        <source>4 行　9 ms</source>
         <translation>4 filas  9 ms</translation>
     </message>
     <message>
@@ -1560,6 +1560,10 @@ TLS: %2</translation>
     <message>
         <source>グループ名</source>
         <translation>Nombre del grupo</translation>
+    </message>
+    <message>
+        <source>SQL Server</source>
+        <translation>SQL Server</translation>
     </message>
 </context>
 <context>
@@ -2030,11 +2034,11 @@ TLS: %2</translation>
         <translation>Ejecutando…</translation>
     </message>
     <message>
-        <source>エラー&#x3000;%1 ms</source>
+        <source>エラー　%1 ms</source>
         <translation>Error  %1 ms</translation>
     </message>
     <message>
-        <source>%1 行&#x3000;%2 ms</source>
+        <source>%1 行　%2 ms</source>
         <translation>%1 filas  %2 ms</translation>
     </message>
     <message>
@@ -2042,7 +2046,7 @@ TLS: %2</translation>
         <translation>Filas afectadas: %1</translation>
     </message>
     <message>
-        <source>%1&#x3000;%2 ms</source>
+        <source>%1　%2 ms</source>
         <translation>%1  %2 ms</translation>
     </message>
     <message>
@@ -2062,7 +2066,7 @@ TLS: %2</translation>
         <translation>No se puede exportar</translation>
     </message>
     <message>
-        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
         <translation>Se muestran las primeras %L1 filas (el resultado tiene más)  %2 ms</translation>
     </message>
     <message>
@@ -2221,6 +2225,33 @@ Para exportar todas las filas, Siren vuelve a ejecutar esta sentencia.</translat
     </message>
 </context>
 <context>
+    <name>SqlServerClient</name>
+    <message>
+        <source>このビルドは SQL Server に対応していません。</source>
+        <translation>Esta compilación no admite SQL Server.</translation>
+    </message>
+    <message>
+        <source>ログイン情報を作成できません。</source>
+        <translation>No se puede crear la información de inicio de sesión.</translation>
+    </message>
+    <message>
+        <source>証明書の検証を設定できません。</source>
+        <translation>No se puede configurar la verificación del certificado.</translation>
+    </message>
+    <message>
+        <source>SQL Server に接続できません。</source>
+        <translation>No se puede conectar a SQL Server.</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>Se ha perdido la conexión con el servidor.</translation>
+    </message>
+    <message>
+        <source>クエリを実行できませんでした。</source>
+        <translation>No se pudo ejecutar la consulta.</translation>
+    </message>
+</context>
+<context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
@@ -2356,6 +2387,10 @@ Para exportar todas las filas, Siren vuelve a ejecutar esta sentencia.</translat
         <source>SSH トンネルの確立がタイムアウトしました。</source>
         <translation>Se agotó el tiempo de espera al establecer el túnel SSH.</translation>
     </message>
+    <message>
+        <source>SSH のホスト名またはユーザー名が不正です。</source>
+        <translation>El nombre de host o de usuario de SSH no es válido.</translation>
+    </message>
 </context>
 <context>
     <name>StructureEditor</name>
@@ -2487,7 +2522,7 @@ Para exportar todas las filas, Siren vuelve a ejecutar esta sentencia.</translat
         <translation>SQL</translation>
     </message>
     <message>
-        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
+        <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
         <translation>Mostrar: Ctrl+F  Añadir: Ctrl+I  Eliminar: Ctrl+Shift+I  Aplicar todo: Ctrl+Enter  Arriba: Ctrl+↑  Abajo: Ctrl+↓</translation>
     </message>
     <message>
@@ -2727,16 +2762,12 @@ No se aplicará en la base de datos hasta que confirmes los cambios.</translatio
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln columna</numerusform>
-            <numerusform>%Ln columnas</numerusform>
-        </translation>
+            <numerusform>%Ln columna</numerusform><numerusform>%Ln columnas</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>%Ln índice</numerusform>
-            <numerusform>%Ln índices</numerusform>
-        </translation>
+            <numerusform>%Ln índice</numerusform><numerusform>%Ln índices</numerusform></translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
@@ -2851,7 +2882,7 @@ No se aplicará en la base de datos hasta que confirmes los cambios.</translatio
         <translation>Evento</translation>
     </message>
     <message>
-        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
         <translation>Motor: %1  AUTO_INCREMENT: %2  Filas estimadas: %3  Creada: %4</translation>
     </message>
     <message>

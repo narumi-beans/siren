@@ -13,10 +13,11 @@ const std::array<std::pair<SslMode, const char *>, 5> kSslModes = {{
     {SslMode::VerifyIdentity, "VERIFY_IDENTITY"},
 }};
 
-const std::array<std::pair<DbType, const char *>, 3> kDbTypes = {{
+const std::array<std::pair<DbType, const char *>, 4> kDbTypes = {{
     {DbType::MySql, "mysql"},
     {DbType::PostgreSql, "postgresql"},
     {DbType::Sqlite, "sqlite"},
+    {DbType::SqlServer, "sqlserver"},
 }};
 
 } // namespace

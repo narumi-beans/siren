@@ -219,14 +219,14 @@ QList<QList<CsvField>> parseCsv(const QString &data)
 }
 
 // One statement about a table: "drop", "truncate" or "select".
-QString scriptLine(DbType type, const QString &kind, const QString &table, bool view)
+QString scriptLine(DbType type, const QString &kind, const QString &table, bool view, const QString &schema)
 {
-    const QString name = SqlDialect::quoteIdent(type, table);
+    const QString name = type == DbType::SqlServer ? SqlDialect::qualified(type, schema, table) : SqlDialect::quoteIdent(type, table);
     if (kind == QLatin1String("drop"))
         return QStringLiteral("%1 %2;").arg(view ? QStringLiteral("DROP VIEW") : QStringLiteral("DROP TABLE"), name);
     if (kind == QLatin1String("truncate"))
-        return SqlDialect::truncate(type, table);
-    return QStringLiteral("SELECT * FROM %1 LIMIT 100;").arg(name);
+        return SqlDialect::truncate(type, table, schema);
+    return SqlDialect::selectFirst(type, name, 100);
 }
 
 QString tableList(const QStringList &tables)
@@ -617,7 +617,7 @@ void LeftPane::runTableAction(const QString &action, const QStringList &tables)
     } else if (action == QLatin1String("select")) {
         QStringList lines;
         for (const QString &t : tables)
-            lines << scriptLine(m_ctx->dbType(), action, t, false);
+            lines << scriptLine(m_ctx->dbType(), action, t, false, m_ctx->database());
         emit m_ctx->openSqlRequested(lines.join(QLatin1Char('\n')));
     } else if (action == QLatin1String("copyName")) {
         QApplication::clipboard()->setText(tables.join(QLatin1Char('\n')));
@@ -727,7 +727,7 @@ void LeftPane::exportTables(const QStringList &tables)
     if (tables.size() == 1) {
         // The dialog lists the columns, which only the server knows.
         const QString table = tables.first();
-        m_ctx->session()->exec(QStringLiteral("SELECT * FROM %1 LIMIT 0;").arg(SqlDialect::qualified(type, m_ctx->database(), table)),
+        m_ctx->session()->exec(SqlDialect::selectFirst(type, SqlDialect::qualified(type, m_ctx->database(), table), 0),
                                this, [this, window, table, type, dump](const QueryResult &r) {
             const auto request = TransferUi::askExport(window, tr("%1 をエクスポート").arg(table), table, r.columnNames(),
                                                        {m_ctx->database(), table, type}, dump);
@@ -868,7 +868,7 @@ void LeftPane::copyScript(const QString &kind, const QStringList &tables)
     const QStringList views = viewNames();
     QStringList lines;
     for (const QString &t : tables)
-        lines << scriptLine(m_ctx->dbType(), kind, t, views.contains(t));
+        lines << scriptLine(m_ctx->dbType(), kind, t, views.contains(t), m_ctx->database());
     QApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
 }
 
@@ -930,7 +930,7 @@ void LeftPane::duplicateTables(const QStringList &tables)
             name = t + QStringLiteral("_copy%1").arg(n);
         taken.insert(name.toLower());
         created << name;
-        statements << SqlDialect::duplicateTable(m_ctx->dbType(), t, name);
+        statements << SqlDialect::duplicateTable(m_ctx->dbType(), t, name, m_ctx->database());
     }
     runChange(statements, created);
 }
@@ -955,7 +955,7 @@ void LeftPane::renameTableTo(const QString &table, const QString &name, QWidget 
         QMessageBox::warning(ui->objectTree->window(), tr("名前を変更できません"), tr("「%1」という名前のテーブルは既にあります。").arg(name));
         return;
     }
-    runChange({SqlDialect::renameTable(m_ctx->dbType(), table, name)}, {name},
+    runChange({SqlDialect::renameTable(m_ctx->dbType(), table, name, m_ctx->database())}, {name},
               [this, table, name, origin = QPointer<QWidget>(origin)] { emit m_ctx->tableRenamed(table, name, origin); });
 }
 
@@ -984,7 +984,7 @@ void LeftPane::runDestructive(const QString &action, const QStringList &tables)
     const QStringList views = viewNames();
     QStringList statements;
     for (const QString &t : tables)
-        statements << scriptLine(m_ctx->dbType(), action, t, views.contains(t));
+        statements << scriptLine(m_ctx->dbType(), action, t, views.contains(t), m_ctx->database());
     runChange(statements, drop ? QStringList() : tables, [this, drop, tables] {
         for (const QString &t : tables) {
             if (drop)

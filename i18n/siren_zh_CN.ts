@@ -1129,8 +1129,8 @@ Ctrl + K で選択してください</source>
         <translation>保存…</translation>
     </message>
     <message>
-        <source>4 行&#x3000;9 ms</source>
-        <translation>4 行&#x3000;9 ms</translation>
+        <source>4 行　9 ms</source>
+        <translation>4 行　9 ms</translation>
     </message>
     <message>
         <source>エクスポート…</source>
@@ -1560,6 +1560,10 @@ TLS：%2</translation>
     <message>
         <source>グループ名</source>
         <translation>分组名称</translation>
+    </message>
+    <message>
+        <source>SQL Server</source>
+        <translation>SQL Server</translation>
     </message>
 </context>
 <context>
@@ -2030,20 +2034,20 @@ TLS：%2</translation>
         <translation>正在执行…</translation>
     </message>
     <message>
-        <source>エラー&#x3000;%1 ms</source>
-        <translation>错误&#x3000;%1 ms</translation>
+        <source>エラー　%1 ms</source>
+        <translation>错误　%1 ms</translation>
     </message>
     <message>
-        <source>%1 行&#x3000;%2 ms</source>
-        <translation>%1 行&#x3000;%2 ms</translation>
+        <source>%1 行　%2 ms</source>
+        <translation>%1 行　%2 ms</translation>
     </message>
     <message>
         <source>%1 行に影響しました</source>
         <translation>影响了 %1 行</translation>
     </message>
     <message>
-        <source>%1&#x3000;%2 ms</source>
-        <translation>%1&#x3000;%2 ms</translation>
+        <source>%1　%2 ms</source>
+        <translation>%1　%2 ms</translation>
     </message>
     <message>
         <source>クエリを保存</source>
@@ -2062,8 +2066,8 @@ TLS：%2</translation>
         <translation>无法导出</translation>
     </message>
     <message>
-        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）&#x3000;%2 ms</source>
-        <translation>显示前 %L1 行（结果多于此数）&#x3000;%2 ms</translation>
+        <source>先頭 %L1 行を表示しています（結果はそれより多くあります）　%2 ms</source>
+        <translation>显示前 %L1 行（结果多于此数）　%2 ms</translation>
     </message>
     <message>
         <source>表示しているのは結果の先頭 %L1 行だけです。
@@ -2221,6 +2225,33 @@ TLS：%2</translation>
     </message>
 </context>
 <context>
+    <name>SqlServerClient</name>
+    <message>
+        <source>このビルドは SQL Server に対応していません。</source>
+        <translation>此构建不支持 SQL Server。</translation>
+    </message>
+    <message>
+        <source>ログイン情報を作成できません。</source>
+        <translation>无法创建登录信息。</translation>
+    </message>
+    <message>
+        <source>証明書の検証を設定できません。</source>
+        <translation>无法设置证书验证。</translation>
+    </message>
+    <message>
+        <source>SQL Server に接続できません。</source>
+        <translation>无法连接到 SQL Server。</translation>
+    </message>
+    <message>
+        <source>サーバーとの接続が切れています。</source>
+        <translation>与服务器的连接已断开。</translation>
+    </message>
+    <message>
+        <source>クエリを実行できませんでした。</source>
+        <translation>无法执行查询。</translation>
+    </message>
+</context>
+<context>
     <name>SqliteClient</name>
     <message>
         <source>データベースファイルが指定されていません。</source>
@@ -2356,6 +2387,10 @@ TLS：%2</translation>
         <source>SSH トンネルの確立がタイムアウトしました。</source>
         <translation>建立 SSH 隧道超时。</translation>
     </message>
+    <message>
+        <source>SSH のホスト名またはユーザー名が不正です。</source>
+        <translation>SSH 主机名或用户名无效。</translation>
+    </message>
 </context>
 <context>
     <name>StructureEditor</name>
@@ -2487,8 +2522,8 @@ TLS：%2</translation>
         <translation>SQL</translation>
     </message>
     <message>
-        <source>表示: Ctrl+F&#x3000;追加: Ctrl+I&#x3000;削除: Ctrl+Shift+I&#x3000;すべて適用: Ctrl+Enter&#x3000;上へ: Ctrl+↑&#x3000;下へ: Ctrl+↓</source>
-        <translation>显示：Ctrl+F&#x3000;添加：Ctrl+I&#x3000;删除：Ctrl+Shift+I&#x3000;全部应用：Ctrl+Enter&#x3000;上移：Ctrl+↑&#x3000;下移：Ctrl+↓</translation>
+        <source>表示: Ctrl+F　追加: Ctrl+I　削除: Ctrl+Shift+I　すべて適用: Ctrl+Enter　上へ: Ctrl+↑　下へ: Ctrl+↓</source>
+        <translation>显示：Ctrl+F　添加：Ctrl+I　删除：Ctrl+Shift+I　全部应用：Ctrl+Enter　上移：Ctrl+↑　下移：Ctrl+↓</translation>
     </message>
     <message>
         <source>クリア</source>
@@ -2727,14 +2762,12 @@ TLS：%2</translation>
     <message numerus="yes">
         <source>%Ln 列</source>
         <translation>
-            <numerusform>%Ln 列</numerusform>
-        </translation>
+            <numerusform>%Ln 列</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%Ln 件</source>
         <translation>
-            <numerusform>%Ln 个索引</numerusform>
-        </translation>
+            <numerusform>%Ln 个索引</numerusform></translation>
     </message>
     <message>
         <source>%1（%2 行）</source>
@@ -2849,7 +2882,7 @@ TLS：%2</translation>
         <translation>事件</translation>
     </message>
     <message>
-        <source>エンジン: %1&#x3000;AUTO_INCREMENT: %2&#x3000;推定行数: %3&#x3000;作成日時: %4</source>
+        <source>エンジン: %1　AUTO_INCREMENT: %2　推定行数: %3　作成日時: %4</source>
         <translation>引擎: %1  AUTO_INCREMENT: %2  预估行数: %3  创建时间: %4</translation>
     </message>
     <message>

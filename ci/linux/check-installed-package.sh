@@ -15,7 +15,7 @@ case $version in
     (*) echo "FAIL siren --version printed '$version'"; exit 1 ;;
 esac
 
-for binary in /usr/bin/siren /usr/lib/siren/libmariadb.so.3; do
+for binary in /usr/bin/siren /usr/lib/siren/libmariadb.so.3 /usr/lib/siren/libsybdb.so.5.1.0; do
     if ldd "$binary" | grep "not found"; then
         echo "FAIL $binary has unresolved libraries"; exit 1
     fi

@@ -81,7 +81,9 @@ QString columnPredicate(const QString &column, FilterOp op, const QString &value
 {
     const QString name = quoteIdent(column, type);
     // `text` is the column as text, for LIKE; `c` is what the comparisons use.
-    const QString text = type == DbType::PostgreSql ? QStringLiteral("CAST(%1 AS TEXT)").arg(name) : name;
+    const QString text = type == DbType::PostgreSql ? QStringLiteral("CAST(%1 AS TEXT)").arg(name)
+                         : type == DbType::SqlServer ? QStringLiteral("CAST(%1 AS NVARCHAR(MAX))").arg(name)
+                                                     : name;
     const QString c = asText ? text : name;
     auto like = [&](const QString &pattern, bool negate, bool caseSensitive) {
         const QString no = negate ? QStringLiteral("NOT ") : QString();
@@ -92,6 +94,13 @@ QString columnPredicate(const QString &column, FilterOp op, const QString &value
         case DbType::PostgreSql:
             return text + QLatin1Char(' ') + no + (caseSensitive ? QStringLiteral("LIKE ") : QStringLiteral("ILIKE "))
                    + literal(pattern, type);
+        case DbType::SqlServer: {
+            // The collation decides case: name it, whatever the database's is. [ starts a character class.
+            QString escaped = pattern;
+            escaped.replace('[', QLatin1String("\\["));
+            return text + QStringLiteral(" COLLATE ") + (caseSensitive ? QLatin1String("Latin1_General_100_CS_AS_SC") : QLatin1String("Latin1_General_100_CI_AS_SC"))
+                   + QLatin1Char(' ') + no + QStringLiteral("LIKE ") + literal(escaped, type) + SqlDialect::likeEscape(type);
+        }
         case DbType::Sqlite:
             break;
         }
@@ -192,6 +201,15 @@ QString select(const SelectSpec &spec)
             sql += QStringLiteral(" DESC");
         if (!spec.thenBy.isEmpty() && spec.thenBy != spec.orderBy)
             sql += QStringLiteral(", ") + quoteIdent(spec.thenBy, spec.type);
+    }
+    if (spec.limit <= 0)
+        return sql + ';';
+    if (spec.type == DbType::SqlServer) {
+        // OFFSET needs an ORDER BY; any order will do when the table has no key.
+        if (spec.orderBy.isEmpty())
+            sql += QStringLiteral(" ORDER BY (SELECT NULL)");
+        sql += QStringLiteral(" OFFSET %1 ROWS FETCH NEXT %2 ROWS ONLY;").arg(spec.offset).arg(spec.limit);
+        return sql;
     }
     sql += QStringLiteral(" LIMIT %1 OFFSET %2;").arg(spec.limit).arg(spec.offset);
     return sql;

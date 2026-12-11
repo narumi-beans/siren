@@ -19,6 +19,13 @@
       "files": ["MariaDB-Connector-C-LGPL-2.1.txt"]
     },
     {
+      "name": "FreeTDS",
+      "license": "LGPL-2.0-or-later",
+      "platforms": ["macos", "linux"],
+      "note": "Siren talks to Microsoft SQL Server through FreeTDS under the GNU Library General Public License version 2 or later. The library is used unmodified and is built as a separate shared library (libsybdb) that ships next to the Siren executable, so you may replace it with your own build. The version in use is shown in the About window. Its source code is available from https://github.com/FreeTDS/freetds.",
+      "files": ["FreeTDS-LGPL-2.0.txt"]
+    },
+    {
       "name": "QtKeychain",
       "license": "BSD-3-Clause",
       "note": "QtKeychain (https://github.com/frankosterfeld/qtkeychain) is linked statically. It gives access to the operating system's credential store.",

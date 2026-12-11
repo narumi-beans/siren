@@ -176,8 +176,11 @@ QList<Token> tokenize(const QString &s, DbType type)
             i = scanQuoted(s, i, c, &closed, mysql && c != '`');
             const bool ident = c == '`' || (c == '"' && !mysql);
             out << Token{ident ? Tok::Ident : Tok::String, start, i, closed};
-        } else if (c == '[' && type == DbType::Sqlite) {
-            const int close = s.indexOf(']', i + 1);
+        } else if (c == '[' && (type == DbType::Sqlite || type == DbType::SqlServer)) {
+            int close = s.indexOf(']', i + 1);
+            // SQL Server writes a ] inside a name as ]].
+            while (type == DbType::SqlServer && close >= 0 && close + 1 < n && s[close + 1] == ']')
+                close = s.indexOf(']', close + 2);
             i = close < 0 ? n : close + 1;
             out << Token{Tok::Ident, start, i, close >= 0};
         } else if (c == '$' && type == DbType::PostgreSql && (tag = dollarTag(s, i)) > 0) {

@@ -1,6 +1,7 @@
 // The real windows on an SQLite file: registering PostgreSQL and SQLite connections, then the
 // workspace (sidebar, table tab, filter, edit and commit, read-only structure, DDL, SQL editor).
-// Needs no server; workspaceOnPostgres also runs when SIREN_TEST_POSTGRES is set.
+// Needs no server; workspaceOnPostgres also runs when SIREN_TEST_POSTGRES is set, and
+// workspaceOnSqlServer when SIREN_TEST_SQLSERVER is.
 #include "core/ConnectionStore.h"
 #include "core/TableEditModel.h"
 #include "db/DbSession.h"
@@ -26,6 +27,8 @@
 #include <QTemporaryDir>
 #include <QToolButton>
 #include <QTreeView>
+#include <QComboBox>
+#include <QHeaderView>
 #include <QtTest>
 
 namespace {
@@ -101,15 +104,32 @@ private slots:
         dialog.show();
         auto *create = child<QPushButton>(&dialog, "createButton");
         QVERIFY(!create->isEnabled());
-        for (const char *name : {"typeMySqlButton", "typePostgresButton", "typeSqliteButton"})
+        for (const char *name : {"typeMySqlButton", "typePostgresButton", "typeSqliteButton", "typeSqlServerButton"})
             QVERIFY2(child<QToolButton>(&dialog, name)->isVisible(), name);
         child<QToolButton>(&dialog, "typePostgresButton")->click();
         QCOMPARE(dialog.selectedType(), DbType::PostgreSql);
         QVERIFY(create->isEnabled());
         child<QToolButton>(&dialog, "typeSqliteButton")->click();
         QCOMPARE(dialog.selectedType(), DbType::Sqlite);
+        child<QToolButton>(&dialog, "typeSqlServerButton")->click();
+        QCOMPARE(dialog.selectedType(), DbType::SqlServer);
         create->click();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    }
+
+    void sqlServerFormIsTcpOnly()
+    {
+        ConnectionStore store(m_dir.filePath("ms.json"));
+        ConnectionConfig initial;
+        initial.dbType = DbType::SqlServer;
+        initial.port = ConnectionConfig::defaultPort(DbType::SqlServer);
+        MySqlConnectionDialog dialog(&store, initial);
+        dialog.show();
+        QVERIFY(dialog.windowTitle().contains("SQL Server"));
+        QCOMPARE(child<QLineEdit>(&dialog, "portEdit")->text(), QString("1433"));
+        auto *hostType = child<QComboBox>(&dialog, "hostTypeCombo");
+        QCOMPARE(hostType->count(), 1);
+        QVERIFY(!hostType->isEnabled());
     }
 
     void postgresFormSavesItsType()
@@ -338,6 +358,105 @@ private slots:
 
         bool dropped = false;
         session->exec("DROP SCHEMA siren_ui CASCADE;", this, [&](const QueryResult &) { dropped = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(dropped, 15000);
+    }
+
+    // The same window on SQL Server; SIREN_TEST_SQLSERVER=host:port:user:password[:database].
+    void workspaceOnSqlServer()
+    {
+        const QStringList server = qEnvironmentVariable("SIREN_TEST_SQLSERVER").split(':');
+        if (server.size() < 4)
+            QSKIP("SIREN_TEST_SQLSERVER is not set");
+        ConnectionConfig config;
+        config.name = "ms";
+        config.dbType = DbType::SqlServer;
+        config.host = server[0];
+        config.port = server[1].toInt();
+        config.user = server[2];
+        config.password = server[3];
+        config.database = server.value(4, "master");
+        auto *session = new DbSession(config);
+        QString error = "pending";
+        session->open(this, [&](const QString &e) { error = e; });
+        QTRY_VERIFY_WITH_TIMEOUT(error != "pending", 15000);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QList<QueryResult> fixture;
+        session->execBatch({"DROP TABLE IF EXISTS siren_ui.items;", "DROP SCHEMA IF EXISTS siren_ui;", "CREATE SCHEMA siren_ui;",
+                            "CREATE TABLE siren_ui.items (id int IDENTITY(1,1) PRIMARY KEY, name nvarchar(50) NOT NULL, "
+                            "price decimal(8,2) DEFAULT 0);",
+                            "INSERT INTO siren_ui.items (name, price) VALUES (N'pen', 1.5), (N'ink', 3), (N'紙', 7);"},
+                           false, this, [&](const QList<QueryResult> &r) { fixture = r; });
+        QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
+        QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
+
+        auto *window = new MainWindow(session);
+        window->show();
+        auto *ctx = window->findChild<WorkspaceContext *>();
+        QCOMPARE(ctx->dbType(), DbType::SqlServer);
+        bool used = false;
+        session->useDatabase("siren_ui", this, [&](const QueryResult &) { used = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
+        QCOMPARE(session->database(), QString("siren_ui"));
+        auto *objectTree = child<QTreeView>(window, "objectTree");
+        QTRY_VERIFY_WITH_TIMEOUT(modelContains(objectTree->model(), "items"), 15000);
+        const QString status = child<QLabel>(window, "statusLabel")->text();
+        QVERIFY2(status.contains("SQL Server") && status.contains(QStringLiteral(" : ms : %1 : siren_ui").arg(config.database)),
+                 qPrintable(status));
+
+        emit ctx->openTableRequested("items");
+        auto *workTabs = child<QTabWidget>(window, "workTabs");
+        auto *items = qobject_cast<TableTab *>(workTabs->currentWidget());
+        QVERIFY(items);
+        auto *grid = child<QTableView>(items, "dataTable");
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
+        QCOMPARE(grid->model()->index(2, 1).data().toString(), QString("紙"));
+
+        // Filter, then an edit committed through the grid.
+        child<QToolButton>(items, "toggleFilterButton")->click();
+        auto *row = items->findChild<FilterRowWidget *>();
+        QVERIFY(row);
+        row->setColumn("name");
+        child<QLineEdit>(row, "valueEdit")->setText("ink");
+        child<QPushButton>(row, "applyButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 1, 15000);
+        QCOMPARE(grid->model()->index(0, 1).data().toString(), QString("ink"));
+        child<QPushButton>(items, "filterClearButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
+        QVERIFY(grid->model()->setData(grid->model()->index(1, 2), "4.25", Qt::EditRole));
+        items->commitChanges();
+        QTRY_VERIFY_WITH_TIMEOUT(!items->hasPendingChanges(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(1, 2).data().toString(), QString("4.25"), 15000);
+
+        // Sorting runs the OFFSET/FETCH paging with another order.
+        emit grid->horizontalHeader()->sectionClicked(2);  // ascending
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(0, 1).data().toString(), QString("pen"), 15000);
+        emit grid->horizontalHeader()->sectionClicked(2);  // descending
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(0, 1).data().toString(), QString("紙"), 15000);
+        QCOMPARE(grid->model()->index(1, 1).data().toString(), QString("ink"));
+
+        child<QToolButton>(items, "structureTabButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->index(2, 1).data().toString(), QString("price"), 15000);
+        QCOMPARE(grid->model()->index(2, 2).data().toString(), QString("decimal(8,2)"));
+        QVERIFY(!(grid->model()->flags(grid->model()->index(2, 1)) & Qt::ItemIsEditable));
+        child<QPushButton>(items, "ddlButton")->click();
+        QPlainTextEdit *ddl = nullptr;
+        QTRY_VERIFY_WITH_TIMEOUT((ddl = items->findChild<QPlainTextEdit *>("ddlText")), 15000);
+        QVERIFY2(ddl->toPlainText().contains("CREATE TABLE [siren_ui].[items]"), qPrintable(ddl->toPlainText()));
+        ddl->window()->close();
+        child<QToolButton>(items, "indexTabButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 1, 15000);
+
+        emit ctx->openSqlRequested("SELECT name FROM siren_ui.items WHERE price > 2 ORDER BY id;");
+        auto *editor = qobject_cast<SqlEditorTab *>(workTabs->currentWidget());
+        QVERIFY(editor);
+        QSignalSpy finished(editor, &SqlEditorTab::finished);
+        child<QPushButton>(editor, "runButton")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 15000);
+        QCOMPARE(child<QTableView>(editor, "resultTable")->model()->index(0, 0).data().toString(), QString("ink"));
+
+        bool dropped = false;
+        session->execBatch({"DROP TABLE siren_ui.items;", "DROP SCHEMA siren_ui;"}, false, this,
+                           [&](const QList<QueryResult> &) { dropped = true; });
         QTRY_VERIFY_WITH_TIMEOUT(dropped, 15000);
     }
 };

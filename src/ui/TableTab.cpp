@@ -1365,8 +1365,9 @@ void TableTab::exportFiltered()
     if (!request)
         return;
     // All pages: the paged SELECT without its LIMIT/OFFSET tail.
-    QString sql = FilterSql::select(selectSpec());
-    sql = sql.left(sql.lastIndexOf(QLatin1String(" LIMIT "))) + ';';
+    FilterSql::SelectSpec spec = selectSpec();
+    spec.limit = 0;
+    const QString sql = FilterSql::select(spec);
     const QList<DataTransfer::RowExport> items{{m_table, sql, request->path}};
     DbTask *task = m_ctx->session()->runTask([format = request->format, items, options = request->options](
                                                  DbClient &client, DbTask &t) {

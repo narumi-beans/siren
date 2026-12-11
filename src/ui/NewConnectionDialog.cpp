@@ -21,6 +21,7 @@ NewConnectionDialog::NewConnectionDialog(ConnectionStore *store, QWidget *parent
         {ui->typeMySqlButton, QColor("#c46a1e")},
         {ui->typePostgresButton, QColor("#3a6aa8")},
         {ui->typeSqliteButton, QColor("#2f8a86")},
+        {ui->typeSqlServerButton, QColor("#b23a48")},
     };
     for (const auto &tile : tiles) {
         tile.button->setCheckable(true);
@@ -33,7 +34,7 @@ NewConnectionDialog::NewConnectionDialog(ConnectionStore *store, QWidget *parent
     ui->createButton->setEnabled(false);
     connect(group, &QButtonGroup::buttonToggled, this, [this] {
         ui->createButton->setEnabled(ui->typeMySqlButton->isChecked() || ui->typePostgresButton->isChecked()
-                                     || ui->typeSqliteButton->isChecked());
+                                     || ui->typeSqliteButton->isChecked() || ui->typeSqlServerButton->isChecked());
     });
 
     connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
@@ -62,5 +63,7 @@ DbType NewConnectionDialog::selectedType() const
         return DbType::PostgreSql;
     if (ui->typeSqliteButton->isChecked())
         return DbType::Sqlite;
+    if (ui->typeSqlServerButton->isChecked())
+        return DbType::SqlServer;
     return DbType::MySql;
 }

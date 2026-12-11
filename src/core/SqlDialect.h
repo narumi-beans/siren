@@ -6,10 +6,10 @@
 #include <QStringList>
 #include <QVariant>
 
-// What differs between MySQL, PostgreSQL and SQLite in the SQL Siren writes itself.
+// What differs between MySQL, PostgreSQL, SQLite and SQL Server in the SQL Siren writes itself.
 //
 // The workspace keeps MySQL's two levels, database and table. A PostgreSQL connection is to
-// one database, and the level Siren calls "database" is its schemas; an SQLite connection is
+// one database, and the level Siren calls "database" is its schemas (SQL Server's likewise); an SQLite connection is
 // to one file, whose schemas are "main" and whatever is attached.
 //
 // The catalog queries return the same columns for every type, in the order given here, so
@@ -44,12 +44,17 @@ QString currentDatabase(DbType type);               // one row, one column
 // (PostgreSQL). Always false without Feature::SwitchDatabase.
 bool selectsDatabase(DbType type, const QString &sql);
 QString begin(DbType type);
-// Tables are named without their database: the statements run in the current one.
-QString truncate(DbType type, const QString &table);
-QString renameTable(DbType type, const QString &from, const QString &to);
-QStringList duplicateTable(DbType type, const QString &from, const QString &to);
+// Tables are named without their database: the statements run in the current one. SQL Server has no
+// current schema to select, so it takes the schema the table is in.
+QString truncate(DbType type, const QString &table, const QString &schema = {});
+QString renameTable(DbType type, const QString &from, const QString &to, const QString &schema = {});
+QStringList duplicateTable(DbType type, const QString &from, const QString &to, const QString &schema = {});
 QString createDatabase(DbType type, const QString &name);
 QString killProcess(DbType type, quint64 id);
+// The first `rows` rows of a table: LIMIT, or TOP for SQL Server. target is a quoted, possibly qualified name.
+QString selectFirst(DbType type, const QString &target, int rows);
+// How many of the first `cap` rows of a table match the condition.
+QString hitCount(DbType type, const QString &target, const QString &where, int cap);
 // A row of nothing but default values; target is a quoted, possibly qualified table name.
 QString insertDefaults(DbType type, const QString &target);
 
