@@ -15,6 +15,7 @@
 namespace {
 
 constexpr int kFloor = 3;
+constexpr int kBallFlightOffset = 34;  // the ball's middle, below the top of the character's cell
 constexpr int kTickMs = 33;
 constexpr int kOneShotMs = 880;
 constexpr qreal kWalkSpeed = 44;
@@ -290,9 +291,12 @@ void MageWalker::step(int ms)
         return;
     }
 
+    // Leaves the staff tip, then settles to chest height: flying on at the tip's height looked too high.
+    const qreal flightY = kFooterHeight - kFloor - kFrameSize + kBallFlightOffset;
     for (Ball &ball : m_balls) {
         ball.x += ball.dir * kBallSpeed * ms / 1000.0;
         ball.age += ms;
+        ball.y += (flightY - ball.y) * qMin<qreal>(1.0, ms / 120.0);
     }
     m_balls.erase(std::remove_if(m_balls.begin(), m_balls.end(),
                                  [this](const Ball &b) { return b.x < -kFrameSize || b.x > width() + kFrameSize; }),
