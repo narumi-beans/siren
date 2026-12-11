@@ -14,7 +14,12 @@
 class MageWalker : public QFrame {
     Q_OBJECT
 public:
-    enum class Act { Idle, Walk, Cast, Miscast, Trip, Sleep, Eat, Read, Jump, TeleportOut, TeleportIn };
+    enum class Act {
+        Idle, Walk, Cast, Miscast, Trip, Sleep, Eat, Read, Jump, TeleportOut, TeleportIn,
+        DropStaff, SummonSlime, TransformFrog, MimicChest, Sweep, RoastPotato, DozeFall,
+        // What the database does to her day.
+        SqlSuccess, SqlError, SqlBooks, DrinkTea
+    };
 
     static constexpr int kFrameSize = 48;
     static constexpr int kFooterHeight = 54;
@@ -35,6 +40,15 @@ public:
     Act act() const { return m_act; }
     int x() const { return int(m_x); }
     int fireballCount() const { return m_balls.size(); }
+    // The database: a connection that came up, and a statement run from the SQL editor. A statement that
+    // is still running after kSqlWaitMs makes her carry books or sit down for tea until it ends.
+    static constexpr int kSqlWaitMs = 1500;
+public slots:
+    void celebrateConnection();
+    void sqlStarted();
+    void sqlFinished(bool ok);
+public:
+
     // Whether the footer shows at all: AppSettings::footerMage().
     void refresh();
 
@@ -56,6 +70,7 @@ private:
     qreal maxX() const;
     void begin(Act act);
     void chooseNext();
+    void waitForSql();
     void startWalk();
     void step(int ms);
     void tick();
@@ -68,6 +83,9 @@ private:
     qreal m_x = 0;
     qreal m_walkLeft = 0;
     bool m_fired = false;
+    bool m_sqlBusy = false;
+    bool m_sqlWaiting = false;
+    int m_sqlMs = 0;
     QVector<Ball> m_balls;
     QRandomGenerator m_rng;
     std::function<QTime()> m_now = [] { return QTime::currentTime(); };

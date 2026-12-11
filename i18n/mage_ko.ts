@@ -1992,8 +1992,8 @@ TLS: %2</translation>
         <translation>저장한 쿼리</translation>
     </message>
     <message>
-        <source>フッターに MAGE ちゃんを表示する</source>
-        <translation>푸터에 MAGE 표시</translation>
+        <source>フッターに Narumi ちゃんを表示する</source>
+        <translation>푸터에 Narumi 표시</translation>
     </message>
 </context>
 <context>

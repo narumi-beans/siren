@@ -1992,8 +1992,8 @@ TLS: %2</translation>
         <translation>Consultas salvas</translation>
     </message>
     <message>
-        <source>フッターに MAGE ちゃんを表示する</source>
-        <translation>Mostrar a MAGE no rodapé</translation>
+        <source>フッターに Narumi ちゃんを表示する</source>
+        <translation>Mostrar a Narumi no rodapé</translation>
     </message>
 </context>
 <context>

@@ -1992,8 +1992,8 @@ TLS: %2</translation>
         <translation>Saved queries</translation>
     </message>
     <message>
-        <source>フッターに MAGE ちゃんを表示する</source>
-        <translation>Show MAGE in the footer</translation>
+        <source>フッターに Narumi ちゃんを表示する</source>
+        <translation>Show Narumi in the footer</translation>
     </message>
 </context>
 <context>

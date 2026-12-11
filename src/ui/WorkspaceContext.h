@@ -42,6 +42,9 @@ signals:
     void tableShown(const QString &database, const QString &table);
     void rowSelected(const QStringList &columns, const Row &values);
     void selectionCleared();
+    // A statement run from an SQL editor tab: started, and finished (ok: none of its statements failed).
+    void sqlStarted();
+    void sqlFinished(bool ok);
 
 private:
     DbSession *m_session;

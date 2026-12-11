@@ -2918,6 +2918,10 @@ private slots:
                                   "miscast_smoke_left", "miscast_smoke_right", "trip_fall_left", "trip_fall_right",
                                   "sleep", "eat_onigiri", "read_book", "jump", "teleport_out", "teleport_in"})
             QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(192, 48));
+        for (const char *sheet : {"drop_staff", "summon_slime", "transform_frog", "mimic_chest", "sweep", "roast_sweet_potato"})
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(384, 48));
+        for (const char *sheet : {"doze_fall", "sql_running", "sql_error", "sql_success", "drink_tea"})
+            QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(sheet)).size(), QSize(336, 48));
         for (const char *ball : {"fireball_left", "fireball_right"})
             QCOMPARE(QPixmap(QString(":/sprites/%1.png").arg(ball)).size(), QSize(96, 24));
 
@@ -2945,11 +2949,60 @@ private slots:
             fireball = fireball || walker.fireballCount() > 0;
             QVERIFY2(walker.x() >= 0 && walker.x() <= 400 - MageWalker::kFrameSize, qPrintable(QString::number(walker.x())));
         }
-        QCOMPARE(seen.size(), 9);
-        QVERIFY(!seen.contains(int(MageWalker::Act::Sleep)));
-        QVERIFY(!seen.contains(int(MageWalker::Act::Eat)));
+        QCOMPARE(seen.size(), 16);
+        for (auto act : {MageWalker::Act::Sleep, MageWalker::Act::Eat, MageWalker::Act::SqlSuccess, MageWalker::Act::SqlError,
+                         MageWalker::Act::SqlBooks, MageWalker::Act::DrinkTea})
+            QVERIFY(!seen.contains(int(act)));
         QVERIFY(fireball);
         QVERIFY(!walker.grab().isNull());
+    }
+
+    void footerMageReactsToTheDatabase()
+    {
+        using Act = MageWalker::Act;
+        const auto fresh = [](quint32 seed) {
+            auto *walker = new MageWalker(nullptr, seed);
+            walker->setClock([] { return QTime(10, 0); });
+            walker->resize(400, MageWalker::kFooterHeight);
+            walker->advance(5000);
+            return walker;
+        };
+
+        std::unique_ptr<MageWalker> w(fresh(1));
+        w->celebrateConnection();
+        QCOMPARE(w->act(), Act::SqlSuccess);
+
+        // A quick statement only gets the fireworks.
+        w.reset(fresh(2));
+        w->sqlStarted();
+        for (int i = 0; i < 40; ++i) {
+            w->advance(33);
+            QVERIFY(w->act() != Act::SqlBooks && w->act() != Act::DrinkTea);
+        }
+        w->sqlFinished(true);
+        QCOMPARE(w->act(), Act::SqlSuccess);
+        for (int i = 0; i < 400; ++i) {
+            w->advance(33);
+            QVERIFY(w->act() != Act::SqlBooks && w->act() != Act::DrinkTea);
+        }
+
+        // A slow one has her carrying books and drinking tea until it ends.
+        w.reset(fresh(3));
+        w->sqlStarted();
+        w->advance(MageWalker::kSqlWaitMs + 100);
+        QSet<int> waits;
+        for (int i = 0; i < 60 * 30; ++i) {
+            w->advance(33);
+            QVERIFY(w->act() == Act::SqlBooks || w->act() == Act::DrinkTea);
+            waits.insert(int(w->act()));
+        }
+        QCOMPARE(waits.size(), 2);
+        w->sqlFinished(false);
+        QCOMPARE(w->act(), Act::SqlError);
+        for (int i = 0; i < 400; ++i) {
+            w->advance(33);
+            QVERIFY(w->act() != Act::SqlBooks && w->act() != Act::DrinkTea);
+        }
     }
 
     void footerMageSleepsAtNightAndEatsAtMealtimes()

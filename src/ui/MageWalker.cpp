@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 
 namespace {
 
@@ -27,25 +28,44 @@ struct Clip {
     const char *sheet;
     bool sided;  // has a _left and a _right sheet
     bool loops;
-    std::array<int, 4> ms;
+    QVector<int> ms;  // one entry per frame
 };
+
+// The longer actions: a quarter of a second a frame, and the last one lingers.
+QVector<int> acted(int frames)
+{
+    QVector<int> ms(frames, 250);
+    ms.last() = 600;
+    return ms;
+}
 
 Clip clipOf(Act act)
 {
     switch (act) {
-    case Act::Idle: return {"idle", false, true, {700, 350, 350, 700}};
-    case Act::Walk: return {"walk", true, true, {160, 160, 160, 160}};
-    case Act::Cast: return {"cast_fireball", true, false, {220, 220, 220, 220}};
-    case Act::Miscast: return {"miscast_smoke", true, false, {220, 220, 220, 220}};
-    case Act::Trip: return {"trip_fall", true, false, {220, 220, 220, 220}};
-    case Act::Sleep: return {"sleep", false, true, {500, 500, 900, 900}};
-    case Act::Eat: return {"eat_onigiri", false, true, {220, 220, 220, 220}};
-    case Act::Read: return {"read_book", false, true, {220, 220, 220, 220}};
-    case Act::Jump: return {"jump", false, false, {220, 220, 220, 220}};
-    case Act::TeleportOut: return {"teleport_out", false, false, {220, 220, 220, 220}};
-    case Act::TeleportIn: return {"teleport_in", false, false, {220, 220, 220, 220}};
+    case Act::Idle: return {"idle", false, true, QVector<int>{700, 350, 350, 700}};
+    case Act::Walk: return {"walk", true, true, QVector<int>{160, 160, 160, 160}};
+    case Act::Cast: return {"cast_fireball", true, false, QVector<int>{220, 220, 220, 220}};
+    case Act::Miscast: return {"miscast_smoke", true, false, QVector<int>{220, 220, 220, 220}};
+    case Act::Trip: return {"trip_fall", true, false, QVector<int>{220, 220, 220, 220}};
+    case Act::Sleep: return {"sleep", false, true, QVector<int>{500, 500, 900, 900}};
+    case Act::Eat: return {"eat_onigiri", false, true, QVector<int>{220, 220, 220, 220}};
+    case Act::Read: return {"read_book", false, true, QVector<int>{220, 220, 220, 220}};
+    case Act::Jump: return {"jump", false, false, QVector<int>{220, 220, 220, 220}};
+    case Act::TeleportOut: return {"teleport_out", false, false, QVector<int>{220, 220, 220, 220}};
+    case Act::TeleportIn: return {"teleport_in", false, false, QVector<int>{220, 220, 220, 220}};
+    case Act::DropStaff: return {"drop_staff", false, false, acted(8)};
+    case Act::SummonSlime: return {"summon_slime", false, false, acted(8)};
+    case Act::TransformFrog: return {"transform_frog", false, false, acted(8)};
+    case Act::MimicChest: return {"mimic_chest", false, false, acted(8)};
+    case Act::Sweep: return {"sweep", false, false, acted(8)};
+    case Act::RoastPotato: return {"roast_sweet_potato", false, false, acted(8)};
+    case Act::DozeFall: return {"doze_fall", false, false, acted(7)};
+    case Act::SqlSuccess: return {"sql_success", false, false, acted(7)};
+    case Act::SqlError: return {"sql_error", false, false, acted(7)};
+    case Act::SqlBooks: return {"sql_running", false, false, acted(7)};
+    case Act::DrinkTea: return {"drink_tea", false, false, acted(7)};
     }
-    return {"idle", false, true, {700, 350, 350, 700}};
+    return {"idle", false, true, QVector<int>{700, 350, 350, 700}};
 }
 
 const QPixmap &sheet(const QString &name)
@@ -65,13 +85,13 @@ int frameAt(const Clip &clip, int t)
     if (clip.loops)
         t %= total;
     else if (t >= total)
-        return 3;
-    for (int i = 0; i < 4; ++i) {
+        return int(clip.ms.size()) - 1;
+    for (int i = 0; i < clip.ms.size(); ++i) {
         if (t < clip.ms[i])
             return i;
         t -= clip.ms[i];
     }
-    return 3;
+    return int(clip.ms.size()) - 1;
 }
 
 }  // namespace
@@ -118,7 +138,7 @@ void MageWalker::begin(Act act)
     m_t = 0;
     m_fired = false;
     const Clip clip = clipOf(act);
-    const int once = clip.ms[0] + clip.ms[1] + clip.ms[2] + clip.ms[3];
+    const int once = std::accumulate(clip.ms.begin(), clip.ms.end(), 0);
     switch (act) {
     case Act::Idle: m_len = m_rng.bounded(1800, 3500); break;
     case Act::Sleep: m_len = 1 << 30; break;  // until the morning: step() wakes her
@@ -143,8 +163,36 @@ void MageWalker::startWalk()
     m_walkLeft = qMin<qreal>(m_rng.bounded(60, 220), room);
 }
 
+void MageWalker::waitForSql()
+{
+    begin(m_rng.bounded(2) ? Act::SqlBooks : Act::DrinkTea);
+}
+
+void MageWalker::celebrateConnection()
+{
+    begin(Act::SqlSuccess);
+}
+
+void MageWalker::sqlStarted()
+{
+    m_sqlBusy = true;
+    m_sqlWaiting = false;
+    m_sqlMs = 0;
+}
+
+void MageWalker::sqlFinished(bool ok)
+{
+    m_sqlBusy = false;
+    m_sqlWaiting = false;
+    begin(ok ? Act::SqlSuccess : Act::SqlError);
+}
+
 void MageWalker::chooseNext()
 {
+    if (m_sqlBusy && m_sqlWaiting) {
+        waitForSql();
+        return;
+    }
     switch (slotAt(m_now())) {
     case Slot::Sleep: begin(Act::Sleep); return;
     case Slot::Meal: begin(Act::Eat); return;
@@ -155,7 +203,9 @@ void MageWalker::chooseNext()
         int weight;
     };
     const Option options[] = {{Act::Walk, 30}, {Act::Idle, 14},  {Act::Cast, 12}, {Act::Read, 8},
-                              {Act::Jump, 8},  {Act::TeleportOut, 6}};
+                              {Act::Jump, 8},  {Act::TeleportOut, 6},
+                              {Act::DropStaff, 6}, {Act::SummonSlime, 6}, {Act::TransformFrog, 6}, {Act::MimicChest, 6},
+                              {Act::Sweep, 6}, {Act::RoastPotato, 6}, {Act::DozeFall, 6}};
     int total = 0;
     for (const Option &o : options)
         if (o.act == Act::Walk || o.act != m_act)
@@ -179,6 +229,12 @@ void MageWalker::chooseNext()
 void MageWalker::step(int ms)
 {
     m_t += ms;
+
+    if (m_sqlBusy && !m_sqlWaiting && (m_sqlMs += ms) >= kSqlWaitMs) {
+        m_sqlWaiting = true;
+        waitForSql();
+        return;
+    }
 
     for (Ball &ball : m_balls) {
         ball.x += ball.dir * kBallSpeed * ms / 1000.0;

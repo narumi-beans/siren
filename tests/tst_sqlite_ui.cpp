@@ -9,6 +9,7 @@
 #include "ui/ConnectionDialogs.h"
 #include "ui/FilterRowWidget.h"
 #include "ui/MainWindow.h"
+#include "ui/MageWalker.h"
 #include "ui/SqlEditorTab.h"
 #include "ui/TableTab.h"
 #include "ui/Theme.h"
@@ -267,8 +268,13 @@ private slots:
         auto *editor = qobject_cast<SqlEditorTab *>(workTabs->currentWidget());
         QVERIFY(editor);
         QSignalSpy finished(editor, &SqlEditorTab::finished);
+        auto *walker = window->findChild<MageWalker *>();
+        QVERIFY(walker);
+        walker->advance(8000);
+        QVERIFY(walker->act() != MageWalker::Act::SqlSuccess);
         child<QPushButton>(editor, "runButton")->click();
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 15000);
+        QCOMPARE(walker->act(), MageWalker::Act::SqlSuccess);
         auto *results = child<QTableView>(editor, "resultTable");
         QCOMPARE(results->model()->rowCount(), 1);
         QCOMPARE(results->model()->index(0, 0).data().toString(), QString("carol"));
@@ -277,6 +283,7 @@ private slots:
         editor->editor()->setPlainText("SELECT 1 AS a; SELEC broken; SELECT 2 AS b;");
         child<QPushButton>(editor, "runButton")->click();
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 15000);
+        QCOMPARE(walker->act(), MageWalker::Act::SqlError);
         auto *resultTabs = child<QTabBar>(editor, "resultTabs");
         QCOMPARE(resultTabs->count(), 2);
         QCOMPARE(resultTabs->currentIndex(), 1);

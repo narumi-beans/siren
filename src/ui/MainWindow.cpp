@@ -32,7 +32,8 @@ MainWindow::MainWindow(DbSession *session, QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow), m_session(session)
 {
     ui->setupUi(this);
-    ui->centralLayout->addWidget(new MageWalker(this));
+    auto *walker = new MageWalker(this);
+    ui->centralLayout->addWidget(walker);
     setAttribute(Qt::WA_DeleteOnClose);
     m_session->setParent(this);
     setWindowTitle(QStringLiteral("%1 — MAGE").arg(m_session->config().name));
@@ -63,6 +64,9 @@ MainWindow::MainWindow(DbSession *session, QWidget *parent)
             [this] { ui->emptyIconLabel->setPixmap(Theme::icon("database-large").pixmap(72, 72)); });
     connect(ui->emptyOpenDatabaseButton, &QPushButton::clicked, this, &MainWindow::openDatabaseDialog);
 
+    connect(m_ctx, &WorkspaceContext::sqlStarted, walker, &MageWalker::sqlStarted);
+    connect(m_ctx, &WorkspaceContext::sqlFinished, walker, &MageWalker::sqlFinished);
+    walker->celebrateConnection();
     connect(m_ctx, &WorkspaceContext::openDatabaseRequested, this, &MainWindow::openDatabaseDialog);
     connect(m_ctx, &WorkspaceContext::openTableRequested, m_work, &WorkTabs::openTable);
     connect(m_ctx, &WorkspaceContext::openStructureRequested, this, [this](const QString &table) {

@@ -394,6 +394,7 @@ void SqlEditorTab::run(const QString &sql)
         return;
     m_ctx->queries()->addHistory({QDateTime::currentDateTime(), sql.trimmed()});
     setRunning(true);
+    emit m_ctx->sqlStarted();
     m_info->setText(tr("実行中…"));
     const int count = int(list.size());
     m_ctx->session()->execBatch(
@@ -403,6 +404,7 @@ void SqlEditorTab::run(const QString &sql)
             if (std::any_of(list.begin(), list.end(), SqlText::changesSchema))
                 emit m_ctx->tablesChanged();
             setRunning(false);
+            emit m_ctx->sqlFinished(std::all_of(results.begin(), results.end(), [](const QueryResult &r) { return r.ok(); }));
             showResults(results, count);
             emit finished();
         },

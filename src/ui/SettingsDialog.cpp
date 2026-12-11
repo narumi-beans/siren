@@ -144,7 +144,7 @@ SettingsDialog::SettingsDialog(ConnectionStore *store, Hooks hooks, QWidget *par
     m_theme->addItem(tr("ライト"), int(Theme::Mode::Light));
     m_theme->addItem(tr("ダーク"), int(Theme::Mode::Dark));
     general.add(tr("テーマ"), m_theme);
-    auto *footerMage = checkBox(tr("フッターに MAGE ちゃんを表示する"), "footerMageCheck", this);
+    auto *footerMage = checkBox(tr("フッターに Narumi ちゃんを表示する"), "footerMageCheck", this);
     footerMage->setChecked(AppSettings::footerMage());
     general.add({}, footerMage);
 

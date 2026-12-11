@@ -55,5 +55,16 @@
     <file alias="sprites/trip_fall_right.png">../resources/sprites/trip_fall_right.png</file>
     <file alias="sprites/walk_left.png">../resources/sprites/walk_left.png</file>
     <file alias="sprites/walk_right.png">../resources/sprites/walk_right.png</file>
+    <file alias="sprites/doze_fall.png">../resources/sprites/doze_fall.png</file>
+    <file alias="sprites/drink_tea.png">../resources/sprites/drink_tea.png</file>
+    <file alias="sprites/drop_staff.png">../resources/sprites/drop_staff.png</file>
+    <file alias="sprites/mimic_chest.png">../resources/sprites/mimic_chest.png</file>
+    <file alias="sprites/roast_sweet_potato.png">../resources/sprites/roast_sweet_potato.png</file>
+    <file alias="sprites/sql_error.png">../resources/sprites/sql_error.png</file>
+    <file alias="sprites/sql_running.png">../resources/sprites/sql_running.png</file>
+    <file alias="sprites/sql_success.png">../resources/sprites/sql_success.png</file>
+    <file alias="sprites/summon_slime.png">../resources/sprites/summon_slime.png</file>
+    <file alias="sprites/sweep.png">../resources/sprites/sweep.png</file>
+    <file alias="sprites/transform_frog.png">../resources/sprites/transform_frog.png</file>
   </qresource>
 </RCC>

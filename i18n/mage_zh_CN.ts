@@ -1992,8 +1992,8 @@ TLS：%2</translation>
         <translation>已保存的查询</translation>
     </message>
     <message>
-        <source>フッターに MAGE ちゃんを表示する</source>
-        <translation>在页脚显示 MAGE 酱</translation>
+        <source>フッターに Narumi ちゃんを表示する</source>
+        <translation>在页脚显示 Narumi 酱</translation>
     </message>
 </context>
 <context>
