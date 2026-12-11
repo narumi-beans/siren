@@ -87,7 +87,7 @@ private:
              "email varchar(80), score numeric(6,2) DEFAULT 0, active boolean DEFAULT true, avatar bytea, "
              "created timestamptz DEFAULT now(), meta jsonb);",
              "COMMENT ON TABLE mage_pg.users IS 'people';",
-             "CREATE UNIQUE INDEX users_email ON mage_pg.users (email);",
+             "CREATE UNIQUE INDEX users_email ON mage_pg.users (email DESC);",
              "CREATE INDEX users_lower ON mage_pg.users (lower(name));",
              "CREATE TABLE mage_pg.notes (body text);",
              "CREATE VIEW mage_pg.named AS SELECT id, name FROM mage_pg.users;",
@@ -257,6 +257,7 @@ private slots:
         QVERIFY2(indexes.ok(), qPrintable(indexes.error));
         QCOMPARE(column(indexes, 0), (QStringList{"users_pkey", "users_email", "users_lower"}));
         QVERIFY(indexes.rows.at(2).value(3).isNull());  // an expression
+        QCOMPARE(column(indexes, 5), (QStringList{"false", "true", "false"}));  // only users_email is descending
 
         const QueryResult ddl = run(*session, SqlDialect::createTable(kType, "mage_pg", "users"));
         QVERIFY2(ddl.ok(), qPrintable(ddl.error));

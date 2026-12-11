@@ -553,15 +553,15 @@ QString indexes(DbType type, const QString &database, const QString &table)
                               "ORDER BY INDEX_NAME = 'PRIMARY' DESC, INDEX_NAME, SEQ_IN_INDEX;")
             .arg(lit(type, database), lit(type, table));
     case DbType::PostgreSql:
-        return QStringLiteral("SELECT i.relname, ix.indisunique, ix.indisprimary, a.attname, k.n "
+        return QStringLiteral("SELECT i.relname, ix.indisunique, ix.indisprimary, a.attname, k.n, (ix.indoption[k.n - 1] & 1) = 1 "
                               "FROM pg_catalog.pg_index ix JOIN pg_catalog.pg_class i ON i.oid = ix.indexrelid "
                               "CROSS JOIN LATERAL unnest(ix.indkey::int2[]) WITH ORDINALITY AS k(attnum, n) "
                               "LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = ix.indrelid AND a.attnum = k.attnum "
                               "WHERE ix.indrelid = %1 ORDER BY ix.indisprimary DESC, i.relname, k.n;")
             .arg(pgRelation(database, table));
     case DbType::Sqlite:
-        return QStringLiteral("SELECT il.name, il.\"unique\", il.origin = 'pk', ii.name, ii.seqno + 1 "
-                              "FROM pragma_index_list(%1, %2) il JOIN pragma_index_info(il.name, %2) ii "
+        return QStringLiteral("SELECT il.name, il.\"unique\", il.origin = 'pk', ii.name, ii.seqno + 1, ii.\"desc\" "
+                              "FROM pragma_index_list(%1, %2) il JOIN pragma_index_xinfo(il.name, %2) ii ON ii.key = 1 "
                               "ORDER BY il.origin = 'pk' DESC, il.name, ii.seqno;")
             .arg(lit(type, table), lit(type, database));
     case DbType::SqlServer:

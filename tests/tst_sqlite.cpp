@@ -91,7 +91,7 @@ private:
             *session,
             {"CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email VARCHAR(80), "
              "score REAL DEFAULT 0, avatar BLOB);",
-             "CREATE UNIQUE INDEX users_email ON users (email);",
+             "CREATE UNIQUE INDEX users_email ON users (email DESC);",
              "CREATE TABLE notes (body TEXT);",
              "CREATE VIEW named AS SELECT id, name FROM users;",
              "INSERT INTO users (name, email, score) VALUES ('Alice', 'alice@example.com', 1.5), "
@@ -158,6 +158,7 @@ private slots:
         QCOMPARE(column(indexes, 0), QStringList{"users_email"});
         QCOMPARE(indexes.rows.first().value(1).toInt(), 1);
         QCOMPARE(indexes.rows.first().value(3).toString(), QStringLiteral("email"));
+        QCOMPARE(indexes.rows.first().value(5).toString(), QStringLiteral("1"));  // DESC
 
         const QueryResult ddl = run(*session, SqlDialect::createTable(kType, "main", "users"));
         QVERIFY2(ddl.ok(), qPrintable(ddl.error));
