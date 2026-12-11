@@ -2957,6 +2957,56 @@ private slots:
         QVERIFY(!walker.grab().isNull());
     }
 
+    void footerMagePlaysEachActionThroughItsFrames()
+    {
+        using Act = MageWalker::Act;
+        const auto play = [](quint32 seed, QTime when, Act wanted, int maxMs) {
+            auto *walker = new MageWalker(nullptr, seed);
+            walker->setClock([when] { return when; });
+            walker->resize(400, MageWalker::kFooterHeight);
+            for (int ms = 0; ms < maxMs && walker->act() != wanted; ms += 33)
+                walker->advance(33);
+            return std::unique_ptr<MageWalker>(walker);
+        };
+
+        // She lies down once and then stays down: the standing frames come only before the sleeping ones.
+        auto sleeper = play(1, QTime(23, 0), Act::Sleep, 60000);
+        QCOMPARE(sleeper->act(), Act::Sleep);
+        bool lyingDown = false;
+        for (int i = 0; i < 3000; ++i) {
+            sleeper->advance(33);
+            const int frame = sleeper->frame();
+            if (frame >= 2)
+                lyingDown = true;
+            QVERIFY2(!lyingDown || frame >= 2, "she got up again");
+        }
+        QVERIFY(lyingDown);
+
+        // The heart is the last thing of a meal, not part of every bite.
+        auto eater = play(2, QTime(12, 30), Act::Eat, 60000);
+        QCOMPARE(eater->act(), Act::Eat);
+        int bites = 0, hearts = 0, lastFrame = -1;
+        while (eater->act() == Act::Eat) {
+            eater->advance(33);
+            if (eater->act() != Act::Eat)
+                break;
+            lastFrame = eater->frame();
+            (lastFrame == 3 ? hearts : bites)++;
+        }
+        QVERIFY(bites > hearts * 2);
+        QCOMPARE(lastFrame, 3);
+
+        // The fireball leaves from her staff when the cast ends, not before.
+        auto caster = play(3, QTime(10, 0), Act::Cast, 600000);
+        QCOMPARE(caster->act(), Act::Cast);
+        const int before = caster->fireballCount();
+        while (caster->act() == Act::Cast) {
+            QCOMPARE(caster->fireballCount(), before);
+            caster->advance(33);
+        }
+        QCOMPARE(caster->fireballCount(), before + 1);
+    }
+
     void footerMageReactsToTheDatabase()
     {
         using Act = MageWalker::Act;

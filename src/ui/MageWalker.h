@@ -40,6 +40,7 @@ public:
     Act act() const { return m_act; }
     int x() const { return int(m_x); }
     int fireballCount() const { return m_balls.size(); }
+    int frame() const;
     // The database: a connection that came up, and a statement run from the SQL editor. A statement that
     // is still running after kSqlWaitMs makes her carry books or sit down for tea until it ends.
     static constexpr int kSqlWaitMs = 1500;
@@ -82,7 +83,6 @@ private:
     int m_dir = 1;
     qreal m_x = 0;
     qreal m_walkLeft = 0;
-    bool m_fired = false;
     bool m_sqlBusy = false;
     bool m_sqlWaiting = false;
     int m_sqlMs = 0;

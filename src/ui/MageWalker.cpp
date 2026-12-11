@@ -3,6 +3,7 @@
 #include "core/AppSettings.h"
 
 #include <QMouseEvent>
+#include <QImage>
 #include <QPainter>
 #include <QPixmap>
 
@@ -13,7 +14,6 @@
 
 namespace {
 
-constexpr int kBallSize = 24;
 constexpr int kFloor = 3;
 constexpr int kTickMs = 33;
 constexpr int kOneShotMs = 880;
@@ -29,7 +29,12 @@ struct Clip {
     bool sided;  // has a _left and a _right sheet
     bool loops;
     QVector<int> ms;  // one entry per frame
+    int loopFrom = 0;   // a looping clip plays the frames before this once, then repeats from here...
+    int loopTo = -1;    // ...up to (not including) this frame; -1 means the last
+    bool endsOnLast = false;  // the last frame is not part of the loop: it closes the action
 };
+
+constexpr int kTailMs = 600;
 
 // The longer actions: a quarter of a second a frame, and the last one lingers.
 QVector<int> acted(int frames)
@@ -47,9 +52,9 @@ Clip clipOf(Act act)
     case Act::Cast: return {"cast_fireball", true, false, QVector<int>{220, 220, 220, 220}};
     case Act::Miscast: return {"miscast_smoke", true, false, QVector<int>{220, 220, 220, 220}};
     case Act::Trip: return {"trip_fall", true, false, QVector<int>{220, 220, 220, 220}};
-    case Act::Sleep: return {"sleep", false, true, QVector<int>{500, 500, 900, 900}};
-    case Act::Eat: return {"eat_onigiri", false, true, QVector<int>{220, 220, 220, 220}};
-    case Act::Read: return {"read_book", false, true, QVector<int>{220, 220, 220, 220}};
+    case Act::Sleep: return {"sleep", false, true, QVector<int>{500, 500, 900, 900}, 2};
+    case Act::Eat: return {"eat_onigiri", false, true, QVector<int>{220, 220, 220, 220}, 0, 3, true};
+    case Act::Read: return {"read_book", false, true, QVector<int>{220, 220, 220, 220}, 1};
     case Act::Jump: return {"jump", false, false, QVector<int>{220, 220, 220, 220}};
     case Act::TeleportOut: return {"teleport_out", false, false, QVector<int>{220, 220, 220, 220}};
     case Act::TeleportIn: return {"teleport_in", false, false, QVector<int>{220, 220, 220, 220}};
@@ -75,34 +80,62 @@ const QVector<QPixmap> &frames(const QString &name)
     static QHash<QString, QVector<QPixmap>> cache;
     auto it = cache.find(name);
     if (it == cache.end()) {
-        const QPixmap sheet(QStringLiteral(":/sprites/%1.png").arg(name));
-        QVector<QPixmap> cells;
+        const QImage sheet = QImage(QStringLiteral(":/sprites/%1.png").arg(name)).convertToFormat(QImage::Format_ARGB32_Premultiplied);
         const int cell = sheet.height();
+        // The sheets were cut separately and her feet land a few pixels apart: line them up with the
+        // idle pose, whose feet are at 90 of 96. The first frame always shows her (the ball does not).
+        int shift = 0;
+        if (cell > 0 && !name.startsWith(QLatin1String("fireball"))) {
+            int bottom = -1;
+            for (int y = cell - 1; y >= 0 && bottom < 0; --y)
+                for (int x = 0; x < cell && bottom < 0; ++x)
+                    if (qAlpha(sheet.pixel(x, y)) > 40)
+                        bottom = y;
+            if (bottom >= 0)
+                shift = qBound(-8, 90 * cell / 96 - 1 - bottom, 8);
+        }
+        QVector<QPixmap> cells;
         for (int x = 0; cell > 0 && x + cell <= sheet.width(); x += cell) {
-            QPixmap frame = sheet.copy(x, 0, cell, cell);
-            frame.setDevicePixelRatio(qreal(cell) / MageWalker::kFrameSize);
-            cells.append(frame);
+            QImage frame(cell, cell, QImage::Format_ARGB32_Premultiplied);
+            frame.fill(Qt::transparent);
+            QPainter painter(&frame);
+            painter.drawImage(0, shift, sheet, x, 0, cell, cell);
+            painter.end();
+            QPixmap pixmap = QPixmap::fromImage(frame);
+            pixmap.setDevicePixelRatio(qreal(cell) / MageWalker::kFrameSize);
+            cells.append(pixmap);
         }
         it = cache.insert(name, cells);
     }
     return it.value();
 }
 
-int frameAt(const Clip &clip, int t)
+int frameAt(const Clip &clip, int t, int len)
 {
-    int total = 0;
-    for (int ms : clip.ms)
-        total += ms;
-    if (clip.loops)
-        t %= total;
-    else if (t >= total)
-        return int(clip.ms.size()) - 1;
-    for (int i = 0; i < clip.ms.size(); ++i) {
+    const int n = int(clip.ms.size());
+    if (clip.endsOnLast && t >= len - kTailMs)
+        return n - 1;
+    int from = 0;
+    int to = n;
+    if (clip.loops) {
+        from = clip.loopFrom;
+        to = clip.loopTo < 0 ? n : clip.loopTo;
+        int intro = 0;
+        for (int i = 0; i < from; ++i)
+            intro += clip.ms[i];
+        if (t >= intro) {
+            int cycle = 0;
+            for (int i = from; i < to; ++i)
+                cycle += clip.ms[i];
+            t = intro + (t - intro) % cycle;
+        }
+    }
+    for (int i = 0; i < n; ++i) {
         if (t < clip.ms[i])
             return i;
         t -= clip.ms[i];
     }
-    return int(clip.ms.size()) - 1;
+    return n - 1;
 }
 
 }  // namespace
@@ -132,6 +165,11 @@ MageWalker::MageWalker(QWidget *parent, quint32 seed)
     refresh();
 }
 
+int MageWalker::frame() const
+{
+    return frameAt(clipOf(m_act), m_t, m_len);
+}
+
 void MageWalker::refresh()
 {
     setVisible(AppSettings::footerMage());
@@ -147,14 +185,13 @@ void MageWalker::begin(Act act)
     m_previous = m_act;
     m_act = act;
     m_t = 0;
-    m_fired = false;
     const Clip clip = clipOf(act);
     const int once = std::accumulate(clip.ms.begin(), clip.ms.end(), 0);
     switch (act) {
     case Act::Idle: m_len = m_rng.bounded(1800, 3500); break;
     case Act::Sleep: m_len = 1 << 30; break;  // until the morning: step() wakes her
     case Act::Read: m_len = m_rng.bounded(5000, 8000); break;
-    case Act::Eat: m_len = once * m_rng.bounded(2, 4); break;
+    case Act::Eat: m_len = (once - clip.ms.last()) * m_rng.bounded(2, 4) + kTailMs; break;
     case Act::Walk: m_len = 1 << 30; startWalk(); break;
     default: m_len = once; break;
     }
@@ -258,7 +295,7 @@ void MageWalker::step(int ms)
         ball.age += ms;
     }
     m_balls.erase(std::remove_if(m_balls.begin(), m_balls.end(),
-                                 [this](const Ball &b) { return b.x < -kBallSize || b.x > width(); }),
+                                 [this](const Ball &b) { return b.x < -kFrameSize || b.x > width() + kFrameSize; }),
                   m_balls.end());
 
     bool done = m_t >= m_len;
@@ -277,21 +314,16 @@ void MageWalker::step(int ms)
         }
         break;
     }
-    case Act::Cast: {
-        const Clip clip = clipOf(Act::Cast);
-        if (!m_fired && m_t >= clip.ms[0] + clip.ms[1]) {
-            m_fired = true;
-            const qreal hand = m_dir > 0 ? m_x + kFrameSize - 10 : m_x - kBallSize + 10;
-            m_balls.append({hand, qreal(kFooterHeight - kFloor - kFrameSize + 14), m_dir, 0});
-        }
-        break;
-    }
     default: break;
     }
     if (!done)
         return;
 
-    if (m_act == Act::TeleportOut) {
+    if (m_act == Act::Cast) {
+        // The last frame of the cast holds the ball at the tip of the staff; it flies on from there.
+        m_balls.append({m_x + (m_dir > 0 ? 40 : 8), qreal(kFooterHeight - kFloor - kFrameSize + 12), m_dir, 0});
+        chooseNext();
+    } else if (m_act == Act::TeleportOut) {
         const qreal old = m_x;
         for (int attempt = 0; attempt < 8; ++attempt) {
             m_x = m_rng.bounded(int(maxX()) + 1);
@@ -330,7 +362,7 @@ void MageWalker::paintEvent(QPaintEvent *event)
     QString name = QString::fromLatin1(clip.sheet);
     if (clip.sided)
         name += m_dir > 0 ? QStringLiteral("_right") : QStringLiteral("_left");
-    const int frame = frameAt(clip, m_t);
+    const int frame = frameAt(clip, m_t, m_len);
     const int y = height() - kFloor - kFrameSize;
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     p.drawPixmap(QPoint(int(m_x), y), frames(name).value(frame));
@@ -338,9 +370,8 @@ void MageWalker::paintEvent(QPaintEvent *event)
     for (const Ball &ball : m_balls) {
         const QString ballName = ball.dir > 0 ? QStringLiteral("fireball_right") : QStringLiteral("fireball_left");
         const int ballFrame = (ball.age / 220) % 4;
-        // The ball sits in the middle of a cell the size of a character.
-        p.drawPixmap(QPoint(int(ball.x) - (kFrameSize - kBallSize) / 2, int(ball.y) - (kFrameSize - kBallSize) / 2),
-                     frames(ballName).value(ballFrame));
+        // x and y are the middle of the ball, which sits in the middle of a cell the size of a character.
+        p.drawPixmap(QPoint(int(ball.x) - kFrameSize / 2, int(ball.y) - kFrameSize / 2), frames(ballName).value(ballFrame));
     }
 }
 
