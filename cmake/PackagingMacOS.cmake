@@ -25,7 +25,7 @@ endforeach()
 set_target_properties(Siren PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_COPYRIGHT "Copyright (c) 2026 lisalita. MIT License."
+    MACOSX_BUNDLE_COPYRIGHT "Copyright (c) 2026 narumi. MIT License."
     INSTALL_RPATH @executable_path/../Frameworks
 )
 
