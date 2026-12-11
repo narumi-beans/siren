@@ -51,7 +51,7 @@ bool isSpace(char c)
 QByteArray header(const Header &h)
 {
     QByteArray out;
-    out += "-- Siren SQL dump\n";
+    out += "-- Mage SQL dump\n";
     out += "-- Database: " + commentText(h.database) + "\n";
     out += "-- Server: " + commentText(h.server) + "\n";
     out += "-- Date: " + h.at.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")).toUtf8() + "\n";
@@ -99,7 +99,7 @@ QByteArray routine(const QString &kind, const QString &name, const QString &crea
 {
     const QByteArray body = createStatement.toUtf8();
     QByteArray delimiter = ";;";
-    for (const char *candidate : {";;", "$$", "//", "@@@@", "$siren$"}) {
+    for (const char *candidate : {";;", "$$", "//", "@@@@", "$mage$"}) {
         delimiter = candidate;
         if (!body.contains(delimiter))
             break;

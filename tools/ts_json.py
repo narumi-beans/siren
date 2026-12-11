@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moves translations between i18n/siren_<code>.ts and a flat JSON file a translator edits.
+"""Moves translations between i18n/mage_<code>.ts and a flat JSON file a translator edits.
 
   tools/ts_json.py export <code> <file.json>   unfinished messages -> [{"context", "source", "comment", "translation"}]
                                                (a plural message has "numerus": true and one translation per form)
@@ -16,7 +16,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "i18n")
 
 
 def ts_path(code):
-    return os.path.join(ROOT, f"siren_{code}.ts")
+    return os.path.join(ROOT, f"mage_{code}.ts")
 
 
 def messages(tree):

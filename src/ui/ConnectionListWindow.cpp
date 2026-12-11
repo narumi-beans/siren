@@ -44,7 +44,7 @@ protected:
     }
 };
 
-const QString kItemMime = QStringLiteral("application/x-siren-connection-item");
+const QString kItemMime = QStringLiteral("application/x-mage-connection-item");
 
 // Turns drops into ConnectionStore moves. The store is the source of truth: a drop never edits
 // the model directly, it requests a move and the list is rebuilt from the store afterwards.
@@ -153,7 +153,7 @@ ConnectionListWindow::ConnectionListWindow(ConnectionStore *store, QWidget *pare
     : QWidget(parent), ui(new Ui::ConnectionListWindow), m_store(store)
 {
     ui->setupUi(this);
-    setWindowTitle(QStringLiteral("Siren"));
+    setWindowTitle(QStringLiteral("Mage"));
     resize(420, 600);
 
     auto *model = new ConnectionTreeModel(this);

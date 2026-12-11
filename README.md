@@ -1,2 +1,2 @@
-# siren
-Siren SQL Client
+# mage
+Mage SQL Client

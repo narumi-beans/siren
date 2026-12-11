@@ -20,9 +20,9 @@
 namespace {
 
 // Fusion draws the question mark of QMessageBox in a dark blue that vanishes on the dark theme.
-class SirenStyle : public QProxyStyle {
+class MageStyle : public QProxyStyle {
 public:
-    SirenStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+    MageStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
 
     QIcon standardIcon(StandardPixmap which, const QStyleOption *option, const QWidget *widget) const override
     {
@@ -84,7 +84,7 @@ public:
     QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale) override
     {
         const QSize px = size * scale;
-        const QString key = QStringLiteral("siren-icon:%1:%2x%3:%4:%5:%6")
+        const QString key = QStringLiteral("mage-icon:%1:%2x%3:%4:%5:%6")
                                 .arg(m_name).arg(px.width()).arg(px.height()).arg(int(mode))
                                 .arg(int(Theme::instance().mode())).arg(quintptr(m_color ? 1 : 0));
         QPixmap pm;
@@ -139,7 +139,7 @@ void Theme::applySaved()
 
 QStyle *Theme::createStyle()
 {
-    return new SirenStyle;
+    return new MageStyle;
 }
 
 void Theme::apply(Mode mode)

@@ -1,6 +1,6 @@
 // The application shell: menu bar, edit commands, About, licences and settings.
-// SIREN_TEST_MYSQL=host:port:user:password (the workspace tests are skipped when unset).
-// SIREN_E2E_SHOTS=<dir> additionally saves screenshots there.
+// MAGE_TEST_MYSQL=host:port:user:password (the workspace tests are skipped when unset).
+// MAGE_E2E_SHOTS=<dir> additionally saves screenshots there.
 #include "core/AppSettings.h"
 #include "core/ConnectionStore.h"
 #include "core/RowFormat.h"
@@ -225,7 +225,7 @@ private:
 
     void shot(QWidget *w, const QString &name)
     {
-        const QString dir = qEnvironmentVariable("SIREN_E2E_SHOTS");
+        const QString dir = qEnvironmentVariable("MAGE_E2E_SHOTS");
         if (dir.isEmpty())
             return;
         QTest::qWait(100);
@@ -364,8 +364,8 @@ private slots:
     void initTestCase()
     {
         QStandardPaths::setTestModeEnabled(true);
-        QCoreApplication::setOrganizationName("SirenTest");
-        QCoreApplication::setApplicationName("SirenShellTest");
+        QCoreApplication::setOrganizationName("MageTest");
+        QCoreApplication::setApplicationName("MageShellTest");
         QCoreApplication::setApplicationVersion("9.8.7");
         QSettings().clear();
         QLocale::setDefault(QLocale(QLocale::Japanese, QLocale::Japan));
@@ -373,7 +373,7 @@ private slots:
         QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
         Theme::instance().apply(Theme::Mode::Dark);
 
-        m_server = qEnvironmentVariable("SIREN_TEST_MYSQL").split(':');
+        m_server = qEnvironmentVariable("MAGE_TEST_MYSQL").split(':');
         if (m_server.size() < 4)
             return;
         ConnectionConfig config;
@@ -389,14 +389,14 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(openError != "pending", 15000);
         QVERIFY2(openError.isEmpty(), qPrintable(openError));
         QList<QueryResult> fixture;
-        m_session->execBatch({"DROP DATABASE IF EXISTS siren_shell;", "CREATE DATABASE siren_shell;",
-                              "CREATE TABLE siren_shell.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));",
-                              "INSERT INTO siren_shell.items (name) VALUES ('a'), ('b'), ('c');"},
+        m_session->execBatch({"DROP DATABASE IF EXISTS mage_shell;", "CREATE DATABASE mage_shell;",
+                              "CREATE TABLE mage_shell.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));",
+                              "INSERT INTO mage_shell.items (name) VALUES ('a'), ('b'), ('c');"},
                              false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY(fixture.last().ok());
         bool used = false;
-        m_session->useDatabase("siren_shell", this, [&](const QueryResult &) { used = true; });
+        m_session->useDatabase("mage_shell", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
 
         m_window = new MainWindow(m_session);
@@ -409,7 +409,7 @@ private slots:
     {
         if (m_window) {
             closeAllTabs();
-            m_session->exec("DROP DATABASE siren_shell;", this, {});
+            m_session->exec("DROP DATABASE mage_shell;", this, {});
             QTRY_VERIFY_WITH_TIMEOUT(!m_session->isBusy(), 15000);
             delete m_window;
         }
@@ -419,7 +419,7 @@ private slots:
     void init()
     {
         if (!m_window && QByteArray(QTest::currentTestFunction()).startsWith("workspace"))
-            QSKIP("SIREN_TEST_MYSQL is not set");
+            QSKIP("MAGE_TEST_MYSQL is not set");
         if (m_window) {
             closeAllTabs();
             activate(m_window);
@@ -472,7 +472,7 @@ private slots:
 
         // ウィンドウ lists the open workspace and marks the one the bar belongs to.
         const QAction *listed = menu(bar, "ウィンドウ")->actions().constLast();
-        QCOMPARE(listed->text(), QString("Shell — Siren"));
+        QCOMPARE(listed->text(), QString("Shell — Mage"));
         QVERIFY(listed->isChecked());
         shot(m_window, "shell-menubar-dark");
     }
@@ -505,7 +505,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!m_window->hasUnsavedWork(), 15000);
         QVERIFY(!action(Command::Commit)->isEnabled());
         QueryResult stored;
-        m_session->exec("SELECT name FROM siren_shell.items WHERE id = 1", this,
+        m_session->exec("SELECT name FROM mage_shell.items WHERE id = 1", this,
                         [&](const QueryResult &r) { stored = r; });
         QTRY_VERIFY_WITH_TIMEOUT(stored.hasResultSet, 15000);
         QCOMPARE(stored.rows.first().first().toString(), QString("saved"));
@@ -655,7 +655,7 @@ private slots:
         clickHeader(header, 1);
         QVERIFY(header->isSortIndicatorShown());
 
-        execOk("ALTER TABLE siren_shell.items RENAME COLUMN name TO label;");
+        execOk("ALTER TABLE mage_shell.items RENAME COLUMN name TO label;");
         QString warning;
         answerNextMessageBox(this, &warning);
         child<QToolButton>(items, "filterApplyAllButton")->click();
@@ -664,7 +664,7 @@ private slots:
         QCOMPARE(warning, QString());
         QVERIFY(!header->isSortIndicatorShown());
         closeAllTabs();
-        execOk("ALTER TABLE siren_shell.items RENAME COLUMN label TO name;");
+        execOk("ALTER TABLE mage_shell.items RENAME COLUMN label TO name;");
     }
 
     void workspaceSortSurvivesAFailedFilter()
@@ -708,7 +708,7 @@ private slots:
 
     void workspaceTableMenuKeepsTheSelection()
     {
-        execOk("CREATE TABLE siren_shell.others (id INT PRIMARY KEY);");
+        execOk("CREATE TABLE mage_shell.others (id INT PRIMARY KEY);");
         emit m_ctx->tablesChanged();
         auto *tree = child<QTreeView>(m_window, "objectTree");
         auto find = [&](const QString &name) {
@@ -733,7 +733,7 @@ private slots:
             selected << i.data().toString();
         QCOMPARE(selected, QStringList({"items"}));
         QCOMPARE(heading, QString("others"));
-        execOk("DROP TABLE siren_shell.others;");
+        execOk("DROP TABLE mage_shell.others;");
         emit m_ctx->tablesChanged();
     }
 
@@ -972,11 +972,11 @@ private slots:
 
     void workspaceTableMenuCopiesScripts()
     {
-        execOk("CREATE TABLE siren_shell.scr_t (id INT);");
-        execOk("CREATE VIEW siren_shell.scr_v AS SELECT id FROM siren_shell.scr_t;");
+        execOk("CREATE TABLE mage_shell.scr_t (id INT);");
+        execOk("CREATE VIEW mage_shell.scr_v AS SELECT id FROM mage_shell.scr_t;");
         const auto drop = qScopeGuard([&] {
-            execOk("DROP VIEW siren_shell.scr_v;");
-            execOk("DROP TABLE siren_shell.scr_t;");
+            execOk("DROP VIEW mage_shell.scr_v;");
+            execOk("DROP TABLE mage_shell.scr_t;");
         });
         reloadSidebar({"items", "scr_t", "scr_v"});
         const auto copied = [&](const QString &table, const QString &kind) {
@@ -1006,17 +1006,17 @@ private slots:
     void workspaceTableMenuPinsTablesFirst()
     {
         const QString connection = m_session->config().id;
-        execOk("CREATE TABLE siren_shell.zz_t (id INT);");
+        execOk("CREATE TABLE mage_shell.zz_t (id INT);");
         const auto cleanup = qScopeGuard([&] {
-            execOk("DROP TABLE siren_shell.zz_t;");
-            AppSettings::setPinnedTables(connection, "siren_shell", {});
+            execOk("DROP TABLE mage_shell.zz_t;");
+            AppSettings::setPinnedTables(connection, "mage_shell", {});
             emit m_ctx->tablesChanged();
         });
         reloadSidebar({"items", "zz_t"});
         QVERIFY(tableMenu("zz_t").contains("先頭に固定"));
         tableMenu("zz_t", "先頭に固定");
         QTRY_COMPARE_WITH_TIMEOUT(sidebarTables(), QStringList({"zz_t", "items"}), 15000);
-        QCOMPARE(AppSettings::pinnedTables(connection, "siren_shell"), QStringList({"zz_t"}));
+        QCOMPARE(AppSettings::pinnedTables(connection, "mage_shell"), QStringList({"zz_t"}));
         const QAbstractItemModel *model = child<QTreeView>(m_window, "objectTree")->model();
         QCOMPARE(treeIndex("zz_t").data(Qt::ToolTipRole).toString(), QString("固定済み"));
         QCOMPARE(treeIndex("items").data(Qt::ToolTipRole).toString(), QString());
@@ -1027,7 +1027,7 @@ private slots:
         QVERIFY(tableMenu("zz_t").contains("固定を解除"));
         tableMenu("zz_t", "固定を解除");
         QTRY_COMPARE_WITH_TIMEOUT(sidebarTables(), QStringList({"items", "zz_t"}), 15000);
-        QCOMPARE(AppSettings::pinnedTables(connection, "siren_shell"), QStringList());
+        QCOMPARE(AppSettings::pinnedTables(connection, "mage_shell"), QStringList());
     }
 
     void workspaceLeftTabsKeepTheirLabels()
@@ -1044,9 +1044,9 @@ private slots:
 
     void workspaceDataColumnsFitTheirText()
     {
-        execOk("CREATE TABLE siren_shell.cjk_t (id INT, memo VARCHAR(40));");
-        execOk("INSERT INTO siren_shell.cjk_t VALUES (1, 'これは日本語のメモ欄です。長めの文章'), (2, 'abc');");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.cjk_t;"); });
+        execOk("CREATE TABLE mage_shell.cjk_t (id INT, memo VARCHAR(40));");
+        execOk("INSERT INTO mage_shell.cjk_t VALUES (1, 'これは日本語のメモ欄です。長めの文章'), (2, 'abc');");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.cjk_t;"); });
         emit m_ctx->openTableRequested("cjk_t");
         auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
         QVERIFY(tab);
@@ -1083,23 +1083,23 @@ private slots:
     void workspaceDroppedTablesLoseTheirPin()
     {
         const QString connection = m_session->config().id;
-        execOk("CREATE TABLE siren_shell.pin_gone (id INT);");
+        execOk("CREATE TABLE mage_shell.pin_gone (id INT);");
         const auto cleanup = qScopeGuard([&] {
-            execOk("DROP TABLE IF EXISTS siren_shell.pin_gone;");
-            AppSettings::setPinnedTables(connection, "siren_shell", {});
+            execOk("DROP TABLE IF EXISTS mage_shell.pin_gone;");
+            AppSettings::setPinnedTables(connection, "mage_shell", {});
         });
         reloadSidebar({"items", "pin_gone"});
         tableMenu("pin_gone", "先頭に固定");
-        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "siren_shell"), QStringList({"pin_gone"}), 15000);
-        execOk("DROP TABLE siren_shell.pin_gone;");
+        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "mage_shell"), QStringList({"pin_gone"}), 15000);
+        execOk("DROP TABLE mage_shell.pin_gone;");
         reloadSidebar({"items"});
-        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "siren_shell"), QStringList(), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(AppSettings::pinnedTables(connection, "mage_shell"), QStringList(), 15000);
     }
 
     void workspaceTableMenuShowsTheOverview()
     {
-        execOk("CREATE TABLE siren_shell.ovw_t (id INT) ENGINE=InnoDB COMMENT='seeded comment';");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE siren_shell.ovw_t;"); });
+        execOk("CREATE TABLE mage_shell.ovw_t (id INT) ENGINE=InnoDB COMMENT='seeded comment';");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE mage_shell.ovw_t;"); });
         reloadSidebar({"items", "ovw_t"});
         tableMenu("ovw_t", "項目の概要");
         QTRY_VERIFY_WITH_TIMEOUT(m_window->findChild<QLabel *>("overviewInfo"), 15000);
@@ -1115,8 +1115,8 @@ private slots:
 
     void workspaceCreationTimeIsShownInLocalTime()
     {
-        execOk("CREATE TABLE siren_shell.tz_t (id INT);");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.tz_t;"); });
+        execOk("CREATE TABLE mage_shell.tz_t (id INT);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.tz_t;"); });
         const QByteArray oldZone = qgetenv("TZ");
         qputenv("TZ", "Asia/Tokyo");
         tzset();
@@ -1128,7 +1128,7 @@ private slots:
             tzset();
         });
         const qint64 epoch = scalar("SELECT UNIX_TIMESTAMP(CREATE_TIME) FROM information_schema.TABLES "
-                                    "WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'tz_t'").toLongLong();
+                                    "WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'tz_t'").toLongLong();
         QVERIFY(epoch > 0);
         const QString expected = QDateTime::fromSecsSinceEpoch(epoch).toTimeZone(QTimeZone("Asia/Tokyo")).toString("yyyy-MM-dd HH:mm:ss");
         reloadSidebar({"items", "tz_t"});
@@ -1249,7 +1249,7 @@ private slots:
         const QString path = m_dir.filePath("dump.sql");
         const auto save = answerFileDialog(path, &title);
         action(Command::ExportDatabase)->trigger();
-        QCOMPARE(title, QString("siren_shell をエクスポート"));
+        QCOMPARE(title, QString("mage_shell をエクスポート"));
         const auto dumped = [&] {
             QFile file(path);
             return file.open(QIODevice::ReadOnly) && file.readAll().contains("CREATE TABLE `items`");
@@ -1284,7 +1284,7 @@ private slots:
         const int own = rowOf(ownId);
         QVERIFY(own >= 0);
         QCOMPARE(table->item(own, 1)->text(), m_session->config().user);
-        QCOMPARE(table->item(own, 3)->text(), QString("siren_shell"));
+        QCOMPARE(table->item(own, 3)->text(), QString("mage_shell"));
         QCOMPARE(table->item(own, 4)->text(), QString("Query"));
         QVERIFY(table->item(own, 7)->text().contains("SHOW FULL PROCESSLIST"));
         QVERIFY(rowOf(otherId) >= 0);
@@ -1329,12 +1329,12 @@ private slots:
 
     void workspaceToolsMenuSearchesTheDatabase()
     {
-        execOk("CREATE TABLE siren_shell.search_t (id INT, txt TEXT, n INT);");
-        execOk("INSERT INTO siren_shell.search_t VALUES (1, 'needle', 1), (2, 'needle', 2), (3, 'hay', 3);");
-        execOk("INSERT INTO siren_shell.items (name) VALUES ('needle'), ('a needle b');");
+        execOk("CREATE TABLE mage_shell.search_t (id INT, txt TEXT, n INT);");
+        execOk("INSERT INTO mage_shell.search_t VALUES (1, 'needle', 1), (2, 'needle', 2), (3, 'hay', 3);");
+        execOk("INSERT INTO mage_shell.items (name) VALUES ('needle'), ('a needle b');");
         const auto cleanup = qScopeGuard([&] {
-            execOk("DELETE FROM siren_shell.items WHERE name LIKE '%needle%';");
-            execOk("DROP TABLE siren_shell.search_t;");
+            execOk("DELETE FROM mage_shell.items WHERE name LIKE '%needle%';");
+            execOk("DROP TABLE mage_shell.search_t;");
         });
         action(Command::SearchDatabase)->trigger();
         QVERIFY(m_window->findChild<QLineEdit *>("searchEdit"));
@@ -1389,10 +1389,10 @@ private slots:
 
     void workspaceGoMenuQuickOpens()
     {
-        execOk("CREATE TABLE siren_shell.qo_t (id INT);");
+        execOk("CREATE TABLE mage_shell.qo_t (id INT);");
         m_ctx->queries()->saveQuery({"top rows", "SELECT 1;"});
         const auto cleanup = qScopeGuard([&] {
-            execOk("DROP TABLE siren_shell.qo_t;");
+            execOk("DROP TABLE mage_shell.qo_t;");
             m_ctx->queries()->removeQuery("top rows");
         });
         reloadSidebar({"items", "qo_t"});
@@ -1609,7 +1609,7 @@ private slots:
         auto cell = [&](int row, int column, const QString &choose = {}) {
             return rightClick(grid->viewport(), grid->visualRect(grid->model()->index(row, column)).center(), choose);
         };
-        const QString update = "UPDATE `siren_shell`.`items` SET ";
+        const QString update = "UPDATE `mage_shell`.`items` SET ";
 
         QApplication::clipboard()->setText("x");
         cell(1, 1, "ペースト");
@@ -1679,8 +1679,8 @@ private slots:
 
         child<QPushButton>(items, "filterClearButton")->click();
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 3, 15000);
-        execOk("INSERT INTO siren_shell.items (name) VALUES (NULL);");
-        auto restore = qScopeGuard([&] { execOk("DELETE FROM siren_shell.items WHERE name IS NULL;"); });
+        execOk("INSERT INTO mage_shell.items (name) VALUES (NULL);");
+        auto restore = qScopeGuard([&] { execOk("DELETE FROM mage_shell.items WHERE name IS NULL;"); });
         cell(0, 1, "更新");
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 4, 15000);
         cell(3, 1, "クイックフィルター/name IS NULL");
@@ -1740,9 +1740,9 @@ private slots:
 
     void workspaceTruncateReloadsTheOpenTableTab()
     {
-        execOk("CREATE TABLE siren_shell.trn_t (id INT PRIMARY KEY);");
-        execOk("INSERT INTO siren_shell.trn_t VALUES (1),(2),(3);");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.trn_t;"); });
+        execOk("CREATE TABLE mage_shell.trn_t (id INT PRIMARY KEY);");
+        execOk("INSERT INTO mage_shell.trn_t VALUES (1),(2),(3);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.trn_t;"); });
         emit m_ctx->openTableRequested("trn_t");
         auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
         QVERIFY(tab);
@@ -1765,7 +1765,7 @@ private slots:
                     b->click();
         });
         tableMenu("trn_t", "データを空にする（TRUNCATE）…");
-        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM siren_shell.trn_t"), QString("0"), 15000);
+        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM mage_shell.trn_t"), QString("0"), 15000);
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 0, 15000);
         QTRY_COMPARE_WITH_TIMEOUT(estimate(), QString("0"), 15000);
     }
@@ -1784,8 +1784,8 @@ private slots:
 
     void workspaceDropClosesTheTableTab()
     {
-        execOk("CREATE TABLE siren_shell.drp_t (id INT PRIMARY KEY);");
-        const auto cleanup = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.drp_t;"); });
+        execOk("CREATE TABLE mage_shell.drp_t (id INT PRIMARY KEY);");
+        const auto cleanup = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.drp_t;"); });
         emit m_ctx->openTableRequested("drp_t");
         auto *tabs = m_window->findChild<WorkTabs *>();
         QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 1, 15000);
@@ -1797,26 +1797,26 @@ private slots:
                     b->click();
         });
         tableMenu("drp_t", "削除…");
-        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'drp_t'"),
+        QTRY_COMPARE_WITH_TIMEOUT(scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'drp_t'"),
                                   QString("0"), 15000);
         QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 0, 15000);
     }
 
     void workspaceTableRowEstimateFollowsTruncate()
     {
-        execOk("CREATE TABLE siren_shell.est_t (id INT PRIMARY KEY);");
-        execOk("INSERT INTO siren_shell.est_t VALUES (1),(2),(3),(4);");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.est_t;"); });
-        const QString rows = "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'est_t'";
+        execOk("CREATE TABLE mage_shell.est_t (id INT PRIMARY KEY);");
+        execOk("INSERT INTO mage_shell.est_t VALUES (1),(2),(3),(4);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.est_t;"); });
+        const QString rows = "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'est_t'";
         QCOMPARE(scalar(rows), QString("4"));
-        execOk("TRUNCATE TABLE siren_shell.est_t;");
+        execOk("TRUNCATE TABLE mage_shell.est_t;");
         QCOMPARE(scalar(rows), QString("0"));
     }
 
     void workspaceEditorDdlReachesTheSidebar()
     {
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.edd_t;"); });
-        emit m_ctx->openSqlRequested("CREATE TABLE siren_shell.edd_t (id INT);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.edd_t;"); });
+        emit m_ctx->openSqlRequested("CREATE TABLE mage_shell.edd_t (id INT);");
         auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
         QVERIFY(query);
         query->runAll();
@@ -1825,10 +1825,10 @@ private slots:
 
     void workspaceStructureNameRenamesTheTable()
     {
-        execOk("CREATE TABLE siren_shell.ren_a (id INT PRIMARY KEY);");
+        execOk("CREATE TABLE mage_shell.ren_a (id INT PRIMARY KEY);");
         const auto drop = qScopeGuard([&] {
-            execOk("DROP TABLE IF EXISTS siren_shell.ren_a;");
-            execOk("DROP TABLE IF EXISTS siren_shell.ren_b;");
+            execOk("DROP TABLE IF EXISTS mage_shell.ren_a;");
+            execOk("DROP TABLE IF EXISTS mage_shell.ren_b;");
         });
         auto *tabs = m_window->findChild<WorkTabs *>();
         emit m_ctx->openTableRequested("ren_a");
@@ -1840,7 +1840,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(child<QTableView>(tab, "dataTable")->model()->rowCount(), 1, 15000);
         edit->setFocus();
         auto tables = [&](const QString &name) {
-            return scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = '" + name + "'");
+            return scalar("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = '" + name + "'");
         };
 
         edit->setText("zzz");
@@ -1891,7 +1891,7 @@ private slots:
         QCOMPARE(asked, QStringList({confirmText}));
         QTRY_COMPARE_WITH_TIMEOUT(tables("ren_b"), QString("1"), 15000);
         QCOMPARE(tables("ren_a"), QString("0"));
-        QCOMPARE(scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'ren_b'"),
+        QCOMPARE(scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'ren_b'"),
                  QString("1"));
         QTRY_COMPARE_WITH_TIMEOUT(tabs->tableTabs().size(), 1, 15000);
         auto *renamed = qobject_cast<TableTab *>(m_tabs->currentWidget());
@@ -1901,8 +1901,8 @@ private slots:
 
     void workspaceRefusedRenameKeepsPendingEdits()
     {
-        execOk("CREATE TABLE siren_shell.ren_taken (id INT PRIMARY KEY);");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS siren_shell.ren_taken;"); });
+        execOk("CREATE TABLE mage_shell.ren_taken (id INT PRIMARY KEY);");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE IF EXISTS mage_shell.ren_taken;"); });
         reloadSidebar({"items", "ren_taken"});
         TableTab *items = openItems();
         QVERIFY(items);
@@ -1934,9 +1934,9 @@ private slots:
             return rightClick(grid->viewport(), grid->visualRect(grid->model()->index(row, 1)).center(), choose);
         };
         auto columnCount = [&] {
-            return scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'items'");
+            return scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'items'");
         };
-        const QString alter = "ALTER TABLE `siren_shell`.`items`\n  ";
+        const QString alter = "ALTER TABLE `mage_shell`.`items`\n  ";
 
         grid->clearSelection();
         QCOMPARE(rightClick(grid->viewport(), QPoint(5, 300)),
@@ -1978,8 +1978,8 @@ private slots:
 
     void workspaceIndexMenuStagesIndexEdits()
     {
-        execOk("CREATE INDEX idx_name ON siren_shell.items (name);");
-        const auto drop = qScopeGuard([&] { execOk("DROP INDEX idx_name ON siren_shell.items;"); });
+        execOk("CREATE INDEX idx_name ON mage_shell.items (name);");
+        const auto drop = qScopeGuard([&] { execOk("DROP INDEX idx_name ON mage_shell.items;"); });
         TableTab *items = openItems();
         QVERIFY(items);
         child<QToolButton>(items, "indexTabButton")->click();
@@ -1989,9 +1989,9 @@ private slots:
             return rightClick(grid->viewport(), grid->visualRect(grid->model()->index(r, 0)).center(), choose);
         };
         const int idx = grid->model()->index(0, 0).data().toString() == "idx_name" ? 0 : 1;
-        const QString alter = "ALTER TABLE `siren_shell`.`items`\n  ";
+        const QString alter = "ALTER TABLE `mage_shell`.`items`\n  ";
         auto indexCount = [&] {
-            return scalar("SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'siren_shell' AND TABLE_NAME = 'items'");
+            return scalar("SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'mage_shell' AND TABLE_NAME = 'items'");
         };
 
         grid->clearSelection();
@@ -2037,13 +2037,13 @@ private slots:
 
     void workspaceTriggersDialogListsShowsAndDrops()
     {
-        execOk("CREATE TABLE siren_shell.trg_t (id INT PRIMARY KEY, n INT);");
+        execOk("CREATE TABLE mage_shell.trg_t (id INT PRIMARY KEY, n INT);");
         const auto drop = qScopeGuard([&] {
-            execOk("DROP TABLE siren_shell.trg_t;");
-            execOk("DROP TRIGGER IF EXISTS siren_shell.trg_tpl;");
+            execOk("DROP TABLE mage_shell.trg_t;");
+            execOk("DROP TRIGGER IF EXISTS mage_shell.trg_tpl;");
         });
-        execOk("CREATE TRIGGER trg_before BEFORE INSERT ON siren_shell.trg_t FOR EACH ROW SET NEW.n = 1;");
-        execOk("CREATE TRIGGER trg_after AFTER UPDATE ON siren_shell.trg_t FOR EACH ROW SET @x = 1;");
+        execOk("CREATE TRIGGER trg_before BEFORE INSERT ON mage_shell.trg_t FOR EACH ROW SET NEW.n = 1;");
+        execOk("CREATE TRIGGER trg_after AFTER UPDATE ON mage_shell.trg_t FOR EACH ROW SET @x = 1;");
         emit m_ctx->openTableRequested("trg_t");
         auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
         QVERIFY(tab);
@@ -2072,7 +2072,7 @@ private slots:
         child<QPushButton>(dialog(), "triggerDeleteButton")->click();
         QCOMPARE(asked, QStringList({"トリガー「trg_before」を削除しますか？\n\nこの操作は元に戻せません。"}));
         QTRY_COMPARE_WITH_TIMEOUT(list->model()->rowCount(), 1, 15000);
-        QCOMPARE(scalar("SELECT GROUP_CONCAT(TRIGGER_NAME) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'siren_shell'"),
+        QCOMPARE(scalar("SELECT GROUP_CONCAT(TRIGGER_NAME) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'mage_shell'"),
                  QString("trg_after"));
         QTRY_COMPARE(createText().left(37), QString("CREATE TRIGGER `trg_after` AFTER UPDA"));
         child<QPushButton>(dialog(), "triggerDeleteButton")->click();
@@ -2085,7 +2085,7 @@ private slots:
         auto *query = qobject_cast<SqlEditorTab *>(m_tabs->currentWidget());
         QVERIFY(query);
         const QString text = query->editor()->toPlainText();
-        QVERIFY(text.startsWith("CREATE TRIGGER `` BEFORE INSERT ON `siren_shell`.`trg_t`\nFOR EACH ROW\n"));
+        QVERIFY(text.startsWith("CREATE TRIGGER `` BEFORE INSERT ON `mage_shell`.`trg_t`\nFOR EACH ROW\n"));
         QCOMPARE(query->editor()->textCursor().position(), 16);
         QVERIFY(!text.contains("DELIMITER"));
         QString named = text;
@@ -2095,8 +2095,8 @@ private slots:
 
     void workspaceDdlDialogShowsTheTableFacts()
     {
-        execOk("CREATE TABLE siren_shell.ddl_t (id INT AUTO_INCREMENT PRIMARY KEY) AUTO_INCREMENT = 42;");
-        const auto drop = qScopeGuard([&] { execOk("DROP TABLE siren_shell.ddl_t;"); });
+        execOk("CREATE TABLE mage_shell.ddl_t (id INT AUTO_INCREMENT PRIMARY KEY) AUTO_INCREMENT = 42;");
+        const auto drop = qScopeGuard([&] { execOk("DROP TABLE mage_shell.ddl_t;"); });
         emit m_ctx->openTableRequested("ddl_t");
         auto *tab = qobject_cast<TableTab *>(m_tabs->currentWidget());
         QVERIFY(tab);
@@ -2243,7 +2243,7 @@ private slots:
 
     void workspaceMultipleStatementsGetOneResultTabEach()
     {
-        auto *query = openSql("SELECT 1 AS a; SET @siren_x = 1; SELECT 2 AS b;");
+        auto *query = openSql("SELECT 1 AS a; SET @mage_x = 1; SELECT 2 AS b;");
         QVERIFY(query);
         auto *tabs = child<QTabBar>(query, "resultTabs");
         auto *info = child<QLabel>(query, "resultInfoLabel");
@@ -2686,9 +2686,9 @@ private slots:
             QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(filtered), 15000);
         }
         QCOMPARE(fileBytes(filtered),
-                 QByteArray("INSERT INTO `siren_shell`.`items` (`name`) VALUES ('a');\n"
-                            "INSERT INTO `siren_shell`.`items` (`name`) VALUES ('b');\n"
-                            "INSERT INTO `siren_shell`.`items` (`name`) VALUES ('c');\n"));
+                 QByteArray("INSERT INTO `mage_shell`.`items` (`name`) VALUES ('a');\n"
+                            "INSERT INTO `mage_shell`.`items` (`name`) VALUES ('b');\n"
+                            "INSERT INTO `mage_shell`.`items` (`name`) VALUES ('c');\n"));
 
         // The sidebar: CSV with options, and the SQL choice there stays the whole-table dump.
         const QString csv = m_dir.filePath("export-sidebar.csv");
@@ -2740,13 +2740,13 @@ private slots:
     void workspacePageSizeSettingSetsTheRowsATableTabLoads()
     {
         clearPreferences();
-        execOk("CREATE TABLE siren_shell.paged (id INT PRIMARY KEY);");
+        execOk("CREATE TABLE mage_shell.paged (id INT PRIMARY KEY);");
         const auto cleanup = qScopeGuard([&] {
             closeAllTabs();
-            execOk("DROP TABLE siren_shell.paged;");
+            execOk("DROP TABLE mage_shell.paged;");
             clearPreferences();
         });
-        execOk("INSERT INTO siren_shell.paged WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 1000) "
+        execOk("INSERT INTO mage_shell.paged WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 1000) "
                "SELECT n FROM s;");
         ConnectionStore store(m_dir.filePath("page-size-connections.json"));
         SettingsDialog dialog(&store, {});
@@ -2826,11 +2826,11 @@ private slots:
     void workspaceSafeModeGuardsTheQueryTab()
     {
         clearPreferences();
-        execOk("CREATE TABLE siren_shell.safe_scratch (id INT);");
-        execOk("INSERT INTO siren_shell.safe_scratch VALUES (1), (2);");
+        execOk("CREATE TABLE mage_shell.safe_scratch (id INT);");
+        execOk("INSERT INTO mage_shell.safe_scratch VALUES (1), (2);");
         const auto cleanup = qScopeGuard([&] {
             closeAllTabs();
-            execOk("DROP TABLE siren_shell.safe_scratch;");
+            execOk("DROP TABLE mage_shell.safe_scratch;");
             clearPreferences();
         });
         ConnectionStore store(m_dir.filePath("safe-connections.json"));
@@ -2841,7 +2841,7 @@ private slots:
             items << level->itemText(i);
         QCOMPARE(items, QStringList({"無効", "破壊的な文を確認", "読み取り専用"}));
         QCOMPARE(AppSettings::safeMode(), AppSettings::SafeMode::Off);
-        const auto count = [&] { return scalar("SELECT COUNT(*) FROM siren_shell.safe_scratch;"); };
+        const auto count = [&] { return scalar("SELECT COUNT(*) FROM mage_shell.safe_scratch;"); };
         auto *query = openSql("");
         QVERIFY(query);
         const auto run = [&](const QString &sql) {
@@ -2853,12 +2853,12 @@ private slots:
         QStringList texts;
         {
             const auto answer = clickBoxes(QMessageBox::No, &texts);
-            run("UPDATE siren_shell.safe_scratch SET id = id + 10;");
+            run("UPDATE mage_shell.safe_scratch SET id = id + 10;");
             QTest::qWait(30);
         }
         QCOMPARE(texts, QStringList());
-        QCOMPARE(scalar("SELECT MIN(id) FROM siren_shell.safe_scratch;"), QString("11"));
-        run("UPDATE siren_shell.safe_scratch SET id = id - 10;");
+        QCOMPARE(scalar("SELECT MIN(id) FROM mage_shell.safe_scratch;"), QString("11"));
+        run("UPDATE mage_shell.safe_scratch SET id = id - 10;");
 
         // Confirm: a DELETE without WHERE is asked about by kind; No sends nothing, Yes sends it.
         level->setCurrentIndex(level->findData(int(AppSettings::SafeMode::Confirm)));
@@ -2866,7 +2866,7 @@ private slots:
         QCOMPARE(QSettings().value("safeMode").toInt(), int(AppSettings::SafeMode::Confirm));
         {
             const auto answer = clickBoxes(QMessageBox::No, &texts);
-            run("DELETE FROM siren_shell.safe_scratch;");
+            run("DELETE FROM mage_shell.safe_scratch;");
         }
         QCOMPARE(texts.size(), 1);
         QVERIFY2(texts.first().contains("DELETE"), qPrintable(texts.first()));
@@ -2875,26 +2875,26 @@ private slots:
         texts.clear();
         {
             const auto answer = clickBoxes(QMessageBox::No, &texts);
-            run("SELECT 1; DELETE FROM siren_shell.safe_scratch WHERE id = 1; UPDATE siren_shell.safe_scratch SET id = 3 WHERE id = 1;");
+            run("SELECT 1; DELETE FROM mage_shell.safe_scratch WHERE id = 1; UPDATE mage_shell.safe_scratch SET id = 3 WHERE id = 1;");
             QTest::qWait(30);
         }
         QCOMPARE(texts, QStringList());
         QCOMPARE(count(), QString("1"));
-        run("INSERT INTO siren_shell.safe_scratch VALUES (1);");
+        run("INSERT INTO mage_shell.safe_scratch VALUES (1);");
         {
             const auto answer = clickBoxes(QMessageBox::Yes, &texts);
-            run("DELETE FROM siren_shell.safe_scratch;");
+            run("DELETE FROM mage_shell.safe_scratch;");
         }
         QCOMPARE(texts.size(), 1);
         QCOMPARE(count(), QString("0"));
 
         // Read only: a message and nothing sent; reads go through.
-        run("INSERT INTO siren_shell.safe_scratch VALUES (1), (2);");
+        run("INSERT INTO mage_shell.safe_scratch VALUES (1), (2);");
         level->setCurrentIndex(level->findData(int(AppSettings::SafeMode::ReadOnly)));
         texts.clear();
         {
             const auto answer = clickBoxes(QMessageBox::Ok, &texts);
-            run("DELETE FROM siren_shell.safe_scratch WHERE id = 1;");
+            run("DELETE FROM mage_shell.safe_scratch WHERE id = 1;");
         }
         QCOMPARE(texts.size(), 1);
         QVERIFY2(texts.first().contains("読み取り専用"), qPrintable(texts.first()));
@@ -2902,7 +2902,7 @@ private slots:
         texts.clear();
         {
             const auto answer = clickBoxes(QMessageBox::Ok, &texts);
-            run("SELECT 1; SHOW TABLES; SELECT * FROM siren_shell.safe_scratch;");
+            run("SELECT 1; SHOW TABLES; SELECT * FROM mage_shell.safe_scratch;");
             QTest::qWait(30);
         }
         QCOMPARE(texts, QStringList());
@@ -3068,8 +3068,8 @@ private slots:
             Theme::instance().apply(mode);
             AboutDialog about;
             about.show();
-            QCOMPARE(about.windowTitle(), QString("Siren について"));
-            QCOMPARE(child<QLabel>(&about, "aboutName")->text(), QString("Siren"));
+            QCOMPARE(about.windowTitle(), QString("Mage について"));
+            QCOMPARE(child<QLabel>(&about, "aboutName")->text(), QString("Mage"));
             QCOMPARE(child<QLabel>(&about, "aboutVersion")->text(), QString("バージョン 9.8.7"));
             QCOMPARE(child<QLabel>(&about, "aboutQtVersion")->text(), QString("Qt %1").arg(qVersion()));
             const QString client = child<QLabel>(&about, "aboutClientVersion")->text();
@@ -3084,7 +3084,7 @@ private slots:
         QStringList names;
         for (const auto &c : LicensesDialog::components())
             names << c.name + " / " + c.license;
-        QStringList expected{"Siren / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1"};
+        QStringList expected{"Mage / MIT", "Qt / LGPL-3.0-only", "MariaDB Connector/C / LGPL-2.1"};
 #ifndef Q_OS_WIN
         expected << "FreeTDS / LGPL-2.0-or-later";
 #endif
@@ -3096,7 +3096,7 @@ private slots:
         QCOMPARE(names, expected);
 
         const QHash<QString, QStringList> mustContain{
-            {"Siren", {"MIT License", "Permission is hereby granted"}},
+            {"Mage", {"MIT License", "Permission is hereby granted"}},
             {"Qt", {"linked dynamically", "https://download.qt.io/official_releases/qt/",
                     "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "GNU GENERAL PUBLIC LICENSE"}},
             {"MariaDB Connector/C", {"GNU LESSER GENERAL PUBLIC LICENSE", "Version 2.1, February 1999"}},

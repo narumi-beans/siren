@@ -10,7 +10,7 @@
 // Using the system client keeps ~/.ssh/config, agents and known_hosts working as usual.
 //
 // A password is handed to ssh through SSH_ASKPASS pointing back at this executable;
-// main() answers when SIREN_ASKPASS is set (see askpassMain()).
+// main() answers when MAGE_ASKPASS is set (see askpassMain()).
 class SshTunnel : public QObject {
     Q_OBJECT
 public:

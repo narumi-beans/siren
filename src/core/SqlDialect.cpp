@@ -251,13 +251,13 @@ QStringList duplicateTable(DbType type, const QString &from, const QString &to, 
         // or the next insert would collide with them.
         return {QStringLiteral("CREATE TABLE %1 (LIKE %2 INCLUDING ALL);").arg(t, f),
                 QStringLiteral("INSERT INTO %1 OVERRIDING SYSTEM VALUE SELECT * FROM %2;").arg(t, f),
-                QStringLiteral("DO $siren$ DECLARE r record; BEGIN "
+                QStringLiteral("DO $mage$ DECLARE r record; BEGIN "
                                "FOR r IN SELECT a.attname, pg_catalog.pg_get_serial_sequence(%1::regclass::text, a.attname) AS seq "
                                "FROM pg_catalog.pg_attribute a WHERE a.attrelid = %1::regclass AND a.attnum > 0 AND NOT a.attisdropped LOOP "
                                "IF r.seq IS NOT NULL THEN "
                                "EXECUTE format('SELECT pg_catalog.setval(%L, COALESCE((SELECT max(%I) FROM %s), 0) + 1, false)', "
                                "r.seq, r.attname, %1::regclass); "
-                               "END IF; END LOOP; END $siren$;")
+                               "END IF; END LOOP; END $mage$;")
                     .arg(literal(type, t))};
     case DbType::Sqlite:
         return {QStringLiteral("CREATE TABLE %1 AS SELECT * FROM %2;").arg(t, f)};

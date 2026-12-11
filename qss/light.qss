@@ -277,7 +277,7 @@ QMenuBar QMenu::indicator { width: 12px; height: 12px; left: 8px; }
 QMenuBar QMenu::indicator:checked { image: url(:/icons/menu-check-light.svg); }
 QMenuBar QMenu::indicator:checked:selected { image: url(:/icons/menu-check-selected.svg); }
 
-/* ---------- Siren について / 設定 ---------- */
+/* ---------- Mage について / 設定 ---------- */
 QLabel#aboutName { font-size: 22px; font-weight: 700; }
 QSpinBox {
     background-color: #ffffff;

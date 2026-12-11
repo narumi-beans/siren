@@ -38,7 +38,7 @@
 	<!-- macOS translates the application menu and the system dialogs only into the languages listed here. -->
 	<key>CFBundleLocalizations</key>
 	<array>
-${SIREN_BUNDLE_LOCALIZATIONS}	</array>
+${MAGE_BUNDLE_LOCALIZATIONS}	</array>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
 </dict>

@@ -4,8 +4,8 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>Siren について</source>
-        <translation>Siren 정보</translation>
+        <source>Mage について</source>
+        <translation>Mage 정보</translation>
     </message>
     <message>
         <source>バージョン %1</source>
@@ -139,8 +139,8 @@
         <translation>연결 목록</translation>
     </message>
     <message>
-        <source>Siren について</source>
-        <translation>Siren 정보</translation>
+        <source>Mage について</source>
+        <translation>Mage 정보</translation>
     </message>
     <message>
         <source>Qt について</source>
@@ -1016,8 +1016,8 @@ ERROR %4: %5
         <translation>라이선스</translation>
     </message>
     <message>
-        <source>Siren と、Siren に含まれるソフトウェアのライセンスです。</source>
-        <translation>Siren 및 Siren에 포함된 소프트웨어의 라이선스입니다.</translation>
+        <source>Mage と、Mage に含まれるソフトウェアのライセンスです。</source>
+        <translation>Mage 및 Mage에 포함된 소프트웨어의 라이선스입니다.</translation>
     </message>
 </context>
 <context>

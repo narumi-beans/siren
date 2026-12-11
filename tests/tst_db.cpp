@@ -1,5 +1,5 @@
 // Integration tests against a real server.
-// SIREN_TEST_MYSQL=host:port:user:password (skipped when unset).
+// MAGE_TEST_MYSQL=host:port:user:password (skipped when unset).
 #include "core/SqlText.h"
 #include "core/StructureEditModel.h"
 #include "core/TableStructure.h"
@@ -236,8 +236,8 @@ private:
     void resetTable(DbSession &side)
     {
         for (const QueryResult &r : runBatch(side,
-                                             {"CREATE DATABASE IF NOT EXISTS siren_test;", "DROP TABLE IF EXISTS siren_test.r;",
-                                              "CREATE TABLE siren_test.r (id INT AUTO_INCREMENT PRIMARY KEY, v INT);"},
+                                             {"CREATE DATABASE IF NOT EXISTS mage_test;", "DROP TABLE IF EXISTS mage_test.r;",
+                                              "CREATE TABLE mage_test.r (id INT AUTO_INCREMENT PRIMARY KEY, v INT);"},
                                              false))
             QVERIFY2(r.ok(), qPrintable(r.error));
     }
@@ -260,9 +260,9 @@ private:
 private slots:
     void initTestCase()
     {
-        const QStringList parts = qEnvironmentVariable("SIREN_TEST_MYSQL").split(':');
+        const QStringList parts = qEnvironmentVariable("MAGE_TEST_MYSQL").split(':');
         if (parts.size() < 4)
-            QSKIP("SIREN_TEST_MYSQL is not set");
+            QSKIP("MAGE_TEST_MYSQL is not set");
         m_config.id = "test";
         m_config.name = "test";
         m_config.host = parts[0];
@@ -281,17 +281,17 @@ private slots:
         QVERIFY(session.serverInfo().version.startsWith("MySQL ") || session.serverInfo().version.startsWith("MariaDB "));
 
         QList<QueryResult> setup;
-        session.execBatch({"CREATE DATABASE IF NOT EXISTS siren_test;",
-                           "DROP TABLE IF EXISTS siren_test.t;",
-                           "CREATE TABLE siren_test.t (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), b VARBINARY(4));",
-                           "INSERT INTO siren_test.t (name, b) VALUES ('日本語', X'00ff'), (NULL, NULL);"},
+        session.execBatch({"CREATE DATABASE IF NOT EXISTS mage_test;",
+                           "DROP TABLE IF EXISTS mage_test.t;",
+                           "CREATE TABLE mage_test.t (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), b VARBINARY(4));",
+                           "INSERT INTO mage_test.t (name, b) VALUES ('日本語', X'00ff'), (NULL, NULL);"},
                           false, this, [&](const QList<QueryResult> &r) { setup = r; });
         waitFor([&] { return !setup.isEmpty(); });
         for (const auto &r : setup)
             QVERIFY2(r.ok(), qPrintable(r.error));
 
         QueryResult select;
-        session.exec("SELECT id, name, b FROM siren_test.t ORDER BY id", this, [&](const QueryResult &r) { select = r; });
+        session.exec("SELECT id, name, b FROM mage_test.t ORDER BY id", this, [&](const QueryResult &r) { select = r; });
         waitFor([&] { return select.hasResultSet || !select.ok(); });
         QVERIFY2(select.ok(), qPrintable(select.error));
         QCOMPARE(select.columnNames(), QStringList({"id", "name", "b"}));
@@ -304,13 +304,13 @@ private slots:
         QVERIFY(!select.rows[1][1].isValid());
 
         QList<QueryResult> failing;
-        session.execBatch({"UPDATE siren_test.t SET name = 'x' WHERE id = 1;", "INSERT INTO nope VALUES (1);"}, true, this,
+        session.execBatch({"UPDATE mage_test.t SET name = 'x' WHERE id = 1;", "INSERT INTO nope VALUES (1);"}, true, this,
                           [&](const QList<QueryResult> &r) { failing = r; });
         waitFor([&] { return !failing.isEmpty(); });
         QCOMPARE(failing.last().sql, QString("ROLLBACK;"));
 
         QueryResult after;
-        session.exec("SELECT name FROM siren_test.t WHERE id = 1", this, [&](const QueryResult &r) { after = r; });
+        session.exec("SELECT name FROM mage_test.t WHERE id = 1", this, [&](const QueryResult &r) { after = r; });
         waitFor([&] { return after.hasResultSet; });
         QCOMPARE(after.rows[0][0].toString(), QString("日本語"));
     }
@@ -394,9 +394,9 @@ private slots:
         };
         const auto readStructure = [&] {
             TableStructure s;
-            const QueryResult ddl = run("SHOW CREATE TABLE siren_test.s1");
+            const QueryResult ddl = run("SHOW CREATE TABLE mage_test.s1");
             if (ddl.ok() && TableStructureSql::parseCreateTable(ddl.rows.value(0).value(1).toString(), &s))
-                TableStructureSql::applyColumnCharsets(&s, run(TableStructureSql::columnCharsetsQuery("siren_test", "s1")).rows);
+                TableStructureSql::applyColumnCharsets(&s, run(TableStructureSql::columnCharsetsQuery("mage_test", "s1")).rows);
             return s;
         };
         const auto describe = [](const TableStructure &s) {
@@ -410,10 +410,10 @@ private slots:
             return lines.join('\n');
         };
 
-        QVERIFY(run("CREATE DATABASE IF NOT EXISTS siren_test").ok());
-        QVERIFY(run("DROP TABLE IF EXISTS siren_test.s1").ok());
+        QVERIFY(run("CREATE DATABASE IF NOT EXISTS mage_test").ok());
+        QVERIFY(run("DROP TABLE IF EXISTS mage_test.s1").ok());
         const QueryResult created = run(
-            "CREATE TABLE siren_test.s1 ("
+            "CREATE TABLE mage_test.s1 ("
             " id INT UNSIGNED NOT NULL AUTO_INCREMENT,"
             " name VARCHAR(50) CHARACTER SET latin1 COLLATE latin1_bin NOT NULL DEFAULT 'it''s',"
             " email VARCHAR(100) DEFAULT NULL,"
@@ -541,7 +541,7 @@ private slots:
         };
 
         for (const Step &step : steps) {
-            model.setStructure({"siren_test", "s1"}, readStructure());
+            model.setStructure({"mage_test", "s1"}, readStructure());
             QVERIFY2(!model.original().columns.isEmpty(), step.name);
             step.stage();
             const QString sql = model.alterSql();
@@ -564,10 +564,10 @@ private slots:
             QCOMPARE(actual.columns, expected.columns);
 
             // What was just applied is the table now: nothing is left to do.
-            model.setStructure({"siren_test", "s1"}, actual);
+            model.setStructure({"mage_test", "s1"}, actual);
             QCOMPARE(model.alterSql(), QString());
         }
-        QVERIFY(run("DROP TABLE siren_test.s1").ok());
+        QVERIFY(run("DROP TABLE mage_test.s1").ok());
     }
 
     void backslashEscapesSurviveAServerWithNoBackslashEscapes()
@@ -590,7 +590,7 @@ private slots:
         QCOMPARE(openError(side), QString());
         resetTable(side);
         QCOMPARE(openError(session), QString());
-        QVERIFY(run(session, "USE siren_test").ok());
+        QVERIFY(run(session, "USE mage_test").ok());
         QVERIFY(run(session, "SET @v = 7").ok());
         QCOMPARE(scalar(session, "SELECT @v"), QString("7"));
         const quint64 oldId = session.connectionId();
@@ -602,8 +602,8 @@ private slots:
         QCOMPARE(reconnected.count(), 1);
         QCOMPARE(session.state(), DbSession::State::Open);
         QVERIFY(session.connectionId() != oldId);
-        QCOMPARE(session.database(), QString("siren_test"));
-        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("siren_test"));
+        QCOMPARE(session.database(), QString("mage_test"));
+        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("mage_test"));
         QCOMPARE(scalar(session, "SELECT COUNT(*) FROM r"), QString("1"));
         // The user variable lived in the old connection.
         const QueryResult variable = run(session, "SELECT @v");
@@ -650,12 +650,12 @@ private slots:
         QSignalSpy reconnected(&session, &DbSession::reconnected);
 
         relay.loseNextReply();
-        const QueryResult insert = run(session, "INSERT INTO siren_test.r (v) VALUES (1)");
+        const QueryResult insert = run(session, "INSERT INTO mage_test.r (v) VALUES (1)");
         QCOMPARE(insert.error, QString(kUnknown));
         QCOMPARE(insert.errorCode, 2013u);
-        QCOMPARE(scalar(side, "SELECT COUNT(*) FROM siren_test.r"), QString("1"));
+        QCOMPARE(scalar(side, "SELECT COUNT(*) FROM mage_test.r"), QString("1"));
         QCOMPARE(reconnected.count(), 1);
-        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM siren_test.r"), QString("1"));
+        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM mage_test.r"), QString("1"));
     }
 
     void transactionBatchThatLosesItsConnectionIsRolledBack()
@@ -664,7 +664,7 @@ private slots:
         QCOMPARE(openError(side), QString());
         resetTable(side);
         QCOMPARE(openError(session), QString());
-        QVERIFY(run(session, "USE siren_test").ok());
+        QVERIFY(run(session, "USE mage_test").ok());
         QSignalSpy reconnected(&session, &DbSession::reconnected);
 
         QList<QueryResult> results;
@@ -682,7 +682,7 @@ private slots:
         QCOMPARE(reconnected.count(), 1);
         QCOMPARE(session.state(), DbSession::State::Open);
         QCOMPARE(scalar(session, "SELECT COUNT(*) FROM r"), QString("0"));
-        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("siren_test"));
+        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("mage_test"));
 
         // Killed while idle: nothing of the batch was sent, so all of it runs on the new connection.
         kill(side, session.connectionId());
@@ -701,7 +701,7 @@ private slots:
         QCOMPARE(openError(session), QString());
 
         QList<QueryResult> results;
-        session.execBatch({"INSERT INTO siren_test.r (v) VALUES (1);", "DO SLEEP(20);", "INSERT INTO siren_test.r (v) VALUES (2);"},
+        session.execBatch({"INSERT INTO mage_test.r (v) VALUES (1);", "DO SLEEP(20);", "INSERT INTO mage_test.r (v) VALUES (2);"},
                           false, this, [&](const QList<QueryResult> &r) { results = r; });
         QTest::qWait(400);
         QVERIFY(run(side, QStringLiteral("KILL %1").arg(session.connectionId())).ok());
@@ -709,19 +709,19 @@ private slots:
         QCOMPARE(results.size(), 2);
         QCOMPARE(results[1].error, QString("実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。"
                                            "これ以降の文は実行されていません。"));
-        QCOMPARE(scalar(session, "SELECT GROUP_CONCAT(v) FROM siren_test.r"), QString("1"));
+        QCOMPARE(scalar(session, "SELECT GROUP_CONCAT(v) FROM mage_test.r"), QString("1"));
     }
 
     void reconnectWithoutTheDroppedDatabase()
     {
         DbSession side(m_config), session(m_config);
         QCOMPARE(openError(side), QString());
-        QVERIFY(run(side, "CREATE DATABASE IF NOT EXISTS siren_gone").ok());
+        QVERIFY(run(side, "CREATE DATABASE IF NOT EXISTS mage_gone").ok());
         QCOMPARE(openError(session), QString());
-        QVERIFY(run(session, "USE siren_gone").ok());
-        QCOMPARE(session.database(), QString("siren_gone"));
+        QVERIFY(run(session, "USE mage_gone").ok());
+        QCOMPARE(session.database(), QString("mage_gone"));
 
-        QVERIFY(run(side, "DROP DATABASE siren_gone").ok());
+        QVERIFY(run(side, "DROP DATABASE mage_gone").ok());
         kill(side, session.connectionId());
         const QueryResult r = run(session, "SELECT DATABASE()");
         QVERIFY2(r.ok(), qPrintable(r.error));
@@ -765,12 +765,12 @@ private slots:
     {
         DbSession session(m_config);
         QCOMPARE(openError(session), QString());
-        QStringList setup{"CREATE DATABASE IF NOT EXISTS siren_test;", "DROP TABLE IF EXISTS siren_test.n;",
-                          "CREATE TABLE siren_test.n (id INT PRIMARY KEY);"};
+        QStringList setup{"CREATE DATABASE IF NOT EXISTS mage_test;", "DROP TABLE IF EXISTS mage_test.n;",
+                          "CREATE TABLE mage_test.n (id INT PRIMARY KEY);"};
         QStringList values;
         for (int i = 1; i <= 25; ++i)
             values << QStringLiteral("(%1)").arg(i);
-        setup << "INSERT INTO siren_test.n VALUES " + values.join(',') + ";";
+        setup << "INSERT INTO mage_test.n VALUES " + values.join(',') + ";";
         for (const QueryResult &r : runBatch(session, setup, false))
             QVERIFY2(r.ok(), qPrintable(r.error));
 
@@ -782,19 +782,19 @@ private slots:
             return results.value(0);
         };
 
-        const QueryResult cut = limited("SELECT id FROM siren_test.n ORDER BY id", 10);
+        const QueryResult cut = limited("SELECT id FROM mage_test.n ORDER BY id", 10);
         QVERIFY2(cut.ok(), qPrintable(cut.error));
         QVERIFY(cut.truncated);
         QCOMPARE(cut.rows.size(), 10);
         QCOMPARE(cut.rows.first()[0].toString(), QString("1"));
         QCOMPARE(cut.rows.last()[0].toString(), QString("10"));
-        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM siren_test.n"), QString("25"));
+        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM mage_test.n"), QString("25"));
 
-        const QueryResult exact = limited("SELECT id FROM siren_test.n ORDER BY id", 25);
+        const QueryResult exact = limited("SELECT id FROM mage_test.n ORDER BY id", 25);
         QVERIFY(!exact.truncated);
         QCOMPARE(exact.rows.size(), 25);
-        QVERIFY(!limited("SELECT id FROM siren_test.n", 26).truncated);
-        QCOMPARE(run(session, "SELECT id FROM siren_test.n").rows.size(), 25);
+        QVERIFY(!limited("SELECT id FROM mage_test.n", 26).truncated);
+        QCOMPARE(run(session, "SELECT id FROM mage_test.n").rows.size(), 25);
 
         // 390,625 rows: too many to read out, so the statement is killed from a second
         // connection. The kill must never reach the statement that follows.
@@ -802,7 +802,7 @@ private slots:
             QElapsedTimer timer;
             timer.start();
             const QueryResult big =
-                limited("SELECT a.id FROM siren_test.n a, siren_test.n b, siren_test.n c, siren_test.n d", 10);
+                limited("SELECT a.id FROM mage_test.n a, mage_test.n b, mage_test.n c, mage_test.n d", 10);
             QVERIFY2(big.ok(), qPrintable(big.error));
             QVERIFY(big.truncated);
             QCOMPARE(big.rows.size(), 10);
@@ -817,26 +817,26 @@ private slots:
         QCOMPARE(openError(session), QString());
         for (const QueryResult &r :
              runBatch(session,
-                      {"CREATE DATABASE IF NOT EXISTS siren_test;", "DROP TABLE IF EXISTS siren_test.e;",
-                       "CREATE TABLE siren_test.e (id INT PRIMARY KEY, name VARCHAR(20), b VARBINARY(4));",
-                       "INSERT INTO siren_test.e VALUES (1, 'a,\"b\"', X'00ff'), (2, NULL, NULL);",
-                       "DROP TABLE IF EXISTS siren_test.empty_e;", "CREATE TABLE siren_test.empty_e (id INT, v TEXT);"},
+                      {"CREATE DATABASE IF NOT EXISTS mage_test;", "DROP TABLE IF EXISTS mage_test.e;",
+                       "CREATE TABLE mage_test.e (id INT PRIMARY KEY, name VARCHAR(20), b VARBINARY(4));",
+                       "INSERT INTO mage_test.e VALUES (1, 'a,\"b\"', X'00ff'), (2, NULL, NULL);",
+                       "DROP TABLE IF EXISTS mage_test.empty_e;", "CREATE TABLE mage_test.empty_e (id INT, v TEXT);"},
                       false))
             QVERIFY2(r.ok(), qPrintable(r.error));
 
         QTemporaryDir dir;
-        const QList<DataTransfer::RowExport> csv{{"e", "SELECT * FROM siren_test.e ORDER BY id", dir.filePath("e.csv")},
-                                                 {"empty_e", "SELECT * FROM siren_test.empty_e", dir.filePath("empty.csv")}};
+        const QList<DataTransfer::RowExport> csv{{"e", "SELECT * FROM mage_test.e ORDER BY id", dir.filePath("e.csv")},
+                                                 {"empty_e", "SELECT * FROM mage_test.empty_e", dir.filePath("empty.csv")}};
         QCOMPARE(runTask(session, [=](DbClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Csv, csv); }),
                  QString());
         QCOMPARE(fileBytes(dir.filePath("e.csv")), QByteArray("id,name,b\n1,\"a,\"\"b\"\"\",0x00FF\n2,,\n"));
         QCOMPARE(fileBytes(dir.filePath("empty.csv")), QByteArray("id,v\n"));
 
-        const QList<DataTransfer::RowExport> json{{"e", "SELECT * FROM siren_test.e ORDER BY id", dir.filePath("e.json")},
-                                                  {"missing", "SELECT * FROM siren_test.no_such_table", dir.filePath("no.json")},
-                                                  {"empty_e", "SELECT * FROM siren_test.empty_e", dir.filePath("empty.json")}};
+        const QList<DataTransfer::RowExport> json{{"e", "SELECT * FROM mage_test.e ORDER BY id", dir.filePath("e.json")},
+                                                  {"missing", "SELECT * FROM mage_test.no_such_table", dir.filePath("no.json")},
+                                                  {"empty_e", "SELECT * FROM mage_test.empty_e", dir.filePath("empty.json")}};
         QCOMPARE(runTask(session, [=](DbClient &c, DbTask &t) { return DataTransfer::exportRows(c, t, RowFormat::Json, json); }),
-                 QString("missing: Table 'siren_test.no_such_table' doesn't exist"));
+                 QString("missing: Table 'mage_test.no_such_table' doesn't exist"));
         QCOMPARE(fileBytes(dir.filePath("e.json")),
                  QByteArray("[\n    {\n        \"id\": 1,\n        \"name\": \"a,\\\"b\\\"\",\n        \"b\": \"0x00FF\"\n    },\n"
                             "    {\n        \"id\": 2,\n        \"name\": null,\n        \"b\": null\n    }\n]\n"));
@@ -848,7 +848,7 @@ private slots:
     {
         DbSession session(m_config);
         QCOMPARE(openError(session), QString());
-        QVERIFY(run(session, "CREATE DATABASE IF NOT EXISTS siren_test").ok());
+        QVERIFY(run(session, "CREATE DATABASE IF NOT EXISTS mage_test").ok());
         // 100 million rows if nobody stops it.
         const QString sql = "WITH d AS (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 "
                             "UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) "
@@ -882,9 +882,9 @@ private slots:
         DbSession session(m_config);
         QCOMPARE(openError(session), QString());
         const QStringList setup{
-            "DROP DATABASE IF EXISTS siren_dump_src;",
-            "CREATE DATABASE siren_dump_src CHARACTER SET utf8mb4;",
-            "USE siren_dump_src;",
+            "DROP DATABASE IF EXISTS mage_dump_src;",
+            "CREATE DATABASE mage_dump_src CHARACTER SET utf8mb4;",
+            "USE mage_dump_src;",
             "SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';",
             "SET FOREIGN_KEY_CHECKS = 0;",
             "CREATE TABLE nasty (id INT AUTO_INCREMENT PRIMARY KEY, txt TEXT, bin VARBINARY(16), bits BIT(10), js JSON, "
@@ -906,13 +906,13 @@ private slots:
             "CREATE VIEW v_a AS SELECT id FROM v_b;",
             "CREATE FUNCTION f_twice(x INT) RETURNS INT DETERMINISTIC RETURN x * 2;",
             "CREATE PROCEDURE p_count() BEGIN SELECT COUNT(*) FROM nasty; END;",
-            "DROP DATABASE IF EXISTS siren_dump_dst;",
-            "CREATE DATABASE siren_dump_dst CHARACTER SET utf8mb4;",
+            "DROP DATABASE IF EXISTS mage_dump_dst;",
+            "CREATE DATABASE mage_dump_dst CHARACTER SET utf8mb4;",
         };
         for (const QueryResult &r : runBatch(session, setup, false))
             QVERIFY2(r.ok(), qPrintable(r.sql + ": " + r.error));
         QVERIFY(run(session, "SET SESSION sql_mode = DEFAULT").ok());
-        const QStringList source = fingerprint(session, "siren_dump_src");
+        const QStringList source = fingerprint(session, "mage_dump_src");
         QCOMPARE(source.size(), 4);
         QCOMPARE(source[1], QString("1|NULL|NULL|NULL|NULL|NULL|2024-01-02|NULL|NULL|NULL|NULL|NULL|NULL"));
         QCOMPARE(source[2], QString("2|||0|[]|-0.000001|9999-12-31|1000-01-01 00:00:00|2038-01-19 03:14:07|-1e308|4|g2|2"));
@@ -923,9 +923,9 @@ private slots:
 
         QTemporaryDir dir;
         const QString path = dir.filePath("dump.sql");
-        QCOMPARE(dumpTo(session, "siren_dump_src", {}, path), QString());
+        QCOMPARE(dumpTo(session, "mage_dump_src", {}, path), QString());
         const QByteArray dump = fileBytes(path);
-        QVERIFY(dump.startsWith("-- Siren SQL dump\n-- Database: siren_dump_src\n-- Server: test server\n"));
+        QVERIFY(dump.startsWith("-- Mage SQL dump\n-- Database: mage_dump_src\n-- Server: test server\n"));
         QVERIFY(dump.contains("\nDROP TABLE IF EXISTS `nasty`;\nCREATE TABLE `nasty` (\n"));
         // Generated columns are not in the INSERT.
         QVERIFY(dump.contains("\nINSERT INTO `nasty` (`id`, `txt`, `bin`, `bits`, `js`, `dec_v`, `d`, `dt`, `ts`, `f`, `parent_id`) VALUES\n(0,'it\\'s \"q\" \\\\ back\\nline\\r\t\\0\\Z日本語\U0001F600;',0x00FF27225C0A1A,0x0201,"));
@@ -938,32 +938,32 @@ private slots:
         QVERIFY(dump.indexOf("-- Routines") < dump.indexOf("-- Views"));
 
         qint64 statements = 0;
-        QCOMPARE(importInto(session, "siren_dump_dst", path, &statements), QString());
+        QCOMPARE(importInto(session, "mage_dump_dst", path, &statements), QString());
         QVERIFY(statements > 20);
-        QCOMPARE(fingerprint(session, "siren_dump_dst"), source);
-        const QueryResult checksums = run(session, "CHECKSUM TABLE siren_dump_src.nasty, siren_dump_dst.nasty, "
-                                                   "siren_dump_src.zz_parent, siren_dump_dst.zz_parent");
+        QCOMPARE(fingerprint(session, "mage_dump_dst"), source);
+        const QueryResult checksums = run(session, "CHECKSUM TABLE mage_dump_src.nasty, mage_dump_dst.nasty, "
+                                                   "mage_dump_src.zz_parent, mage_dump_dst.zz_parent");
         QCOMPARE(checksums.rows.size(), 4);
         QCOMPARE(checksums.rows[0][1].toString(), checksums.rows[1][1].toString());
         QCOMPARE(checksums.rows[2][1].toString(), checksums.rows[3][1].toString());
-        verifyDumpedObjects(session, "siren_dump_dst");
+        verifyDumpedObjects(session, "mage_dump_dst");
         // The import ran on a connection of its own: this session kept its settings.
         QCOMPARE(scalar(session, "SELECT @@FOREIGN_KEY_CHECKS"), QString("1"));
-        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("siren_dump_src"));
+        QCOMPARE(scalar(session, "SELECT DATABASE()"), QString("mage_dump_src"));
 
         // Importing the same file again replaces everything instead of failing.
-        QCOMPARE(importInto(session, "siren_dump_dst", path), QString());
-        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM siren_dump_dst.nasty"), QString("4"));
+        QCOMPARE(importInto(session, "mage_dump_dst", path), QString());
+        QCOMPARE(scalar(session, "SELECT COUNT(*) FROM mage_dump_dst.nasty"), QString("4"));
 
         // Chosen objects only: no routines, nothing of the other table.
         const QString partial = dir.filePath("partial.sql");
-        QCOMPARE(dumpTo(session, "siren_dump_src", {"zz_parent", "v_b"}, partial), QString());
+        QCOMPARE(dumpTo(session, "mage_dump_src", {"zz_parent", "v_b"}, partial), QString());
         const QByteArray partialDump = fileBytes(partial);
         QVERIFY(partialDump.contains("INSERT INTO `zz_parent` (`id`) VALUES\n(1),\n(2);\n"));
         QVERIFY(partialDump.contains("DROP VIEW IF EXISTS `v_b`;"));
         QVERIFY(!partialDump.contains("`nasty` ("));
         QVERIFY(!partialDump.contains("PROCEDURE"));
-        QCOMPARE(dumpTo(session, "siren_dump_src", {"no_such"}, dir.filePath("none.sql")), QString("no_such が見つかりません。"));
+        QCOMPARE(dumpTo(session, "mage_dump_src", {"no_such"}, dir.filePath("none.sql")), QString("no_such が見つかりません。"));
         QVERIFY(!QFile::exists(dir.filePath("none.sql")));
     }
 
@@ -971,7 +971,7 @@ private slots:
     {
         DbSession session(m_config);
         QCOMPARE(openError(session), QString());
-        for (const QueryResult &r : runBatch(session, {"DROP DATABASE IF EXISTS siren_imp;", "CREATE DATABASE siren_imp;"}, false))
+        for (const QueryResult &r : runBatch(session, {"DROP DATABASE IF EXISTS mage_imp;", "CREATE DATABASE mage_imp;"}, false))
             QVERIFY2(r.ok(), qPrintable(r.error));
         QTemporaryDir dir;
         const QString path = dir.filePath("bad.sql");
@@ -985,18 +985,18 @@ private slots:
                    "INSERT INTO a VALUES (3);\n");
         file.close();
         qint64 statements = 0;
-        QCOMPARE(importInto(session, "siren_imp", path, &statements),
+        QCOMPARE(importInto(session, "mage_imp", path, &statements),
                  QString("3 番目の文（5 行目）でエラーが発生しました。それより前の 2 文は実行済みです。\n\n"
-                         "ERROR 1146: Table 'siren_imp.missing_table' doesn't exist\n\n"
+                         "ERROR 1146: Table 'mage_imp.missing_table' doesn't exist\n\n"
                          "INSERT INTO\n  missing_table VALUES (2)"));
         QCOMPARE(statements, qint64(2));
-        QCOMPARE(scalar(session, "SELECT GROUP_CONCAT(id) FROM siren_imp.a"), QString("1"));
-        QVERIFY(importInto(session, "siren_imp", dir.filePath("absent.sql")).endsWith("No such file or directory"));
+        QCOMPARE(scalar(session, "SELECT GROUP_CONCAT(id) FROM mage_imp.a"), QString("1"));
+        QVERIFY(importInto(session, "mage_imp", dir.filePath("absent.sql")).endsWith("No such file or directory"));
     }
 
     // tests/data/mysqldump-8.4.sql is the output of the real tool for the database
     // sqlDumpRoundTrip creates:
-    //   mysqldump --routines --triggers siren_dump_src
+    //   mysqldump --routines --triggers mage_dump_src
     // Binary columns are raw bytes in it, routines sit between DELIMITER lines and
     // everything is wrapped in /*!NNNNN ... */.
     void importsARealMysqldumpFile()
@@ -1005,24 +1005,24 @@ private slots:
         QVERIFY2(!path.isEmpty(), "tests/data/mysqldump-8.4.sql not found");
         DbSession session(m_config);
         QCOMPARE(openError(session), QString());
-        for (const QueryResult &r : runBatch(session, {"DROP DATABASE IF EXISTS siren_dump_md;", "CREATE DATABASE siren_dump_md;"}, false))
+        for (const QueryResult &r : runBatch(session, {"DROP DATABASE IF EXISTS mage_dump_md;", "CREATE DATABASE mage_dump_md;"}, false))
             QVERIFY2(r.ok(), qPrintable(r.error));
-        QCOMPARE(importInto(session, "siren_dump_md", path), QString());
-        const QStringList rows = fingerprint(session, "siren_dump_md");
+        QCOMPARE(importInto(session, "mage_dump_md", path), QString());
+        const QStringList rows = fingerprint(session, "mage_dump_md");
         QCOMPARE(rows.size(), 4);
         QVERIFY2(rows[0].startsWith("0|6974277320227122205C206261636B0A6C696E650D09001AE697A5E69CACE8AA9EF09F98803B|00FF27225C0A1A|201|"),
                  qPrintable(rows[0]));
         QCOMPARE(rows[2], QString("2|||0|[]|-0.000001|9999-12-31|1000-01-01 00:00:00|2038-01-19 03:14:07|-1e308|4|g2|2"));
-        verifyDumpedObjects(session, "siren_dump_md");
+        verifyDumpedObjects(session, "mage_dump_md");
     }
 
-    // SIREN_BENCH_EXPORT=streamed|in-memory with SIREN_BENCH_BIG: exports that table as CSV
+    // MAGE_BENCH_EXPORT=streamed|in-memory with MAGE_BENCH_BIG: exports that table as CSV
     // either through DataTransfer or the way exports worked before it (whole result in
     // memory, then one string). Run under /usr/bin/time -l for the peak memory.
     void benchExport()
     {
-        const QString table = qEnvironmentVariable("SIREN_BENCH_BIG");
-        const QString mode = qEnvironmentVariable("SIREN_BENCH_EXPORT");
+        const QString table = qEnvironmentVariable("MAGE_BENCH_BIG");
+        const QString mode = qEnvironmentVariable("MAGE_BENCH_EXPORT");
         if (table.isEmpty() || mode.isEmpty())
             return;
         QTemporaryDir dir;
@@ -1052,12 +1052,12 @@ private slots:
         qInfo().noquote() << mode << "export:" << timer.elapsed() << "ms," << QFileInfo(path).size() << "bytes";
     }
 
-    // SIREN_BENCH_BIG=<db.table with about two million rows>: prints how long it takes to
+    // MAGE_BENCH_BIG=<db.table with about two million rows>: prints how long it takes to
     // stop reading that table after 10,000 rows and to get the connection back.
     void benchStopReadingEarly()
     {
         // Not a skip: a measurement nobody asked for is not a test that did not run.
-        const QString table = qEnvironmentVariable("SIREN_BENCH_BIG");
+        const QString table = qEnvironmentVariable("MAGE_BENCH_BIG");
         if (table.isEmpty())
             return;
         MySqlClient client;
@@ -1125,14 +1125,14 @@ private slots:
         QCOMPARE(tls.startsWith("TLSv1."), encrypted);
     }
 
-    // SIREN_TEST_MYSQL_CA: the server's ca.pem (docker exec <container> cat /var/lib/mysql/ca.pem).
+    // MAGE_TEST_MYSQL_CA: the server's ca.pem (docker exec <container> cat /var/lib/mysql/ca.pem).
     void sslVerifiesAgainstTheGivenCa()
     {
         if (!serverIsLocal())
             QSKIP("This case connects to 127.0.0.1, which only reaches a server on this machine");
-        const QString ca = qEnvironmentVariable("SIREN_TEST_MYSQL_CA");
+        const QString ca = qEnvironmentVariable("MAGE_TEST_MYSQL_CA");
         if (ca.isEmpty())
-            QSKIP("SIREN_TEST_MYSQL_CA is not set");
+            QSKIP("MAGE_TEST_MYSQL_CA is not set");
         QString tls;
         QCOMPARE(openError(withSsl(SslMode::VerifyCa, "127.0.0.1", ca), &tls), QString());
         QVERIFY2(tls.startsWith("TLSv1."), qPrintable(tls));

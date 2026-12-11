@@ -1,12 +1,12 @@
 # Flatpak manifest. Build and install it locally:
 #   flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-#       build-flatpak packaging/flatpak/io.github.narumi_beans.Siren.yml
+#       build-flatpak packaging/flatpak/io.github.narumi_beans.Mage.yml
 # docs/RELEASING.md lists what changes in the copy that goes to Flathub.
-app-id: io.github.narumi_beans.Siren
+app-id: io.github.narumi_beans.Mage
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
-command: siren
+command: mage
 
 finish-args:
   # MySQL servers and SSH hosts.
@@ -26,18 +26,18 @@ finish-args:
   - --filesystem=~/.ssh/known_hosts
 
 modules:
-  - name: siren
+  - name: mage
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
-      - -DSIREN_BUILD_TESTS=OFF
+      - -DMAGE_BUILD_TESTS=OFF
       # The build has no network. Every FetchContent dependency of CMakeLists.txt needs a
       # source below and a FETCHCONTENT_SOURCE_DIR_<NAME> option here.
       - -DFETCHCONTENT_FULLY_DISCONNECTED=ON
-      - -DFETCHCONTENT_SOURCE_DIR_MARIADB_CONNECTOR_C=/run/build/siren/deps/mariadb-connector-c
-      - -DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=/run/build/siren/deps/qtkeychain
+      - -DFETCHCONTENT_SOURCE_DIR_MARIADB_CONNECTOR_C=/run/build/mage/deps/mariadb-connector-c
+      - -DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=/run/build/mage/deps/qtkeychain
       # FreeTDS is built from a git checkout it makes itself, which needs the network.
-      - -DSIREN_SQLSERVER=OFF
+      - -DMAGE_SQLSERVER=OFF
     sources:
       - type: dir
         path: ../..

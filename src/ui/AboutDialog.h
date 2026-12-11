@@ -7,14 +7,14 @@
 
 class QPlainTextEdit;
 
-// Siren について.
+// Mage について.
 class AboutDialog : public QDialog {
     Q_OBJECT
 public:
     explicit AboutDialog(QWidget *parent = nullptr);
 };
 
-// ライセンス: the licences of everything a Siren binary ships, from :/licenses/components.json.
+// ライセンス: the licences of everything a Mage binary ships, from :/licenses/components.json.
 class LicensesDialog : public QDialog {
     Q_OBJECT
 public:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: check_translations.py [code ...]  (all languages when none is given)
 
-Fails when a translation in i18n/siren_<code>.ts would show a broken or untranslated string.
+Fails when a translation in i18n/mage_<code>.ts would show a broken or untranslated string.
 
 Checked per message: it is finished and non-empty, it keeps the source's %1-style
 placeholders and HTML tags, it keeps a trailing ellipsis or colon, and it contains
@@ -42,7 +42,7 @@ def problems(source, translation, unfinished):
 def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "i18n")
     codes = sys.argv[1:]
-    files = [os.path.join(root, f"siren_{c}.ts") for c in codes] if codes else sorted(glob.glob(os.path.join(root, "siren_*.ts")))
+    files = [os.path.join(root, f"mage_{c}.ts") for c in codes] if codes else sorted(glob.glob(os.path.join(root, "mage_*.ts")))
     if not files:
         print("no .ts files found", file=sys.stderr)
         return 1

@@ -7,7 +7,7 @@
 class QCoreApplication;
 
 // The UI strings in the source are Japanese. Every other language is a translation
-// in i18n/siren_<code>.ts, compiled into the binary under :/i18n.
+// in i18n/mage_<code>.ts, compiled into the binary under :/i18n.
 namespace Translations {
 
 struct Language {

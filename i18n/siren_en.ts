@@ -4,8 +4,8 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <source>Siren について</source>
-        <translation>About Siren</translation>
+        <source>Mage について</source>
+        <translation>About Mage</translation>
     </message>
     <message>
         <source>バージョン %1</source>
@@ -139,8 +139,8 @@
         <translation>Connections</translation>
     </message>
     <message>
-        <source>Siren について</source>
-        <translation>About Siren</translation>
+        <source>Mage について</source>
+        <translation>About Mage</translation>
     </message>
     <message>
         <source>Qt について</source>
@@ -1016,8 +1016,8 @@ Updated: %8</translation>
         <translation>Licenses</translation>
     </message>
     <message>
-        <source>Siren と、Siren に含まれるソフトウェアのライセンスです。</source>
-        <translation>Licenses for Siren and the software it includes.</translation>
+        <source>Mage と、Mage に含まれるソフトウェアのライセンスです。</source>
+        <translation>Licenses for Mage and the software it includes.</translation>
     </message>
 </context>
 <context>
@@ -2073,7 +2073,7 @@ TLS: %2</translation>
         <source>表示しているのは結果の先頭 %L1 行だけです。
 すべての行を書き出すには、次の文をもう一度実行します。</source>
         <translation>Only the first %L1 rows of the result are shown.
-To export every row, Siren runs this statement again.</translation>
+To export every row, Mage runs this statement again.</translation>
     </message>
     <message>
         <source>再実行してすべて書き出す</source>

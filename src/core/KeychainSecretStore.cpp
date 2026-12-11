@@ -22,7 +22,7 @@ QKeychain::Error runJob(QKeychain::Job &job, QString *error)
     return job.error();
 }
 
-const QString kProbeKey = QStringLiteral("siren-probe");
+const QString kProbeKey = QStringLiteral("mage-probe");
 
 } // namespace
 

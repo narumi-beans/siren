@@ -1,6 +1,6 @@
 #!/bin/sh
-# Fails unless Siren.app is self-contained, validly signed and able to start.
-#   verify-bundle.sh <Siren.app>
+# Fails unless Mage.app is self-contained, validly signed and able to start.
+#   verify-bundle.sh <Mage.app>
 set -eu
 
 app=$1
@@ -33,10 +33,10 @@ echo "ok   $(wc -l < "$list" | tr -d ' ') Mach-O files, none refers outside the 
 codesign --verify --deep --strict "$app"
 echo "ok   codesign --verify --deep --strict"
 
-binary="$app/Contents/MacOS/Siren"
+binary="$app/Contents/MacOS/Mage"
 version=$(QT_QPA_PLATFORM=offscreen "$binary" --version)
 case $version in
-    "Siren "[0-9]*) echo "ok   --version prints '$version'" ;;
+    "Mage "[0-9]*) echo "ok   --version prints '$version'" ;;
     *) echo "FAIL --version printed '$version'"; exit 1 ;;
 esac
 

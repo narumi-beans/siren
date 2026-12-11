@@ -1,5 +1,5 @@
-// Exercises the real OS credential store under the service "SirenTest-keychain".
-// Runs only with SIREN_TEST_KEYCHAIN=1 (it may show an OS prompt).
+// Exercises the real OS credential store under the service "MageTest-keychain".
+// Runs only with MAGE_TEST_KEYCHAIN=1 (it may show an OS prompt).
 #include "core/ConnectionStore.h"
 #include "core/KeychainSecretStore.h"
 
@@ -11,8 +11,8 @@ class TestKeychain : public QObject {
 private slots:
     void initTestCase()
     {
-        if (qEnvironmentVariable("SIREN_TEST_KEYCHAIN") != QLatin1String("1"))
-            QSKIP("SIREN_TEST_KEYCHAIN is not 1");
+        if (qEnvironmentVariable("MAGE_TEST_KEYCHAIN") != QLatin1String("1"))
+            QSKIP("MAGE_TEST_KEYCHAIN is not 1");
     }
 
     void cleanup() { m_os.remove(m_id, nullptr); }
@@ -72,7 +72,7 @@ private slots:
     }
 
 private:
-    KeychainSecretStore m_os{QStringLiteral("SirenTest-keychain")};
+    KeychainSecretStore m_os{QStringLiteral("MageTest-keychain")};
     const QString m_id = QStringLiteral("tst-keychain-connection");
 };
 

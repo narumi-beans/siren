@@ -9,7 +9,7 @@
 #include <QTemporaryFile>
 #include <cstring>
 
-#ifdef SIREN_HAVE_SQLSERVER
+#ifdef MAGE_HAVE_SQLSERVER
 #include <sybfront.h>
 #include <sybdb.h>
 #include <mutex>
@@ -25,7 +25,7 @@ constexpr int kErrInvalidColumn = 207;
 constexpr int kErrCannotOpenDatabase = 4060;
 constexpr int kIdleProbeMs = 5000;
 
-#ifdef SIREN_HAVE_SQLSERVER
+#ifdef MAGE_HAVE_SQLSERVER
 
 // What the DB-Library callbacks saw during one call. They are process-wide, so each thread
 // points them at its own sink while it is inside the library.
@@ -194,12 +194,12 @@ QVariant cellOf(DBPROCESS *proc, int column, int type, int scale)
     return QString::fromUtf8(buffer, written).trimmed();
 }
 
-#endif  // SIREN_HAVE_SQLSERVER
+#endif  // MAGE_HAVE_SQLSERVER
 
 } // namespace
 
 struct SqlServerClient::Handle {
-#ifdef SIREN_HAVE_SQLSERVER
+#ifdef MAGE_HAVE_SQLSERVER
     DBPROCESS *proc = nullptr;
 #endif
 };
@@ -213,14 +213,14 @@ SqlServerClient::~SqlServerClient()
 
 QString SqlServerClient::clientLibrary()
 {
-#ifdef SIREN_HAVE_SQLSERVER
+#ifdef MAGE_HAVE_SQLSERVER
     return QStringLiteral("FreeTDS ") + QString::fromLatin1(dbversion()).remove(QStringLiteral("DB-Library version ")).section(QLatin1Char(' '), 0, 0);
 #else
     return {};
 #endif
 }
 
-#ifndef SIREN_HAVE_SQLSERVER
+#ifndef MAGE_HAVE_SQLSERVER
 
 bool SqlServerClient::connect(const ConnectTarget &, QString *error, ErrorKind *)
 {
@@ -268,7 +268,7 @@ bool SqlServerClient::connect(const ConnectTarget &target, QString *error, Error
     const QByteArray database = target.database.toUtf8();
     DBSETLUSER(login, user.constData());
     DBSETLPWD(login, password.constData());
-    DBSETLAPP(login, "Siren");
+    DBSETLAPP(login, "Mage");
     DBSETLCHARSET(login, "UTF-8");
     DBSETLVERSION(login, DBVERSION_74);
     if (!database.isEmpty())
@@ -507,4 +507,4 @@ QueryResult SqlServerClient::queryBytes(const QByteArray &sql, const Fetch &fetc
     return finish();
 }
 
-#endif  // SIREN_HAVE_SQLSERVER
+#endif  // MAGE_HAVE_SQLSERVER

@@ -27,7 +27,7 @@
     <file alias="icons/sun.svg">../resources/icons/sun.svg</file>
     <file alias="icons/table.svg">../resources/icons/table.svg</file>
     <file alias="icons/trash.svg">../resources/icons/trash.svg</file>
-    <file alias="app/icon.png">platform/siren-256.png</file>
+    <file alias="app/icon.png">platform/mage-256.png</file>
     <file alias="licenses/components.json">../licenses/components.json</file>
     <file alias="licenses/LICENSE">../LICENSE</file>
     <file alias="licenses/Qt-LGPL-3.0-only.txt">../licenses/Qt-LGPL-3.0-only.txt</file>

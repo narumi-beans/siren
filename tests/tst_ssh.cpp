@@ -1,6 +1,6 @@
 // Integration tests for the SSH tunnel against a real SSH server (ci/ssh-test-env.sh up).
-// SIREN_TEST_SSH=sshHost:sshPort:sshUser:sshPassword:keyPath:remoteMysqlHost:remoteMysqlPort
-// SIREN_TEST_MYSQL=host:port:user:password (only user/password are used here)
+// MAGE_TEST_SSH=sshHost:sshPort:sshUser:sshPassword:keyPath:remoteMysqlHost:remoteMysqlPort
+// MAGE_TEST_MYSQL=host:port:user:password (only user/password are used here)
 // Skipped when either is unset or when no ssh client is installed.
 #include "db/DbSession.h"
 #include "db/SshTunnel.h"
@@ -63,10 +63,10 @@ private:
 private slots:
     void initTestCase()
     {
-        const QStringList ssh = qEnvironmentVariable("SIREN_TEST_SSH").split(':');
-        const QStringList mysql = qEnvironmentVariable("SIREN_TEST_MYSQL").split(':');
+        const QStringList ssh = qEnvironmentVariable("MAGE_TEST_SSH").split(':');
+        const QStringList mysql = qEnvironmentVariable("MAGE_TEST_MYSQL").split(':');
         if (ssh.size() != 7 || mysql.size() < 4)
-            QSKIP("SIREN_TEST_SSH or SIREN_TEST_MYSQL is not set");
+            QSKIP("MAGE_TEST_SSH or MAGE_TEST_MYSQL is not set");
         if (SshTunnel::sshExecutable().isEmpty())
             QSKIP("ssh client not found");
 

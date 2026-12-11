@@ -1,6 +1,6 @@
-// SQL Server end to end: SqlServerClient through DbSession, with the SQL Siren writes itself.
-// SIREN_TEST_SQLSERVER=host:port:user:password[:database] (skipped when unset). The tests work in
-// the schemas siren_ms and siren_ms2, which they drop and create.
+// SQL Server end to end: SqlServerClient through DbSession, with the SQL Mage writes itself.
+// MAGE_TEST_SQLSERVER=host:port:user:password[:database] (skipped when unset). The tests work in
+// the schemas mage_ms and mage_ms2, which they drop and create.
 
 #include "core/Filter.h"
 #include "core/RowFormat.h"
@@ -72,16 +72,16 @@ private:
 
     static QStringList teardown()
     {
-        return {"DROP VIEW IF EXISTS siren_ms.named;", "DROP FUNCTION IF EXISTS siren_ms.twice;",
-                "DROP TABLE IF EXISTS siren_ms.users;", "DROP TABLE IF EXISTS siren_ms.notes;",
-                "DROP TABLE IF EXISTS siren_ms.users_copy;", "DROP TABLE IF EXISTS siren_ms.people;",
-                "DROP TABLE IF EXISTS siren_ms.new_table;", "DROP VIEW IF EXISTS siren_ms.new_view;",
-                "DROP FUNCTION IF EXISTS siren_ms.new_function;", "DROP TABLE IF EXISTS siren_ms2.other;",
-                "DROP TABLE IF EXISTS siren_ms2.users;", "DROP SCHEMA IF EXISTS siren_ms;", "DROP SCHEMA IF EXISTS siren_ms2;",
-                "DROP SCHEMA IF EXISTS siren_ms3;"};
+        return {"DROP VIEW IF EXISTS mage_ms.named;", "DROP FUNCTION IF EXISTS mage_ms.twice;",
+                "DROP TABLE IF EXISTS mage_ms.users;", "DROP TABLE IF EXISTS mage_ms.notes;",
+                "DROP TABLE IF EXISTS mage_ms.users_copy;", "DROP TABLE IF EXISTS mage_ms.people;",
+                "DROP TABLE IF EXISTS mage_ms.new_table;", "DROP VIEW IF EXISTS mage_ms.new_view;",
+                "DROP FUNCTION IF EXISTS mage_ms.new_function;", "DROP TABLE IF EXISTS mage_ms2.other;",
+                "DROP TABLE IF EXISTS mage_ms2.users;", "DROP SCHEMA IF EXISTS mage_ms;", "DROP SCHEMA IF EXISTS mage_ms2;",
+                "DROP SCHEMA IF EXISTS mage_ms3;"};
     }
 
-    // A session with schemas siren_ms and siren_ms2: a keyed table, a keyless one, a view and a function.
+    // A session with schemas mage_ms and mage_ms2: a keyed table, a keyless one, a view and a function.
     std::unique_ptr<DbSession> openSample()
     {
         auto session = std::make_unique<DbSession>(m_config);
@@ -95,21 +95,21 @@ private:
         }
         const QList<QueryResult> results = runBatch(
             *session,
-            {"CREATE SCHEMA siren_ms;", "CREATE SCHEMA siren_ms2;",
-             "CREATE TABLE siren_ms.users (id int IDENTITY(1,1) PRIMARY KEY, name nvarchar(100) NOT NULL, "
+            {"CREATE SCHEMA mage_ms;", "CREATE SCHEMA mage_ms2;",
+             "CREATE TABLE mage_ms.users (id int IDENTITY(1,1) PRIMARY KEY, name nvarchar(100) NOT NULL, "
              "email varchar(80), score decimal(6,2) DEFAULT 0, active bit, avatar varbinary(max), "
              "created datetime2(3) DEFAULT SYSDATETIME(), note nvarchar(max));",
-             "EXEC sys.sp_addextendedproperty N'MS_Description', N'people', N'SCHEMA', N'siren_ms', N'TABLE', N'users';",
-             "CREATE UNIQUE INDEX users_email ON siren_ms.users (email) WHERE email IS NOT NULL;",
-             "CREATE INDEX users_name ON siren_ms.users (name);",
-             "CREATE TABLE siren_ms.notes (body nvarchar(50));",
-             "CREATE VIEW siren_ms.named AS SELECT id, name FROM siren_ms.users;",
-             "CREATE FUNCTION siren_ms.twice(@x int) RETURNS int AS BEGIN RETURN @x * 2; END;",
-             "CREATE TABLE siren_ms2.other (id int);",
-             "INSERT INTO siren_ms.users (name, email, score, active, avatar, created, note) VALUES "
+             "EXEC sys.sp_addextendedproperty N'MS_Description', N'people', N'SCHEMA', N'mage_ms', N'TABLE', N'users';",
+             "CREATE UNIQUE INDEX users_email ON mage_ms.users (email) WHERE email IS NOT NULL;",
+             "CREATE INDEX users_name ON mage_ms.users (name);",
+             "CREATE TABLE mage_ms.notes (body nvarchar(50));",
+             "CREATE VIEW mage_ms.named AS SELECT id, name FROM mage_ms.users;",
+             "CREATE FUNCTION mage_ms.twice(@x int) RETURNS int AS BEGIN RETURN @x * 2; END;",
+             "CREATE TABLE mage_ms2.other (id int);",
+             "INSERT INTO mage_ms.users (name, email, score, active, avatar, created, note) VALUES "
              "(N'Alice', 'alice@example.com', 1.5, 1, 0x00ff, '2026-01-02 03:04:05.678', N'日本語'), "
              "(N'bob', 'bob@example.com', 2, 0, NULL, NULL, N''), (N'Carol', NULL, 3, NULL, NULL, NULL, NULL);",
-             "INSERT INTO siren_ms.notes (body) VALUES (N'same'), (N'same');"},
+             "INSERT INTO mage_ms.notes (body) VALUES (N'same'), (N'same');"},
             false);
         for (const QueryResult &r : results) {
             if (!r.ok()) {
@@ -123,9 +123,9 @@ private:
 private slots:
     void initTestCase()
     {
-        const QStringList server = qEnvironmentVariable("SIREN_TEST_SQLSERVER").split(':');
+        const QStringList server = qEnvironmentVariable("MAGE_TEST_SQLSERVER").split(':');
         if (server.size() < 4)
-            QSKIP("SIREN_TEST_SQLSERVER is not set");
+            QSKIP("MAGE_TEST_SQLSERVER is not set");
         m_config.id = "ms-test";
         m_config.name = "ms";
         m_config.dbType = kType;
@@ -158,10 +158,10 @@ private slots:
         QVERIFY2(error.contains("Login failed"), qPrintable(error));
 
         ConnectionConfig missing = m_config;
-        missing.database = "siren_no_such_database";
+        missing.database = "mage_no_such_database";
         DbSession nodb(missing);
         const QString nodbError = openError(nodb);
-        QVERIFY2(nodbError.contains("siren_no_such_database"), qPrintable(nodbError));
+        QVERIFY2(nodbError.contains("mage_no_such_database"), qPrintable(nodbError));
 
         ConnectionConfig closed = m_config;
         closed.port = 1;
@@ -192,13 +192,13 @@ private slots:
         QCOMPARE(big.rows.last().value(0).toString().size(), 100000);
     }
 
-    // SIREN_TEST_SQLSERVER_CA=<the server certificate, which names 127.0.0.1>; the server in
-    // SIREN_TEST_SQLSERVER has TLS on with that certificate.
+    // MAGE_TEST_SQLSERVER_CA=<the server certificate, which names 127.0.0.1>; the server in
+    // MAGE_TEST_SQLSERVER has TLS on with that certificate.
     void verifyingModesCheckTheCertificate()
     {
-        const QString ca = qEnvironmentVariable("SIREN_TEST_SQLSERVER_CA");
+        const QString ca = qEnvironmentVariable("MAGE_TEST_SQLSERVER_CA");
         if (ca.isEmpty())
-            QSKIP("SIREN_TEST_SQLSERVER_CA is not set");
+            QSKIP("MAGE_TEST_SQLSERVER_CA is not set");
         for (SslMode mode : {SslMode::VerifyCa, SslMode::VerifyIdentity}) {
             ConnectionConfig c = m_config;
             c.ssl.mode = mode;
@@ -231,24 +231,24 @@ private slots:
         QVERIFY(session);
 
         const QStringList schemas = column(run(*session, SqlDialect::databases(kType)), 0);
-        QVERIFY2(schemas.contains("siren_ms") && schemas.contains("dbo") && !schemas.contains("sys") && !schemas.contains("db_owner"),
+        QVERIFY2(schemas.contains("mage_ms") && schemas.contains("dbo") && !schemas.contains("sys") && !schemas.contains("db_owner"),
                  qPrintable(schemas.join(',')));
 
-        const QueryResult tables = run(*session, SqlDialect::tables(kType, "siren_ms"));
+        const QueryResult tables = run(*session, SqlDialect::tables(kType, "mage_ms"));
         QVERIFY2(tables.ok(), qPrintable(tables.error));
         QCOMPARE(column(tables, 0), (QStringList{"named", "notes", "users"}));
         QCOMPARE(column(tables, 1), (QStringList{"VIEW", "BASE TABLE", "BASE TABLE"}));
 
-        const QueryResult routines = run(*session, SqlDialect::routines(kType, "siren_ms"));
+        const QueryResult routines = run(*session, SqlDialect::routines(kType, "mage_ms"));
         QVERIFY2(routines.ok(), qPrintable(routines.error));
         QCOMPARE(column(routines, 0), QStringList{"twice"});
         QCOMPARE(column(routines, 1), QStringList{"FUNCTION"});
 
-        const QueryResult columns = run(*session, SqlDialect::columns(kType, "siren_ms"));
+        const QueryResult columns = run(*session, SqlDialect::columns(kType, "mage_ms"));
         QVERIFY2(columns.ok(), qPrintable(columns.error));
         QCOMPARE(columns.rows.size(), 2 + 1 + 8);
 
-        const QueryResult details = run(*session, SqlDialect::columnDetails(kType, "siren_ms", "users"));
+        const QueryResult details = run(*session, SqlDialect::columnDetails(kType, "mage_ms", "users"));
         QVERIFY2(details.ok(), qPrintable(details.error));
         QCOMPARE(column(details, 0), (QStringList{"id", "name", "email", "score", "active", "avatar", "created", "note"}));
         QCOMPARE(details.rows.at(0).value(5).toString(), QString("IDENTITY"));
@@ -259,36 +259,36 @@ private slots:
         QCOMPARE(details.rows.at(6).value(1).toString(), QString("datetime2(3)"));
         QCOMPARE(details.rows.at(7).value(1).toString(), QString("nvarchar(max)"));
 
-        QCOMPARE(column(run(*session, SqlDialect::primaryKey(kType, "siren_ms", "users")), 0), QStringList{"id"});
-        QVERIFY(run(*session, SqlDialect::primaryKey(kType, "siren_ms", "notes")).rows.isEmpty());
+        QCOMPARE(column(run(*session, SqlDialect::primaryKey(kType, "mage_ms", "users")), 0), QStringList{"id"});
+        QVERIFY(run(*session, SqlDialect::primaryKey(kType, "mage_ms", "notes")).rows.isEmpty());
 
-        const QueryResult indexes = run(*session, SqlDialect::indexes(kType, "siren_ms", "users"));
+        const QueryResult indexes = run(*session, SqlDialect::indexes(kType, "mage_ms", "users"));
         QVERIFY2(indexes.ok(), qPrintable(indexes.error));
         QCOMPARE(column(indexes, 3), (QStringList{"id", "email", "name"}));
         QCOMPARE(indexes.rows.at(0).value(2).toString(), QString("1"));  // primary
 
-        const QueryResult ddl = run(*session, SqlDialect::createTable(kType, "siren_ms", "users"));
+        const QueryResult ddl = run(*session, SqlDialect::createTable(kType, "mage_ms", "users"));
         QVERIFY2(ddl.ok(), qPrintable(ddl.error));
         const QString text = ddl.rows.value(0).value(1).toString();
-        QVERIFY2(text.contains("CREATE TABLE [siren_ms].[users]") && text.contains("IDENTITY(1,1)") && text.contains("PRIMARY KEY ([id])"),
+        QVERIFY2(text.contains("CREATE TABLE [mage_ms].[users]") && text.contains("IDENTITY(1,1)") && text.contains("PRIMARY KEY ([id])"),
                  qPrintable(text));
-        const QueryResult viewDdl = run(*session, SqlDialect::createTable(kType, "siren_ms", "named"));
+        const QueryResult viewDdl = run(*session, SqlDialect::createTable(kType, "mage_ms", "named"));
         QVERIFY2(viewDdl.ok() && viewDdl.rows.value(0).value(1).toString().contains("VIEW"), qPrintable(viewDdl.error));
 
-        for (const QString &sql : {SqlDialect::tableSummary(kType, "siren_ms", "users"), SqlDialect::tableOverview(kType, "siren_ms", "users"),
-                                   SqlDialect::tableFacts(kType, "siren_ms", "users")}) {
+        for (const QString &sql : {SqlDialect::tableSummary(kType, "mage_ms", "users"), SqlDialect::tableOverview(kType, "mage_ms", "users"),
+                                   SqlDialect::tableFacts(kType, "mage_ms", "users")}) {
             const QueryResult r = run(*session, sql);
             QVERIFY2(r.ok(), qPrintable(r.error + "\n" + sql));
             QCOMPARE(r.rows.size(), 1);
         }
-        const QueryResult summary = run(*session, SqlDialect::tableSummary(kType, "siren_ms", "users"));
+        const QueryResult summary = run(*session, SqlDialect::tableSummary(kType, "mage_ms", "users"));
         QCOMPARE(summary.rows.first().value(2).toString(), QString("3"));
         QCOMPARE(summary.rows.first().value(3).toString(), QString("people"));
-        const QueryResult overview = run(*session, SqlDialect::tableOverview(kType, "siren_ms", "users"));
+        const QueryResult overview = run(*session, SqlDialect::tableOverview(kType, "mage_ms", "users"));
         QVERIFY(overview.rows.first().value(6).toLongLong() > 1700000000);  // created, as epoch seconds
-        QCOMPARE(run(*session, SqlDialect::tableFacts(kType, "siren_ms", "users")).rows.first().value(1).toString(), QString("3"));
+        QCOMPARE(run(*session, SqlDialect::tableFacts(kType, "mage_ms", "users")).rows.first().value(1).toString(), QString("3"));
 
-        const QueryResult text_ = run(*session, SqlDialect::textColumns(kType, "siren_ms"));
+        const QueryResult text_ = run(*session, SqlDialect::textColumns(kType, "mage_ms"));
         QVERIFY2(text_.ok(), qPrintable(text_.error));
         QCOMPARE(column(text_, 1), (QStringList{"body", "name", "email", "note"}));
 
@@ -302,7 +302,7 @@ private slots:
     {
         auto session = openSample();
         QVERIFY(session);
-        const QueryResult r = run(*session, "SELECT * FROM siren_ms.users ORDER BY id;");
+        const QueryResult r = run(*session, "SELECT * FROM mage_ms.users ORDER BY id;");
         QVERIFY2(r.ok(), qPrintable(r.error));
         QCOMPARE(r.columnNames(), (QStringList{"id", "name", "email", "score", "active", "avatar", "created", "note"}));
         QVERIFY(r.columns.at(0).autoIncrement);
@@ -355,7 +355,7 @@ private slots:
     {
         auto session = openSample();
         QVERIFY(session);
-        const QueryResult unknown = run(*session, "SELECT nosuch FROM siren_ms.users;");
+        const QueryResult unknown = run(*session, "SELECT nosuch FROM mage_ms.users;");
         QVERIFY(!unknown.ok());
         QCOMPARE(unknown.errorCode, 207u);
         QCOMPARE(unknown.errorKind, ErrorKind::UnknownColumn);
@@ -364,15 +364,15 @@ private slots:
 
         // The session is still usable after an error, inside and outside a transaction.
         QCOMPARE(cell(run(*session, "SELECT 1;")), QString("1"));
-        const QList<QueryResult> failed = runBatch(*session, {"INSERT INTO siren_ms.notes VALUES (N't');", "SELECT 1/0;"}, true);
+        const QList<QueryResult> failed = runBatch(*session, {"INSERT INTO mage_ms.notes VALUES (N't');", "SELECT 1/0;"}, true);
         // BEGIN, INSERT, the failing SELECT, ROLLBACK.
         QCOMPARE(failed.size(), 4);
         QVERIFY(!failed.at(2).ok());
         QCOMPARE(failed.at(2).errorCode, 8134u);
         QVERIFY(failed.at(3).ok());
-        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM siren_ms.notes;")), QString("2"));  // rolled back
+        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM mage_ms.notes;")), QString("2"));  // rolled back
 
-        const QueryResult update = run(*session, "UPDATE siren_ms.users SET score = score + 1 WHERE score > 1;");
+        const QueryResult update = run(*session, "UPDATE mage_ms.users SET score = score + 1 WHERE score > 1;");
         QVERIFY2(update.ok(), qPrintable(update.error));
         QCOMPARE(update.affectedRows, quint64(3));
         QVERIFY(!update.hasResultSet);
@@ -381,11 +381,11 @@ private slots:
         const QueryResult several = run(*session, "SELECT 1 AS a; SELECT 2 AS b;");
         QVERIFY2(several.ok(), qPrintable(several.error));
         QCOMPARE(several.columnNames(), QStringList{"a"});
-        QCOMPARE(cell(run(*session, "SELECT siren_ms.twice(21);")), QString("42"));
+        QCOMPARE(cell(run(*session, "SELECT mage_ms.twice(21);")), QString("42"));
 
         // Unicode goes in as well as out.
-        QVERIFY(run(*session, "INSERT INTO siren_ms.notes VALUES (N'日本語 ''quoted'' [brackets]');").ok());
-        QCOMPARE(cell(run(*session, "SELECT TOP 1 body FROM siren_ms.notes WHERE body LIKE N'日本語%' ORDER BY body;")),
+        QVERIFY(run(*session, "INSERT INTO mage_ms.notes VALUES (N'日本語 ''quoted'' [brackets]');").ok());
+        QCOMPARE(cell(run(*session, "SELECT TOP 1 body FROM mage_ms.notes WHERE body LIKE N'日本語%' ORDER BY body;")),
                  QString("日本語 'quoted' [brackets]"));
 
         // Row limits mark the result as truncated and leave the connection ready.
@@ -427,7 +427,7 @@ private slots:
         QSignalSpy reconnected(session.get(), &DbSession::reconnected);
         // The connection sat idle long enough to be probed, so the statement is not lost.
         QTest::qWait(5200);
-        const QueryResult r = run(*session, "SELECT COUNT(*) FROM siren_ms.users;");
+        const QueryResult r = run(*session, "SELECT COUNT(*) FROM mage_ms.users;");
         QVERIFY2(r.ok(), qPrintable(r.error));
         QCOMPARE(cell(r), QString("3"));
                 // The server may hand the new connection the id of the killed one.
@@ -441,7 +441,7 @@ private slots:
         const QStringList all{"id", "name", "email", "score", "active", "avatar", "created", "note"};
         const auto names = [&](const QList<FilterCondition> &conditions, int limit = 300, int offset = 0) {
             FilterSql::SelectSpec spec;
-            spec.database = "siren_ms";
+            spec.database = "mage_ms";
             spec.table = "users";
             spec.type = kType;
             spec.where = FilterSql::whereClause(conditions, all, kType);
@@ -469,7 +469,7 @@ private slots:
 
         // Without an order the paging still works.
         FilterSql::SelectSpec keyless;
-        keyless.database = "siren_ms";
+        keyless.database = "mage_ms";
         keyless.table = "notes";
         keyless.type = kType;
         keyless.limit = 1;
@@ -477,15 +477,15 @@ private slots:
         keyless.limit = 0;
         QCOMPARE(run(*session, FilterSql::select(keyless)).rows.size(), 2);
         QCOMPARE(cell(run(*session, FilterSql::count(keyless))), QString("2"));
-        QCOMPARE(cell(run(*session, SqlDialect::hitCount(kType, SqlDialect::qualified(kType, "siren_ms", "users"), "[score] > 1", 1))), QString("1"));
+        QCOMPARE(cell(run(*session, SqlDialect::hitCount(kType, SqlDialect::qualified(kType, "mage_ms", "users"), "[score] > 1", 1))), QString("1"));
     }
 
     void gridEditsApply()
     {
         auto session = openSample();
         QVERIFY(session);
-        const TableRef ref{"siren_ms", "users", kType};
-        const QueryResult r = run(*session, "SELECT * FROM siren_ms.users ORDER BY id;");
+        const TableRef ref{"mage_ms", "users", kType};
+        const QueryResult r = run(*session, "SELECT * FROM mage_ms.users ORDER BY id;");
         QVERIFY2(r.ok(), qPrintable(r.error));
 
         TableEditModel model;
@@ -499,55 +499,55 @@ private slots:
         for (const QueryResult &result : runBatch(*session, model.pendingStatements(), true))
             QVERIFY2(result.ok(), qPrintable(result.sql + "\n" + result.error));
 
-        const QueryResult after = run(*session, "SELECT name, avatar, active, score FROM siren_ms.users ORDER BY id;");
+        const QueryResult after = run(*session, "SELECT name, avatar, active, score FROM mage_ms.users ORDER BY id;");
         QCOMPARE(column(after, 0), (QStringList{"Al'i\\ce [x]", "bob", "Dave"}));
         QCOMPARE(after.rows.at(1).value(1).toByteArray(), QByteArray("\x01\x02", 2));
         QCOMPARE(after.rows.at(1).value(2).toString(), QString("1"));
         QCOMPARE(after.rows.at(2).value(3).toString(), QString("0.00"));  // DEFAULT
 
         // Without a key, a change touches one of two equal rows only (%%physloc%%).
-        const QueryResult notes = run(*session, "SELECT * FROM siren_ms.notes;");
+        const QueryResult notes = run(*session, "SELECT * FROM mage_ms.notes;");
         TableEditModel keyless;
-        keyless.setTable({"siren_ms", "notes", kType}, notes.columns, notes.rows, {}, 0);
+        keyless.setTable({"mage_ms", "notes", kType}, notes.columns, notes.rows, {}, 0);
         keyless.setCell(0, 0, TableEditModel::Cell{TableEditModel::Cell::Kind::Value, QStringLiteral("changed")});
         keyless.deleteRows({1});
         for (const QueryResult &result : runBatch(*session, keyless.pendingStatements(), true))
             QVERIFY2(result.ok(), qPrintable(result.sql + "\n" + result.error));
-        QCOMPARE(column(run(*session, "SELECT body FROM siren_ms.notes ORDER BY body;"), 0), QStringList{"changed"});
+        QCOMPARE(column(run(*session, "SELECT body FROM mage_ms.notes ORDER BY body;"), 0), QStringList{"changed"});
 
         TableEditModel defaults;
-        defaults.setTable({"siren_ms", "notes", kType}, notes.columns, {}, {}, 0);
+        defaults.setTable({"mage_ms", "notes", kType}, notes.columns, {}, {}, 0);
         defaults.addRow();
         for (const QueryResult &result : runBatch(*session, defaults.pendingStatements(), true))
             QVERIFY2(result.ok(), qPrintable(result.sql + "\n" + result.error));
-        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM siren_ms.notes WHERE body IS NULL;")), QString("1"));
+        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM mage_ms.notes WHERE body IS NULL;")), QString("1"));
     }
 
     void tableActionsRun()
     {
         auto session = openSample();
         QVERIFY(session);
-        for (const QString &sql : SqlDialect::duplicateTable(kType, "users", "users_copy", "siren_ms")) {
+        for (const QString &sql : SqlDialect::duplicateTable(kType, "users", "users_copy", "mage_ms")) {
             const QueryResult r = run(*session, sql);
             QVERIFY2(r.ok(), qPrintable(sql + "\n" + r.error));
         }
-        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM siren_ms.users_copy;")), QString("3"));
-        QVERIFY2(run(*session, SqlDialect::renameTable(kType, "users_copy", "people", "siren_ms")).ok(), "rename");
-        QCOMPARE(column(run(*session, SqlDialect::tables(kType, "siren_ms")), 0), (QStringList{"named", "notes", "people", "users"}));
-        QVERIFY(run(*session, SqlDialect::truncate(kType, "people", "siren_ms")).ok());
-        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM siren_ms.people;")), QString("0"));
-        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM siren_ms.users;")), QString("3"));  // not the other table of that name
+        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM mage_ms.users_copy;")), QString("3"));
+        QVERIFY2(run(*session, SqlDialect::renameTable(kType, "users_copy", "people", "mage_ms")).ok(), "rename");
+        QCOMPARE(column(run(*session, SqlDialect::tables(kType, "mage_ms")), 0), (QStringList{"named", "notes", "people", "users"}));
+        QVERIFY(run(*session, SqlDialect::truncate(kType, "people", "mage_ms")).ok());
+        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM mage_ms.people;")), QString("0"));
+        QCOMPARE(cell(run(*session, "SELECT COUNT(*) FROM mage_ms.users;")), QString("3"));  // not the other table of that name
 
         // The templates run in the schema the login's default is, and clean up after themselves in teardown().
-        QVERIFY2(run(*session, SqlDialect::newTableTemplate(kType).replace("[new_table]", "[siren_ms].[new_table]")).ok(), "table template");
-        QVERIFY2(run(*session, SqlDialect::newViewTemplate(kType).replace("[new_view]", "[siren_ms].[new_view]")).ok(), "view template");
-        QVERIFY2(run(*session, SqlDialect::newFunctionTemplate(kType).replace("[new_function]", "[siren_ms].[new_function]")).ok(), "function template");
-        QVERIFY(run(*session, SqlDialect::createDatabase(kType, "siren_ms3")).ok());
-        QVERIFY(column(run(*session, SqlDialect::databases(kType)), 0).contains("siren_ms3"));
+        QVERIFY2(run(*session, SqlDialect::newTableTemplate(kType).replace("[new_table]", "[mage_ms].[new_table]")).ok(), "table template");
+        QVERIFY2(run(*session, SqlDialect::newViewTemplate(kType).replace("[new_view]", "[mage_ms].[new_view]")).ok(), "view template");
+        QVERIFY2(run(*session, SqlDialect::newFunctionTemplate(kType).replace("[new_function]", "[mage_ms].[new_function]")).ok(), "function template");
+        QVERIFY(run(*session, SqlDialect::createDatabase(kType, "mage_ms3")).ok());
+        QVERIFY(column(run(*session, SqlDialect::databases(kType)), 0).contains("mage_ms3"));
 
-        const QueryResult first = run(*session, SqlDialect::selectFirst(kType, "[siren_ms].[users]", 2));
+        const QueryResult first = run(*session, SqlDialect::selectFirst(kType, "[mage_ms].[users]", 2));
         QCOMPARE(first.rows.size(), 2);
-        QCOMPARE(run(*session, SqlDialect::selectFirst(kType, "[siren_ms].[users]", 0)).columns.size(), 8);
+        QCOMPARE(run(*session, SqlDialect::selectFirst(kType, "[mage_ms].[users]", 0)).columns.size(), 8);
 
         // Killing another session.
         DbSession other(m_config);
@@ -562,11 +562,11 @@ private slots:
         const QString csv = m_dir.filePath("users.csv");
         const QString sql = m_dir.filePath("users.sql");
         ExportOptions options;
-        options.table = {"siren_ms2", "users", kType};
+        options.table = {"mage_ms2", "users", kType};
         QCOMPARE(runTask(*session,
                          [=](DbClient &c, DbTask &t) {
                              return DataTransfer::exportRows(c, t, RowFormat::Csv,
-                                                             {{"users", "SELECT id, name FROM siren_ms.users ORDER BY id;", csv}}, options);
+                                                             {{"users", "SELECT id, name FROM mage_ms.users ORDER BY id;", csv}}, options);
                          }),
                  QString());
         QFile csvFile(csv);
@@ -587,26 +587,26 @@ private slots:
         QCOMPARE(runTask(*session,
                          [=](DbClient &c, DbTask &t) {
                              return DataTransfer::exportRows(c, t, RowFormat::Insert,
-                                                             {{"users", "SELECT id, name, email, score, active, avatar, note FROM siren_ms.users ORDER BY id;", sql}},
+                                                             {{"users", "SELECT id, name, email, score, active, avatar, note FROM mage_ms.users ORDER BY id;", sql}},
                                                              options);
                          }),
                  QString());
 
-        // The INSERT export loads into siren_ms2 through the import.
+        // The INSERT export loads into mage_ms2 through the import.
         const QString script = m_dir.filePath("script.sql");
         QFile scriptFile(script);
         QVERIFY(scriptFile.open(QIODevice::WriteOnly));
         QFile exported(sql);
         QVERIFY(exported.open(QIODevice::ReadOnly));
         scriptFile.write("-- comment; with a semicolon\n"
-                         "CREATE TABLE siren_ms2.users (id int PRIMARY KEY, name nvarchar(100), email varchar(80), score decimal(6,2), "
+                         "CREATE TABLE mage_ms2.users (id int PRIMARY KEY, name nvarchar(100), email varchar(80), score decimal(6,2), "
                          "active bit, avatar varbinary(max), note nvarchar(max));\n");
         scriptFile.write(exported.readAll());
         scriptFile.close();
 
         auto summary = std::make_shared<DataTransfer::ImportSummary>();
         DataTransfer::ImportRequest request;
-        request.database = "siren_ms2";
+        request.database = "mage_ms2";
         request.path = script;
         QCOMPARE(runTask(*session,
                          [request, summary](DbClient &client, DbTask &t) mutable {
@@ -615,7 +615,7 @@ private slots:
                          }),
                  QString());
         QCOMPARE(summary->statements, 1 + 3);
-        const QueryResult imported = run(*session, "SELECT name, avatar, note FROM siren_ms2.users ORDER BY id;");
+        const QueryResult imported = run(*session, "SELECT name, avatar, note FROM mage_ms2.users ORDER BY id;");
         QCOMPARE(column(imported, 0), (QStringList{"Alice", "bob", "Carol"}));
         QCOMPARE(imported.rows.at(0).value(1).toByteArray(), QByteArray("\x00\xff", 2));
         QCOMPARE(imported.rows.at(0).value(2).toString(), QString("日本語"));

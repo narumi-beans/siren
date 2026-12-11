@@ -1,4 +1,4 @@
-# Locates the MySQL (or MariaDB) C client library and exposes it as Siren::MySQLClient.
+# Locates the MySQL (or MariaDB) C client library and exposes it as Mage::MySQLClient.
 #
 # Search order:
 #   1. MYSQL_ROOT (cache variable or environment) — e.g. C:/Program Files/MySQL/MySQL Server 8.4
@@ -7,14 +7,14 @@
 
 set(MYSQL_ROOT "$ENV{MYSQL_ROOT}" CACHE PATH "MySQL / MariaDB client install prefix")
 
-set(_siren_mysql_hints ${MYSQL_ROOT})
+set(_mage_mysql_hints ${MYSQL_ROOT})
 if(APPLE)
-    list(APPEND _siren_mysql_hints /opt/homebrew/opt/mysql-client /usr/local/opt/mysql-client
+    list(APPEND _mage_mysql_hints /opt/homebrew/opt/mysql-client /usr/local/opt/mysql-client
                                    /opt/homebrew/opt/mariadb-connector-c /usr/local/mysql)
 elseif(WIN32)
-    file(GLOB _siren_win_mysql "C:/Program Files/MySQL/MySQL Server*" "C:/Program Files/MySQL/MySQL Connector C*"
+    file(GLOB _mage_win_mysql "C:/Program Files/MySQL/MySQL Server*" "C:/Program Files/MySQL/MySQL Connector C*"
                                "C:/Program Files/MariaDB/MariaDB Connector C*")
-    list(APPEND _siren_mysql_hints ${_siren_win_mysql})
+    list(APPEND _mage_mysql_hints ${_mage_win_mysql})
 endif()
 
 if(NOT MYSQL_ROOT)
@@ -28,17 +28,17 @@ if(NOT MYSQL_ROOT)
 endif()
 
 if(PC_MYSQL_FOUND)
-    add_library(Siren::MySQLClient ALIAS PkgConfig::PC_MYSQL)
+    add_library(Mage::MySQLClient ALIAS PkgConfig::PC_MYSQL)
     message(STATUS "MySQL client (pkg-config): ${PC_MYSQL_LINK_LIBRARIES}")
     return()
 endif()
 
 find_path(MYSQL_INCLUDE_DIR mysql.h
-    HINTS ${_siren_mysql_hints}
+    HINTS ${_mage_mysql_hints}
     PATH_SUFFIXES include/mysql include/mariadb include)
 find_library(MYSQL_LIBRARY
     NAMES mysqlclient libmysql libmariadb mariadb
-    HINTS ${_siren_mysql_hints}
+    HINTS ${_mage_mysql_hints}
     PATH_SUFFIXES lib lib/mysql lib/mariadb lib64)
 
 if(NOT MYSQL_INCLUDE_DIR OR NOT MYSQL_LIBRARY)
@@ -50,7 +50,7 @@ if(NOT MYSQL_INCLUDE_DIR OR NOT MYSQL_LIBRARY)
 endif()
 
 message(STATUS "MySQL client: ${MYSQL_LIBRARY} (${MYSQL_INCLUDE_DIR})")
-add_library(Siren::MySQLClient UNKNOWN IMPORTED)
-set_target_properties(Siren::MySQLClient PROPERTIES
+add_library(Mage::MySQLClient UNKNOWN IMPORTED)
+set_target_properties(Mage::MySQLClient PROPERTIES
     IMPORTED_LOCATION "${MYSQL_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${MYSQL_INCLUDE_DIR}")

@@ -1,14 +1,14 @@
-# Builds MariaDB Connector/C (LGPL 2.1) as a shared library and exposes it as Siren::MySQLClient.
+# Builds MariaDB Connector/C (LGPL 2.1) as a shared library and exposes it as Mage::MySQLClient.
 # The authentication plugins are compiled into the library so that no plugin directory has to ship.
 
 include(FetchContent)
 
-set(SIREN_MARIADB_TAG v3.4.11 CACHE STRING "MariaDB Connector/C git tag")
+set(MAGE_MARIADB_TAG v3.4.11 CACHE STRING "MariaDB Connector/C git tag")
 
 set(WITH_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(WITH_CURL OFF CACHE BOOL "" FORCE)
 set(WITH_EXTERNAL_ZLIB OFF CACHE BOOL "" FORCE)
-set(INSTALL_PLUGINDIR lib/siren/plugin CACHE STRING "" FORCE)
+set(INSTALL_PLUGINDIR lib/mage/plugin CACHE STRING "" FORCE)
 foreach(plugin CACHING_SHA2_PASSWORD SHA256_PASSWORD CLIENT_ED25519 MYSQL_CLEAR_PASSWORD DIALOG PARSEC ZSTD)
     set(CLIENT_PLUGIN_${plugin} STATIC CACHE STRING "" FORCE)
 endforeach()
@@ -33,25 +33,25 @@ endif()
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 FetchContent_Declare(mariadb_connector_c
     GIT_REPOSITORY https://github.com/mariadb-corporation/mariadb-connector-c.git
-    GIT_TAG ${SIREN_MARIADB_TAG}
+    GIT_TAG ${MAGE_MARIADB_TAG}
     GIT_SHALLOW TRUE
     EXCLUDE_FROM_ALL)
 # Connector/C defines WIN32_LEAN_AND_MEAN and NOGDI only when it is the top-level project.
 # Without them, sources that include <windows.h> before <winsock2.h> get <winsock.h> too and
 # every socket declaration is defined twice. Subdirectories copy the directory's definitions
 # when they are added, so set them for the fetch only and restore them afterwards.
-get_directory_property(siren_saved_compile_definitions COMPILE_DEFINITIONS)
+get_directory_property(mage_saved_compile_definitions COMPILE_DEFINITIONS)
 if(MSVC)
     add_compile_definitions(WIN32_LEAN_AND_MEAN NOGDI)
 endif()
 FetchContent_MakeAvailable(mariadb_connector_c)
-set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${siren_saved_compile_definitions}")
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${mage_saved_compile_definitions}")
 unset(CMAKE_POLICY_VERSION_MINIMUM)
 
-add_library(siren_mysqlclient INTERFACE)
-target_link_libraries(siren_mysqlclient INTERFACE libmariadb)
-target_include_directories(siren_mysqlclient SYSTEM INTERFACE
+add_library(mage_mysqlclient INTERFACE)
+target_link_libraries(mage_mysqlclient INTERFACE libmariadb)
+target_include_directories(mage_mysqlclient SYSTEM INTERFACE
     ${mariadb_connector_c_SOURCE_DIR}/include
     ${mariadb_connector_c_BINARY_DIR}/include)
-add_library(Siren::MySQLClient ALIAS siren_mysqlclient)
-message(STATUS "MySQL client: bundled MariaDB Connector/C ${SIREN_MARIADB_TAG}")
+add_library(Mage::MySQLClient ALIAS mage_mysqlclient)
+message(STATUS "MySQL client: bundled MariaDB Connector/C ${MAGE_MARIADB_TAG}")

@@ -1,8 +1,8 @@
 # Linux build, test and DEB packaging environment (Ubuntu 24.04, distro Qt 6.4).
 # ci/linux/verify-package.sh drives it. To use it by hand:
-#   docker build -f ci/linux/Dockerfile -t siren-pkg-build .
+#   docker build -f ci/linux/Dockerfile -t mage-pkg-build .
 #   docker run --rm --add-host=host.docker.internal:host-gateway \
-#       -e SIREN_TEST_MYSQL=host.docker.internal:13306:root:sirentest siren-pkg-build
+#       -e MAGE_TEST_MYSQL=host.docker.internal:13306:root:magetest mage-pkg-build
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 # git and ca-certificates: CMake FetchContent clones MariaDB Connector/C.

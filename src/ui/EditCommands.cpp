@@ -31,7 +31,7 @@ const std::array<OpInfo, 6> kOps = {{
     {Op::SelectAll, "selectAll", "canSelectAll"},
 }};
 
-const char *const kProvidedProperty = "sirenEditCommand";
+const char *const kProvidedProperty = "mageEditCommand";
 
 const OpInfo &info(Op op)
 {

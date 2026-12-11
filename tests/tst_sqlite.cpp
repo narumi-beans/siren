@@ -1,5 +1,5 @@
 // SQLite end to end: the bundled engine on a temporary file, driven through DbSession with the
-// SQL Siren writes itself (SqlDialect, FilterSql, TableEditModel). Needs no server.
+// SQL Mage writes itself (SqlDialect, FilterSql, TableEditModel). Needs no server.
 
 #include "core/Filter.h"
 #include "core/RowFormat.h"

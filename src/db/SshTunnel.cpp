@@ -45,9 +45,9 @@ QString SshTunnel::sshExecutable()
 
 bool SshTunnel::askpassMain()
 {
-    if (!qEnvironmentVariableIsSet("SIREN_ASKPASS"))
+    if (!qEnvironmentVariableIsSet("MAGE_ASKPASS"))
         return false;
-    const QByteArray secret = qgetenv("SIREN_ASKPASS_SECRET");
+    const QByteArray secret = qgetenv("MAGE_ASKPASS_SECRET");
     std::fwrite(secret.constData(), 1, size_t(secret.size()), stdout);
     std::fputc('\n', stdout);
     std::fflush(stdout);
@@ -95,8 +95,8 @@ void SshTunnel::start(const SshConfig &ssh, const QString &remoteHost, int remot
         env.insert("SSH_ASKPASS_REQUIRE", "force");
         if (!env.contains("DISPLAY"))
             env.insert("DISPLAY", ":0");
-        env.insert("SIREN_ASKPASS", "1");
-        env.insert("SIREN_ASKPASS_SECRET", ssh.password);
+        env.insert("MAGE_ASKPASS", "1");
+        env.insert("MAGE_ASKPASS_SECRET", ssh.password);
         args << "-o" << "NumberOfPasswordPrompts=1";
     } else {
         args << "-o" << "BatchMode=yes";

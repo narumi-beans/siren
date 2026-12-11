@@ -7,8 +7,8 @@
 #include <memory>
 
 // Microsoft SQL Server (and Azure SQL) through FreeTDS's DB-Library, loaded as a shared library
-// so that its LGPL stays a library Siren links against. The connection is to one database; the
-// level Siren calls "database" is its schemas, as for PostgreSQL.
+// so that its LGPL stays a library Mage links against. The connection is to one database; the
+// level Mage calls "database" is its schemas, as for PostgreSQL.
 //
 // Cancelling kills the session from a second connection: DB-Library cannot be interrupted from
 // another thread, and a statement stopped that way takes the connection's transaction with it.

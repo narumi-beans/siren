@@ -1,8 +1,8 @@
-# Siren
+# Mage
 
 [English](README.md) | 日本語
 
-Siren は MySQL と MariaDB のサーバーに接続するデスクトップクライアントです。C++17 と Qt 6 Widgets で書かれていて、macOS、Windows、Linux で同じソースから動きます。
+Mage は MySQL と MariaDB のサーバーに接続するデスクトップクライアントです。C++17 と Qt 6 Widgets で書かれていて、macOS、Windows、Linux で同じソースから動きます。
 
 ## 機能
 
@@ -21,22 +21,22 @@ Siren は MySQL と MariaDB のサーバーに接続するデスクトップク�
 
 ## インストールする
 
-Siren のダウンロード配布はまだありません。CI がプラットフォームごとにパッケージをビルドし、ワークフローの成果物として残します。同じパッケージを手元でビルドする手順は [docs/RELEASING.md](docs/RELEASING.md) にあります。
+Mage のダウンロード配布はまだありません。CI がプラットフォームごとにパッケージをビルドし、ワークフローの成果物として残します。同じパッケージを手元でビルドする手順は [docs/RELEASING.md](docs/RELEASING.md) にあります。
 
 ### macOS
 
-1. `Siren-<version>-macos-arm64.dmg` を開きます。
-2. **Siren** を **Applications** にドラッグします。
+1. `Mage-<version>-macos-arm64.dmg` を開きます。
+2. **Mage** を **Applications** にドラッグします。
 
-dmg はまだ公証（notarization）を受けていません。macOS が Siren を開かないときは、**システム設定 > プライバシーとセキュリティ** で **このまま開く** をクリックするか、次のコマンドで隔離フラグを外します。
+dmg はまだ公証（notarization）を受けていません。macOS が Mage を開かないときは、**システム設定 > プライバシーとセキュリティ** で **このまま開く** をクリックするか、次のコマンドで隔離フラグを外します。
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Siren.app
+xattr -dr com.apple.quarantine /Applications/Mage.app
 ```
 
 ### Windows
 
-`Siren-<version>-windows-x64.exe` を実行します。インストーラーはスタートメニューの項目とアンインストーラーを追加します。インストーラーを使わない場合は、`Siren-<version>-windows-x64.zip` を展開して `Siren.exe` を実行します。
+`Mage-<version>-windows-x64.exe` を実行します。インストーラーはスタートメニューの項目とアンインストーラーを追加します。インストーラーを使わない場合は、`Mage-<version>-windows-x64.zip` を展開して `Mage.exe` を実行します。
 
 パッケージはまだコード署名されていないので、Windows SmartScreen が警告を出します。**詳細情報** をクリックし、**実行** をクリックします。
 
@@ -47,16 +47,16 @@ SSH トンネルには OpenSSH クライアントが必要です。OpenSSH ク�
 DEB は Ubuntu 24.04 向けにビルドしています。`apt` でインストールします。`apt` はディストリビューションの Qt 6 ライブラリも一緒に入れます。
 
 ```sh
-sudo apt install ./siren_0.1.0_amd64.deb
-siren
+sudo apt install ./mage_0.1.0_amd64.deb
+mage
 ```
 
-Flatpak のマニフェストは [packaging/flatpak](packaging/flatpak) にあります。Siren はまだ Flathub にありません。ソースツリーから Flatpak をビルドしてインストールするには、次を実行します。
+Flatpak のマニフェストは [packaging/flatpak](packaging/flatpak) にあります。Mage はまだ Flathub にありません。ソースツリーから Flatpak をビルドしてインストールするには、次を実行します。
 
 ```sh
 flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-    build-flatpak packaging/flatpak/io.github.narumi_beans.Siren.yml
-flatpak run io.github.narumi_beans.Siren
+    build-flatpak packaging/flatpak/io.github.narumi_beans.Mage.yml
+flatpak run io.github.narumi_beans.Mage
 ```
 
 ## ソースからビルドする
@@ -71,7 +71,7 @@ CMake 3.21 以降、C++17 コンパイラー、Git、Qt 6.4 以降（Widgets、S
 brew install cmake qt openssl@3
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
 cmake --build build -j
-open build/Siren.app
+open build/Mage.app
 ```
 
 ### Linux（Ubuntu 24.04）
@@ -81,7 +81,7 @@ sudo apt install build-essential cmake git pkg-config qt6-base-dev qt6-svg-dev \
     qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libgl-dev libssl-dev libzstd-dev libsecret-1-dev
 cmake -S . -B build
 cmake --build build -j
-./build/siren
+./build/mage
 ```
 
 ### Windows
@@ -94,17 +94,17 @@ cmake --build build -j
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
 cmake --build build
 cmake --install build --prefix build\stage
-build\stage\Siren.exe
+build\stage\Mage.exe
 ```
 
-`cmake --install` は `windeployqt` を実行し、`libmariadb.dll` と MSVC ランタイムを `Siren.exe` の隣にコピーします。
+`cmake --install` は `windeployqt` を実行し、`libmariadb.dll` と MSVC ランタイムを `Mage.exe` の隣にコピーします。
 
 ### システムのクライアントライブラリを使う
 
 OS に入っている MySQL または MariaDB のクライアントライブラリをリンクするには、同梱の Connector/C を無効にします。
 
 ```sh
-cmake -S . -B build -DSIREN_BUNDLED_MARIADB=OFF
+cmake -S . -B build -DMAGE_BUNDLED_MARIADB=OFF
 ```
 
 このとき CMake は pkg-config で `mysqlclient` または `libmariadb` を探します。ライブラリが別の場所にあるときは `-DMYSQL_ROOT=<prefix>` を渡します。Oracle の `libmysqlclient` は GPLv2 です。これをリンクしたバイナリは GPL でしか配布できません。
@@ -115,58 +115,58 @@ cmake -S . -B build -DSIREN_BUNDLED_MARIADB=OFF
 ctest --test-dir build --output-on-failure
 ```
 
-`tst_db` と `tst_e2e` は実際の MySQL サーバーに接続します。接続先は `SIREN_TEST_MYSQL` に `host:port:user:password` の形式で渡します。未設定のとき、これらのテストは SKIP されますが、`ctest` は成功として報告します。
+`tst_db` と `tst_e2e` は実際の MySQL サーバーに接続します。接続先は `MAGE_TEST_MYSQL` に `host:port:user:password` の形式で渡します。未設定のとき、これらのテストは SKIP されますが、`ctest` は成功として報告します。
 
 ```sh
-docker run -d --name siren-test-mysql -e MYSQL_ROOT_PASSWORD=sirentest -p 127.0.0.1:13306:3306 mysql:8.4
-SIREN_TEST_MYSQL=127.0.0.1:13306:root:sirentest ctest --test-dir build --output-on-failure
+docker run -d --name mage-test-mysql -e MYSQL_ROOT_PASSWORD=magetest -p 127.0.0.1:13306:3306 mysql:8.4
+MAGE_TEST_MYSQL=127.0.0.1:13306:root:magetest ctest --test-dir build --output-on-failure
 ```
 
 ### SSH トンネルのテスト
 
-`tst_ssh` はテスト用の SSH サーバーを経由して MySQL に接続します。`ci/ssh-test-env.sh up` は、SSH サーバーのコンテナを 127.0.0.1:12222 に起動し、`siren-test-mysql` と同じ Docker ネットワークにつなぎます。`SIREN_TEST_SSH` が未設定のとき、`tst_ssh` は SKIP されます。
+`tst_ssh` はテスト用の SSH サーバーを経由して MySQL に接続します。`ci/ssh-test-env.sh up` は、SSH サーバーのコンテナを 127.0.0.1:12222 に起動し、`mage-test-mysql` と同じ Docker ネットワークにつなぎます。`MAGE_TEST_SSH` が未設定のとき、`tst_ssh` は SKIP されます。
 
 ```sh
 ci/ssh-test-env.sh up
-SIREN_TEST_MYSQL=127.0.0.1:13306:root:sirentest \
-SIREN_TEST_SSH=127.0.0.1:12222:siren:sirenpass:$PWD/.ssh-test/id_ed25519_test:siren-test-mysql:3306 \
+MAGE_TEST_MYSQL=127.0.0.1:13306:root:magetest \
+MAGE_TEST_SSH=127.0.0.1:12222:mage:magepass:$PWD/.ssh-test/id_ed25519_test:mage-test-mysql:3306 \
     ctest --test-dir build --output-on-failure
 ci/ssh-test-env.sh down
 ```
 
-`SIREN_TEST_SSH` の形式は `SSHホスト:SSHポート:SSHユーザー:SSHパスワード:秘密鍵のパス:MySQLホスト:MySQLポート` です。MySQL のホストとポートは SSH サーバーから見た値です。`up` は、このテスト用コンテナだけが受け付ける鍵を `.ssh-test/` に作ります。テストは `[127.0.0.1]:12222` のホスト鍵を `~/.ssh/known_hosts` に追加します。`down` は SSH サーバーのコンテナ、イメージ、ネットワークを削除します。`down` は `siren-test-mysql` を削除しません。
+`MAGE_TEST_SSH` の形式は `SSHホスト:SSHポート:SSHユーザー:SSHパスワード:秘密鍵のパス:MySQLホスト:MySQLポート` です。MySQL のホストとポートは SSH サーバーから見た値です。`up` は、このテスト用コンテナだけが受け付ける鍵を `.ssh-test/` に作ります。テストは `[127.0.0.1]:12222` のホスト鍵を `~/.ssh/known_hosts` に追加します。`down` は SSH サーバーのコンテナ、イメージ、ネットワークを削除します。`down` は `mage-test-mysql` を削除しません。
 
 ### Docker で Linux のビルドとパッケージを確認する
 
-`ci/linux/verify-package.sh` は、Ubuntu 24.04 のコンテナで Siren をビルドし、テストを実行し、DEB を作り、別の新しいコンテナに DEB をインストールして、インストール後のアプリケーションを確認します。CI も同じスクリプトを実行します。
+`ci/linux/verify-package.sh` は、Ubuntu 24.04 のコンテナで Mage をビルドし、テストを実行し、DEB を作り、別の新しいコンテナに DEB をインストールして、インストール後のアプリケーションを確認します。CI も同じスクリプトを実行します。
 
 ```sh
-SIREN_TEST_MYSQL=host.docker.internal:13306:root:sirentest ci/linux/verify-package.sh
+MAGE_TEST_MYSQL=host.docker.internal:13306:root:magetest ci/linux/verify-package.sh
 ```
 
 ## データの保存場所
 
 | データ | macOS | Linux | Windows |
 |---|---|---|---|
-| 接続情報（`connections.json`） | `~/Library/Preferences/Siren/Siren/` | `~/.config/Siren/Siren/` | `%LOCALAPPDATA%\Siren\Siren\` |
-| 保存したクエリと実行履歴（`queries/<接続ID>.json`） | `~/Library/Application Support/Siren/Siren/` | `~/.local/share/Siren/Siren/` | `%APPDATA%\Siren\Siren\` |
-| 設定（テーマ、言語、行数の上限） | `~/Library/Preferences/com.siren.Siren.plist` | `~/.config/Siren/Siren.conf` | レジストリキー `HKEY_CURRENT_USER\Software\Siren\Siren` |
+| 接続情報（`connections.json`） | `~/Library/Preferences/Mage/Mage/` | `~/.config/Mage/Mage/` | `%LOCALAPPDATA%\Mage\Mage\` |
+| 保存したクエリと実行履歴（`queries/<接続ID>.json`） | `~/Library/Application Support/Mage/Mage/` | `~/.local/share/Mage/Mage/` | `%APPDATA%\Mage\Mage\` |
+| 設定（テーマ、言語、行数の上限） | `~/Library/Preferences/com.mage.Mage.plist` | `~/.config/Mage/Mage.conf` | レジストリキー `HKEY_CURRENT_USER\Software\Mage\Mage` |
 
-Flatpak 版は、同じファイルを `~/.var/app/io.github.narumi_beans.Siren/` の下に置きます。
+Flatpak 版は、同じファイルを `~/.var/app/io.github.narumi_beans.Mage/` の下に置きます。
 
 ## パスワードの保存
 
-既定では、接続のパスワードは `connections.json` に平文で入ります。Siren はこのファイルをモード 0600 で作るので、読めるのは自分のユーザーアカウントだけです。
+既定では、接続のパスワードは `connections.json` に平文で入ります。Mage はこのファイルをモード 0600 で作るので、読めるのは自分のユーザーアカウントだけです。
 
-パスワードをこのファイルに入れたくないときは、**設定** で OS の資格情報ストアを有効にします。Siren はパスワードを、macOS のキーチェーン、Windows の資格情報マネージャー、または Linux デスクトップの Secret Service（GNOME Keyring や KWallet）に保存します。
+パスワードをこのファイルに入れたくないときは、**設定** で OS の資格情報ストアを有効にします。Mage はパスワードを、macOS のキーチェーン、Windows の資格情報マネージャー、または Linux デスクトップの Secret Service（GNOME Keyring や KWallet）に保存します。
 
 ## 対応言語
 
-UI は日本語、英語、簡体字中国語、スペイン語、韓国語、ブラジルポルトガル語で使えます。Siren は OS の言語に従います。別の言語は **設定** で選べます。OS の言語がこの一覧にないときは、英語になります。
+UI は日本語、英語、簡体字中国語、スペイン語、韓国語、ブラジルポルトガル語で使えます。Mage は OS の言語に従います。別の言語は **設定** で選べます。OS の言語がこの一覧にないときは、英語になります。
 
 ## ライセンス
 
-Siren は [MIT License](LICENSE) で公開しています。
+Mage は [MIT License](LICENSE) で公開しています。
 
 パッケージには、それぞれのライセンスに従う次のコンポーネントが入っています。
 

@@ -69,7 +69,7 @@ void DbTask::report(qint64 done, qint64 total, const QString &detail)
 DbSession::DbSession(ConnectionConfig config, QObject *parent)
     : QObject(parent), m_config(std::move(config)), m_client(DbClient::create(m_config.dbType))
 {
-    m_thread.setObjectName(QStringLiteral("siren-db-") + m_config.name);
+    m_thread.setObjectName(QStringLiteral("mage-db-") + m_config.name);
     m_worker = new QObject;
     m_worker->moveToThread(&m_thread);
     connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);

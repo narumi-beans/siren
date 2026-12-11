@@ -380,7 +380,7 @@ bool PgClient::authenticate(const ConnectTarget &t, QString *error, ErrorKind *e
     parameter("user", user);
     if (!t.database.isEmpty())
         parameter("database", t.database.toUtf8());
-    parameter("application_name", "Siren");
+    parameter("application_name", "Mage");
     parameter("client_encoding", "UTF8");
     parameter("DateStyle", "ISO");
     startup += '\0';

@@ -1,7 +1,7 @@
 // The real windows on an SQLite file: registering PostgreSQL and SQLite connections, then the
 // workspace (sidebar, table tab, filter, edit and commit, read-only structure, DDL, SQL editor).
-// Needs no server; workspaceOnPostgres also runs when SIREN_TEST_POSTGRES is set, and
-// workspaceOnSqlServer when SIREN_TEST_SQLSERVER is.
+// Needs no server; workspaceOnPostgres also runs when MAGE_TEST_POSTGRES is set, and
+// workspaceOnSqlServer when MAGE_TEST_SQLSERVER is.
 #include "core/ConnectionStore.h"
 #include "core/TableEditModel.h"
 #include "db/DbSession.h"
@@ -285,12 +285,12 @@ private slots:
         // Not closed: an unsaved query tab would ask about its text. The process ends with the test.
     }
 
-    // The same window on PostgreSQL; SIREN_TEST_POSTGRES=host:port:user:password[:database].
+    // The same window on PostgreSQL; MAGE_TEST_POSTGRES=host:port:user:password[:database].
     void workspaceOnPostgres()
     {
-        const QStringList server = qEnvironmentVariable("SIREN_TEST_POSTGRES").split(':');
+        const QStringList server = qEnvironmentVariable("MAGE_TEST_POSTGRES").split(':');
         if (server.size() < 4)
-            QSKIP("SIREN_TEST_POSTGRES is not set");
+            QSKIP("MAGE_TEST_POSTGRES is not set");
         ConnectionConfig config;
         config.name = "pg";
         config.dbType = DbType::PostgreSql;
@@ -305,10 +305,10 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(error != "pending", 15000);
         QVERIFY2(error.isEmpty(), qPrintable(error));
         QList<QueryResult> fixture;
-        session->execBatch({"DROP SCHEMA IF EXISTS siren_ui CASCADE;", "CREATE SCHEMA siren_ui;",
-                            "CREATE TABLE siren_ui.items (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL, "
+        session->execBatch({"DROP SCHEMA IF EXISTS mage_ui CASCADE;", "CREATE SCHEMA mage_ui;",
+                            "CREATE TABLE mage_ui.items (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL, "
                             "price numeric(8,2) DEFAULT 0);",
-                            "INSERT INTO siren_ui.items (name, price) VALUES ('pen', 1.5), ('ink', 3);"},
+                            "INSERT INTO mage_ui.items (name, price) VALUES ('pen', 1.5), ('ink', 3);"},
                            false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
@@ -317,15 +317,15 @@ private slots:
         window->show();
         auto *ctx = window->findChild<WorkspaceContext *>();
         bool used = false;
-        session->useDatabase("siren_ui", this, [&](const QueryResult &) { used = true; });
+        session->useDatabase("mage_ui", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
-        QCOMPARE(session->database(), QString("siren_ui"));
+        QCOMPARE(session->database(), QString("mage_ui"));
         auto *objectTree = child<QTreeView>(window, "objectTree");
         QTRY_VERIFY_WITH_TIMEOUT(modelContains(objectTree->model(), "items"), 15000);
         const QString status = child<QLabel>(window, "statusLabel")->text();
         QVERIFY(status.contains("PostgreSQL"));
         // The database the connection is fixed to, then the schema.
-        QVERIFY2(status.contains(QStringLiteral(" : pg : %1 : siren_ui").arg(config.database)), qPrintable(status));
+        QVERIFY2(status.contains(QStringLiteral(" : pg : %1 : mage_ui").arg(config.database)), qPrintable(status));
 
         emit ctx->openTableRequested("items");
         auto *workTabs = child<QTabWidget>(window, "workTabs");
@@ -357,16 +357,16 @@ private slots:
         QCOMPARE(child<QTableView>(editor, "resultTable")->model()->index(0, 0).data().toString(), QString("ink"));
 
         bool dropped = false;
-        session->exec("DROP SCHEMA siren_ui CASCADE;", this, [&](const QueryResult &) { dropped = true; });
+        session->exec("DROP SCHEMA mage_ui CASCADE;", this, [&](const QueryResult &) { dropped = true; });
         QTRY_VERIFY_WITH_TIMEOUT(dropped, 15000);
     }
 
-    // The same window on SQL Server; SIREN_TEST_SQLSERVER=host:port:user:password[:database].
+    // The same window on SQL Server; MAGE_TEST_SQLSERVER=host:port:user:password[:database].
     void workspaceOnSqlServer()
     {
-        const QStringList server = qEnvironmentVariable("SIREN_TEST_SQLSERVER").split(':');
+        const QStringList server = qEnvironmentVariable("MAGE_TEST_SQLSERVER").split(':');
         if (server.size() < 4)
-            QSKIP("SIREN_TEST_SQLSERVER is not set");
+            QSKIP("MAGE_TEST_SQLSERVER is not set");
         ConnectionConfig config;
         config.name = "ms";
         config.dbType = DbType::SqlServer;
@@ -381,10 +381,10 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(error != "pending", 15000);
         QVERIFY2(error.isEmpty(), qPrintable(error));
         QList<QueryResult> fixture;
-        session->execBatch({"DROP TABLE IF EXISTS siren_ui.items;", "DROP SCHEMA IF EXISTS siren_ui;", "CREATE SCHEMA siren_ui;",
-                            "CREATE TABLE siren_ui.items (id int IDENTITY(1,1) PRIMARY KEY, name nvarchar(50) NOT NULL, "
+        session->execBatch({"DROP TABLE IF EXISTS mage_ui.items;", "DROP SCHEMA IF EXISTS mage_ui;", "CREATE SCHEMA mage_ui;",
+                            "CREATE TABLE mage_ui.items (id int IDENTITY(1,1) PRIMARY KEY, name nvarchar(50) NOT NULL, "
                             "price decimal(8,2) DEFAULT 0);",
-                            "INSERT INTO siren_ui.items (name, price) VALUES (N'pen', 1.5), (N'ink', 3), (N'紙', 7);"},
+                            "INSERT INTO mage_ui.items (name, price) VALUES (N'pen', 1.5), (N'ink', 3), (N'紙', 7);"},
                            false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
@@ -394,13 +394,13 @@ private slots:
         auto *ctx = window->findChild<WorkspaceContext *>();
         QCOMPARE(ctx->dbType(), DbType::SqlServer);
         bool used = false;
-        session->useDatabase("siren_ui", this, [&](const QueryResult &) { used = true; });
+        session->useDatabase("mage_ui", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
-        QCOMPARE(session->database(), QString("siren_ui"));
+        QCOMPARE(session->database(), QString("mage_ui"));
         auto *objectTree = child<QTreeView>(window, "objectTree");
         QTRY_VERIFY_WITH_TIMEOUT(modelContains(objectTree->model(), "items"), 15000);
         const QString status = child<QLabel>(window, "statusLabel")->text();
-        QVERIFY2(status.contains("SQL Server") && status.contains(QStringLiteral(" : ms : %1 : siren_ui").arg(config.database)),
+        QVERIFY2(status.contains("SQL Server") && status.contains(QStringLiteral(" : ms : %1 : mage_ui").arg(config.database)),
                  qPrintable(status));
 
         emit ctx->openTableRequested("items");
@@ -441,12 +441,12 @@ private slots:
         child<QPushButton>(items, "ddlButton")->click();
         QPlainTextEdit *ddl = nullptr;
         QTRY_VERIFY_WITH_TIMEOUT((ddl = items->findChild<QPlainTextEdit *>("ddlText")), 15000);
-        QVERIFY2(ddl->toPlainText().contains("CREATE TABLE [siren_ui].[items]"), qPrintable(ddl->toPlainText()));
+        QVERIFY2(ddl->toPlainText().contains("CREATE TABLE [mage_ui].[items]"), qPrintable(ddl->toPlainText()));
         ddl->window()->close();
         child<QToolButton>(items, "indexTabButton")->click();
         QTRY_COMPARE_WITH_TIMEOUT(grid->model()->rowCount(), 1, 15000);
 
-        emit ctx->openSqlRequested("SELECT name FROM siren_ui.items WHERE price > 2 ORDER BY id;");
+        emit ctx->openSqlRequested("SELECT name FROM mage_ui.items WHERE price > 2 ORDER BY id;");
         auto *editor = qobject_cast<SqlEditorTab *>(workTabs->currentWidget());
         QVERIFY(editor);
         QSignalSpy finished(editor, &SqlEditorTab::finished);
@@ -455,7 +455,7 @@ private slots:
         QCOMPARE(child<QTableView>(editor, "resultTable")->model()->index(0, 0).data().toString(), QString("ink"));
 
         bool dropped = false;
-        session->execBatch({"DROP TABLE siren_ui.items;", "DROP SCHEMA siren_ui;"}, false, this,
+        session->execBatch({"DROP TABLE mage_ui.items;", "DROP SCHEMA mage_ui;"}, false, this,
                            [&](const QList<QueryResult> &) { dropped = true; });
         QTRY_VERIFY_WITH_TIMEOUT(dropped, 15000);
     }

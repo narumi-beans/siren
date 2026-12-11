@@ -1,54 +1,54 @@
 # Linux: the /usr layout that the DEB and the Flatpak share.
 #
-#   bin/siren
-#   lib/siren/libmariadb.so.3                       private, found through the RPATH of bin/siren
-#   lib/siren/libsybdb.so.5.1.0                     FreeTDS, private in the same way
+#   bin/mage
+#   lib/mage/libmariadb.so.3                       private, found through the RPATH of bin/mage
+#   lib/mage/libsybdb.so.5.1.0                     FreeTDS, private in the same way
 #   share/applications/<app id>.desktop
 #   share/metainfo/<app id>.metainfo.xml
 #   share/icons/hicolor/<size>x<size>/apps/<app id>.png
-#   share/licenses/siren/
+#   share/licenses/mage/
 
-set(SIREN_PRIVATE_LIBDIR lib/siren)
-set_target_properties(Siren PROPERTIES
-    OUTPUT_NAME siren
-    INSTALL_RPATH "$ORIGIN/../${SIREN_PRIVATE_LIBDIR}")
+set(MAGE_PRIVATE_LIBDIR lib/mage)
+set_target_properties(Mage PROPERTIES
+    OUTPUT_NAME mage
+    INSTALL_RPATH "$ORIGIN/../${MAGE_PRIVATE_LIBDIR}")
 
-install(TARGETS Siren RUNTIME DESTINATION bin)
+install(TARGETS Mage RUNTIME DESTINATION bin)
 if(TARGET libmariadb)
-    install(FILES $<TARGET_SONAME_FILE:libmariadb> DESTINATION ${SIREN_PRIVATE_LIBDIR})
+    install(FILES $<TARGET_SONAME_FILE:libmariadb> DESTINATION ${MAGE_PRIVATE_LIBDIR})
 endif()
-if(SIREN_SQLSERVER)
-    install(FILES ${SIREN_FREETDS_LIBRARY} DESTINATION ${SIREN_PRIVATE_LIBDIR})
+if(MAGE_SQLSERVER)
+    install(FILES ${MAGE_FREETDS_LIBRARY} DESTINATION ${MAGE_PRIVATE_LIBDIR})
 endif()
 
-file(STRINGS ${CMAKE_SOURCE_DIR}/packaging/linux/siren.metainfo.xml.in current_release
+file(STRINGS ${CMAKE_SOURCE_DIR}/packaging/linux/mage.metainfo.xml.in current_release
      REGEX "<release version=\"${PROJECT_VERSION}\"")
 if(NOT current_release)
-    message(FATAL_ERROR "packaging/linux/siren.metainfo.xml.in has no <release> entry for version "
+    message(FATAL_ERROR "packaging/linux/mage.metainfo.xml.in has no <release> entry for version "
                         "${PROJECT_VERSION}. Flathub requires one for every published version.")
 endif()
 
-configure_file(${CMAKE_SOURCE_DIR}/packaging/linux/siren.desktop.in
-               ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.desktop @ONLY)
-configure_file(${CMAKE_SOURCE_DIR}/packaging/linux/siren.metainfo.xml.in
-               ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.metainfo.xml @ONLY)
-install(FILES ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.desktop DESTINATION share/applications)
-install(FILES ${CMAKE_BINARY_DIR}/packaging/${SIREN_APP_ID}.metainfo.xml DESTINATION share/metainfo)
+configure_file(${CMAKE_SOURCE_DIR}/packaging/linux/mage.desktop.in
+               ${CMAKE_BINARY_DIR}/packaging/${MAGE_APP_ID}.desktop @ONLY)
+configure_file(${CMAKE_SOURCE_DIR}/packaging/linux/mage.metainfo.xml.in
+               ${CMAKE_BINARY_DIR}/packaging/${MAGE_APP_ID}.metainfo.xml @ONLY)
+install(FILES ${CMAKE_BINARY_DIR}/packaging/${MAGE_APP_ID}.desktop DESTINATION share/applications)
+install(FILES ${CMAKE_BINARY_DIR}/packaging/${MAGE_APP_ID}.metainfo.xml DESTINATION share/metainfo)
 
 # tools/make_icons.cpp writes these sizes.
 foreach(size 16 24 32 48 64 128 256 512)
-    install(FILES ${CMAKE_SOURCE_DIR}/resources/platform/hicolor/siren-${size}.png
+    install(FILES ${CMAKE_SOURCE_DIR}/resources/platform/hicolor/mage-${size}.png
             DESTINATION share/icons/hicolor/${size}x${size}/apps
-            RENAME ${SIREN_APP_ID}.png)
+            RENAME ${MAGE_APP_ID}.png)
 endforeach()
 
-siren_install_licenses(share/licenses/siren)
+mage_install_licenses(share/licenses/mage)
 
 # The DEB depends on the distribution's Qt 6 instead of bundling it. A DEB is already
 # specific to one distribution release, the distribution patches its Qt for security
 # fixes, and the system Qt carries the platform theme and Wayland integration.
 set(CPACK_GENERATOR DEB)
-set(CPACK_PACKAGE_NAME siren)
+set(CPACK_PACKAGE_NAME mage)
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION database)

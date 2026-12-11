@@ -61,7 +61,7 @@ QString install(QCoreApplication *app)
 
     if (code != QLatin1String("ja")) {
         auto *translator = new QTranslator(app);
-        if (translator->load(QStringLiteral(":/i18n/siren_%1.qm").arg(code)))
+        if (translator->load(QStringLiteral(":/i18n/mage_%1.qm").arg(code)))
             app->installTranslator(translator);
     }
     return code;

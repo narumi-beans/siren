@@ -1,5 +1,5 @@
 # Builds FreeTDS (LGPL 2) as a shared library for the SQL Server client and exposes the DB-Library
-# part of it as Siren::FreeTDS. It stays a shared library so that Siren's own licence remains open,
+# part of it as Mage::FreeTDS. It stays a shared library so that Mage's own licence remains open,
 # the same reason MariaDB Connector/C is. FreeTDS's CMake build assumes it is the top-level project,
 # so it is built by a separate CMake run and only the sybdb library is taken from it.
 #
@@ -9,18 +9,18 @@
 include(ExternalProject)
 
 if(WIN32)
-    set(siren_sqlserver_default OFF)
+    set(mage_sqlserver_default OFF)
 else()
-    set(siren_sqlserver_default ON)
+    set(mage_sqlserver_default ON)
 endif()
-option(SIREN_SQLSERVER "Build FreeTDS and connect to SQL Server" ${siren_sqlserver_default})
+option(MAGE_SQLSERVER "Build FreeTDS and connect to SQL Server" ${mage_sqlserver_default})
 
-set(SIREN_FREETDS_TAG v1.6.3 CACHE STRING "FreeTDS git tag")
+set(MAGE_FREETDS_TAG v1.6.3 CACHE STRING "FreeTDS git tag")
 
-add_library(siren_freetds INTERFACE)
-add_library(Siren::FreeTDS ALIAS siren_freetds)
+add_library(mage_freetds INTERFACE)
+add_library(Mage::FreeTDS ALIAS mage_freetds)
 
-if(NOT SIREN_SQLSERVER)
+if(NOT MAGE_SQLSERVER)
     message(STATUS "SQL Server client: disabled")
     return()
 endif()
@@ -60,7 +60,7 @@ endif()
 ExternalProject_Add(freetds_ep
     PREFIX ${freetds_prefix}
     GIT_REPOSITORY https://github.com/FreeTDS/freetds.git
-    GIT_TAG ${SIREN_FREETDS_TAG}
+    GIT_TAG ${MAGE_FREETDS_TAG}
     GIT_SHALLOW TRUE
     CMAKE_ARGS ${freetds_args}
     BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target sybdb
@@ -69,14 +69,14 @@ ExternalProject_Add(freetds_ep
 
 # The header directories exist only after the first build; an imported target may name them early.
 file(MAKE_DIRECTORY ${freetds_src}/include ${freetds_bin}/include)
-add_library(siren_sybdb SHARED IMPORTED GLOBAL)
-set_target_properties(siren_sybdb PROPERTIES
+add_library(mage_sybdb SHARED IMPORTED GLOBAL)
+set_target_properties(mage_sybdb PROPERTIES
     IMPORTED_LOCATION ${freetds_lib}
     IMPORTED_NO_SONAME TRUE)
-add_dependencies(siren_sybdb freetds_ep)
-target_include_directories(siren_freetds SYSTEM INTERFACE ${freetds_src}/include ${freetds_bin}/include)
-target_link_libraries(siren_freetds INTERFACE siren_sybdb)
-target_compile_definitions(siren_freetds INTERFACE SIREN_HAVE_SQLSERVER=1)
-set(SIREN_FREETDS_LIBRARY ${freetds_lib})
-set(SIREN_FREETDS_SOURCE_DIR ${freetds_src})
-message(STATUS "SQL Server client: FreeTDS ${SIREN_FREETDS_TAG}")
+add_dependencies(mage_sybdb freetds_ep)
+target_include_directories(mage_freetds SYSTEM INTERFACE ${freetds_src}/include ${freetds_bin}/include)
+target_link_libraries(mage_freetds INTERFACE mage_sybdb)
+target_compile_definitions(mage_freetds INTERFACE MAGE_HAVE_SQLSERVER=1)
+set(MAGE_FREETDS_LIBRARY ${freetds_lib})
+set(MAGE_FREETDS_SOURCE_DIR ${freetds_src})
+message(STATUS "SQL Server client: FreeTDS ${MAGE_FREETDS_TAG}")

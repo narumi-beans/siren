@@ -3,10 +3,10 @@
 // The source artwork is a rounded card drawn on an opaque black square, so this
 // tool cuts the card out and gives every platform transparent corners:
 //   - macOS: Apple's grid (824 px squircle centred on a 1024 px canvas, drop shadow),
-//            written as resources/platform/Siren.icns
-//   - Windows: rounded square with a small margin, written as resources/platform/siren.ico
-//   - Linux: the same shape, written as resources/platform/hicolor/siren-<size>.png
-// resources/platform/siren-256.png (the window icon and About picture) uses the
+//            written as resources/platform/Mage.icns
+//   - Windows: rounded square with a small margin, written as resources/platform/mage.ico
+//   - Linux: the same shape, written as resources/platform/hicolor/mage-<size>.png
+// resources/platform/mage-256.png (the window icon and About picture) uses the
 // Windows/Linux shape.
 //
 // Build and run:  cmake --build build --target make_icons && build/make_icons
@@ -219,11 +219,11 @@ int main()
     const QRectF flatShape(32, 32, 960, 960);
     const QImage flat = drawMaster(card, flatShape, roundedSquare(flatShape), false);
 
-    bool ok = write(QStringLiteral("resources/platform/Siren.icns"), icns(mac))
-        && write(QStringLiteral("resources/platform/siren.ico"), ico(flat, {16, 24, 32, 48, 64, 128, 256}))
-        && savePng(QStringLiteral("resources/platform/siren-256.png"), scaled(flat, 256))
-        && write(QStringLiteral("resources/platform/siren.rc"), "IDI_ICON1 ICON \"siren.ico\"\n");
+    bool ok = write(QStringLiteral("resources/platform/Mage.icns"), icns(mac))
+        && write(QStringLiteral("resources/platform/mage.ico"), ico(flat, {16, 24, 32, 48, 64, 128, 256}))
+        && savePng(QStringLiteral("resources/platform/mage-256.png"), scaled(flat, 256))
+        && write(QStringLiteral("resources/platform/mage.rc"), "IDI_ICON1 ICON \"mage.ico\"\n");
     for (int size : {16, 24, 32, 48, 64, 128, 256, 512})
-        ok = ok && savePng(QStringLiteral("resources/platform/hicolor/siren-%1.png").arg(size), scaled(flat, size));
+        ok = ok && savePng(QStringLiteral("resources/platform/hicolor/mage-%1.png").arg(size), scaled(flat, size));
     return ok ? 0 : 1;
 }

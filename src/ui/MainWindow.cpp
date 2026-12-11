@@ -33,7 +33,7 @@ MainWindow::MainWindow(DbSession *session, QWidget *parent)
     ui->setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
     m_session->setParent(this);
-    setWindowTitle(QStringLiteral("%1 — Siren").arg(m_session->config().name));
+    setWindowTitle(QStringLiteral("%1 — Mage").arg(m_session->config().name));
 
     m_queries = new QueryStore(QueryStore::filePathFor(m_session->config().id), this);
     m_queries->load();

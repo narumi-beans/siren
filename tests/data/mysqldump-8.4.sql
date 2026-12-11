@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.4.13, for Linux (aarch64)
 --
--- Host: localhost    Database: siren_dump_src
+-- Host: localhost    Database: mage_dump_src
 -- ------------------------------------------------------
 -- Server version	8.4.13
 
@@ -48,7 +48,7 @@ CREATE TABLE `nasty` (
 
 LOCK TABLES `nasty` WRITE;
 /*!40000 ALTER TABLE `nasty` DISABLE KEYS */;
-INSERT INTO `nasty` (`id`, `txt`, `bin`, `bits`, `js`, `dec_v`, `d`, `dt`, `ts`, `f`, `parent_id`) VALUES (0,'it\'s \"q\" \\ back\nline\r	\0\Z日本語😀;',_binary '\0�\'\"\\\n\Z',_binary '','{\"a\": [1, \"x\\\"y\"], \"k\": \"日本😀\"}',12345678901234.123456,'0000-00-00','2024-02-29 23:59:59','2024-01-01 00:00:01',0.00000000015,1),(1,NULL,NULL,NULL,NULL,NULL,'2024-01-02',NULL,NULL,NULL,NULL),(2,'','',_binary '\0\0','[]',-0.000001,'9999-12-31','1000-01-01 00:00:00','2038-01-19 03:14:07',-1e308,2),(3,'-- not a comment; /* nor this */ # or this',_binary '-- ;',_binary '�','null',0.000000,'2024-01-03',NULL,NULL,0,NULL);
+INSERT INTO `nasty` (`id`, `txt`, `bin`, `bits`, `js`, `dec_v`, `d`, `dt`, `ts`, `f`, `parent_id`) VALUES (0,'it\'s \"q\" \\ back\nline\r	\0\Z日本語😀;',_binary '\0�\'\"\\\n\Z',_binary '','{\"a\": [1, \"x\\\"y\"], \"k\": \"日本😀\"}',12345678901234.123456,'0000-00-00','2024-02-29 23:59:59','2024-01-01 00:00:01',0.00000000015,1),(1,NULL,NULL,NULL,NULL,NULL,'2024-01-02',NULL,NULL,NULL,NULL),(2,'','',_binary '\0\0','[]',-0.000001,'9999-12-31','1000-01-01 00:00:00','2038-01-19 03:14:07',-1e308,2),(3,'-- not a comment; /* nor this */ # or this',_binary '-- ;',_binary '�','null',0.000000,'2024-01-03',NULL,NULL,0,NULL);
 /*!40000 ALTER TABLE `nasty` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -75,7 +75,7 @@ DROP TABLE IF EXISTS `v_a`;
 /*!50001 DROP VIEW IF EXISTS `v_a`*/;
 SET @saved_cs_client     = @@character_set_client;
 /*!50503 SET character_set_client = utf8mb4 */;
-/*!50001 CREATE VIEW `v_a` AS SELECT 
+/*!50001 CREATE VIEW `v_a` AS SELECT
  1 AS `id`*/;
 SET character_set_client = @saved_cs_client;
 
@@ -87,7 +87,7 @@ DROP TABLE IF EXISTS `v_b`;
 /*!50001 DROP VIEW IF EXISTS `v_b`*/;
 SET @saved_cs_client     = @@character_set_client;
 /*!50503 SET character_set_client = utf8mb4 */;
-/*!50001 CREATE VIEW `v_b` AS SELECT 
+/*!50001 CREATE VIEW `v_b` AS SELECT
  1 AS `id`,
  1 AS `txt`*/;
 SET character_set_client = @saved_cs_client;
@@ -116,7 +116,7 @@ INSERT INTO `zz_parent` VALUES (1),(2);
 UNLOCK TABLES;
 
 --
--- Dumping routines for database 'siren_dump_src'
+-- Dumping routines for database 'mage_dump_src'
 --
 /*!50003 DROP FUNCTION IF EXISTS `f_twice` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;

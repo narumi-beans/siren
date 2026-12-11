@@ -1,6 +1,6 @@
 // End-to-end through the real windows: S3 → S1 → S4 (table tabs, filter, edit, commit, SQL editor).
-// SIREN_TEST_MYSQL=host:port:user:password (skipped when unset).
-// SIREN_E2E_SHOTS=<dir> additionally saves screenshots there.
+// MAGE_TEST_MYSQL=host:port:user:password (skipped when unset).
+// MAGE_E2E_SHOTS=<dir> additionally saves screenshots there.
 #include "core/ConnectionStore.h"
 #include "core/QueryStore.h"
 #include "core/TableEditModel.h"
@@ -98,7 +98,7 @@ private:
 
     void shot(QWidget *w, const QString &name)
     {
-        const QString dir = qEnvironmentVariable("SIREN_E2E_SHOTS");
+        const QString dir = qEnvironmentVariable("MAGE_E2E_SHOTS");
         if (dir.isEmpty())
             return;
         QTest::qWait(100);  // let pending layout requests settle before grabbing
@@ -112,7 +112,7 @@ private:
         SqlEditorTab *tab = nullptr;
     };
 
-    // A window on the scratch database siren_e2e_editor with one focused query tab.
+    // A window on the scratch database mage_e2e_editor with one focused query tab.
     void openEditorWorkspace(EditorWorkspace *out)
     {
         ConnectionConfig config;
@@ -129,11 +129,11 @@ private:
 
         QList<QueryResult> fixture;
         session->execBatch(
-            {"DROP DATABASE IF EXISTS siren_e2e_editor;", "CREATE DATABASE siren_e2e_editor;",
-             "CREATE TABLE siren_e2e_editor.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), `order` INT);",
-             "CREATE TABLE siren_e2e_editor.item_tags (item_id INT, tag VARCHAR(20));",
-             "CREATE TABLE siren_e2e_editor.users (id INT PRIMARY KEY, email VARCHAR(50));",
-             "CREATE VIEW siren_e2e_editor.v_items AS SELECT id, name FROM siren_e2e_editor.items;"},
+            {"DROP DATABASE IF EXISTS mage_e2e_editor;", "CREATE DATABASE mage_e2e_editor;",
+             "CREATE TABLE mage_e2e_editor.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20), `order` INT);",
+             "CREATE TABLE mage_e2e_editor.item_tags (item_id INT, tag VARCHAR(20));",
+             "CREATE TABLE mage_e2e_editor.users (id INT PRIMARY KEY, email VARCHAR(50));",
+             "CREATE VIEW mage_e2e_editor.v_items AS SELECT id, name FROM mage_e2e_editor.items;"},
             false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
@@ -141,7 +141,7 @@ private:
         auto *window = new MainWindow(session);
         window->show();
         bool used = false;
-        session->useDatabase("siren_e2e_editor", this, [&](const QueryResult &) { used = true; });
+        session->useDatabase("mage_e2e_editor", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
         auto *ctx = window->findChild<WorkspaceContext *>();
         QVERIFY(ctx);
@@ -162,7 +162,7 @@ private:
         auto *tabs = child<QTabWidget>(w.window, "workTabs");
         while (tabs->count() > 0)
             closeButton(tabs, 0)->click();
-        w.session->exec("DROP DATABASE siren_e2e_editor;", this, {});
+        w.session->exec("DROP DATABASE mage_e2e_editor;", this, {});
         QTRY_VERIFY_WITH_TIMEOUT(!w.session->isBusy(), 15000);
         w.window->close();
     }
@@ -170,9 +170,9 @@ private:
 private slots:
     void initTestCase()
     {
-        m_server = qEnvironmentVariable("SIREN_TEST_MYSQL").split(':');
+        m_server = qEnvironmentVariable("MAGE_TEST_MYSQL").split(':');
         if (m_server.size() < 4)
-            QSKIP("SIREN_TEST_MYSQL is not set");
+            QSKIP("MAGE_TEST_MYSQL is not set");
         QStandardPaths::setTestModeEnabled(true);
         Theme::instance().apply(Theme::Mode::Dark);
     }
@@ -331,11 +331,11 @@ private slots:
         QVERIFY2(openError.isEmpty(), qPrintable(openError));
 
         QList<QueryResult> fixture;
-        session->execBatch({"DROP DATABASE IF EXISTS siren_e2e;", "CREATE DATABASE siren_e2e;",
-                            "CREATE TABLE siren_e2e.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));",
-                            "INSERT INTO siren_e2e.items (name) VALUES ('a'), ('b'), ('c');",
-                            "CREATE TABLE siren_e2e.tags (id INT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(20));",
-                            "INSERT INTO siren_e2e.tags (label) VALUES ('red'), ('blue');"},
+        session->execBatch({"DROP DATABASE IF EXISTS mage_e2e;", "CREATE DATABASE mage_e2e;",
+                            "CREATE TABLE mage_e2e.items (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(20));",
+                            "INSERT INTO mage_e2e.items (name) VALUES ('a'), ('b'), ('c');",
+                            "CREATE TABLE mage_e2e.tags (id INT AUTO_INCREMENT PRIMARY KEY, label VARCHAR(20));",
+                            "INSERT INTO mage_e2e.tags (label) VALUES ('red'), ('blue');"},
                            false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY(fixture.last().ok());
@@ -346,7 +346,7 @@ private slots:
         QVERIFY(ctx);
 
         bool used = false;
-        session->useDatabase("siren_e2e", this, [&](const QueryResult &) { used = true; });
+        session->useDatabase("mage_e2e", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
         auto *objectTree = child<QTreeView>(window, "objectTree");
         QTRY_VERIFY_WITH_TIMEOUT(modelContains(objectTree->model(), "items"), 15000);
@@ -368,7 +368,7 @@ private slots:
         QCOMPARE(workTabs->tabText(0), QString("items"));
         auto *itemsTable = child<QTableView>(items, "dataTable");
         QTRY_COMPARE_WITH_TIMEOUT(itemsTable->model()->rowCount(), 3, 15000);
-        QVERIFY(status->text().endsWith("siren_e2e : items"));
+        QVERIFY(status->text().endsWith("mage_e2e : items"));
         QVERIFY(status->text().startsWith("STAGING | MySQL"));
         QVERIFY(!items->findChild<QWidget *>("backButton"));
         QVERIFY(!items->findChild<QWidget *>("forwardButton"));
@@ -395,11 +395,11 @@ private slots:
         QCOMPARE(work->currentTable(), tags);
         auto *tagsTable = child<QTableView>(tags, "dataTable");
         QTRY_COMPARE_WITH_TIMEOUT(tagsTable->model()->rowCount(), 2, 15000);
-        QVERIFY(status->text().endsWith("siren_e2e : tags"));
+        QVERIFY(status->text().endsWith("mage_e2e : tags"));
         emit ctx->openTableRequested("items");
         QCOMPARE(workTabs->count(), 2);
         QCOMPARE(workTabs->currentWidget(), items);
-        QVERIFY(status->text().endsWith("siren_e2e : items"));
+        QVERIFY(status->text().endsWith("mage_e2e : items"));
 
         // Pending edits in both tabs; commit follows the current tab only.
         QVERIFY(!commit->isEnabled());
@@ -423,11 +423,11 @@ private slots:
                 return QString("<timeout>");
             return r.rows.isEmpty() ? QString("<no rows>") : r.rows.first().first().toString();
         };
-        QCOMPARE(queryValue("SELECT name FROM siren_e2e.items WHERE id = 1"), QString("z"));
-        QCOMPARE(queryValue("SELECT label FROM siren_e2e.tags WHERE id = 1"), QString("red"));
+        QCOMPARE(queryValue("SELECT name FROM mage_e2e.items WHERE id = 1"), QString("z"));
+        QCOMPARE(queryValue("SELECT label FROM mage_e2e.tags WHERE id = 1"), QString("red"));
         workTabs->setCurrentWidget(tags);
         QVERIFY(commit->isEnabled());
-        QVERIFY(status->text().endsWith("siren_e2e : tags"));
+        QVERIFY(status->text().endsWith("mage_e2e : tags"));
 
         // × discards the current tab's edits when no query is running.
         auto *discard = child<QToolButton>(window, "stopButton");
@@ -446,7 +446,7 @@ private slots:
         QTest::keyClick(tagsTable, Qt::Key_S, Qt::ControlModifier);
         QTRY_VERIFY_WITH_TIMEOUT(!tags->hasPendingChanges(), 15000);
         QVERIFY(!commit->isEnabled());
-        QCOMPARE(queryValue("SELECT label FROM siren_e2e.tags WHERE id = 1"), QString("red2"));
+        QCOMPARE(queryValue("SELECT label FROM mage_e2e.tags WHERE id = 1"), QString("red2"));
 
         // SQL editor: a third tab in the same tab widget. The USE moves the session, which
         // closes the (clean) table tabs but keeps the editor.
@@ -456,12 +456,12 @@ private slots:
         QVERIFY(query);
         QCOMPARE(workTabs->tabText(2), QString("クエリ 1"));
         QVERIFY(!commit->isEnabled());
-        QVERIFY(status->text().endsWith("siren_e2e : SQL"));
+        QVERIFY(status->text().endsWith("mage_e2e : SQL"));
         workTabs->setCurrentWidget(items);
-        QVERIFY(status->text().endsWith("siren_e2e : items"));
+        QVERIFY(status->text().endsWith("mage_e2e : items"));
         shot(window, "s4-tabs-table");
         workTabs->setCurrentWidget(query);
-        QVERIFY(status->text().endsWith("siren_e2e : SQL"));
+        QVERIFY(status->text().endsWith("mage_e2e : SQL"));
         shot(window, "s4-tabs-query");
         visibleChild<QPushButton>(window, "runButton")->click();
         QTRY_COMPARE_WITH_TIMEOUT(session->database(), QString("mysql"), 15000);
@@ -487,7 +487,7 @@ private slots:
         QCOMPARE(centerStack->currentWidget()->objectName(), QString("emptyPage"));
         QVERIFY(status->text().endsWith(" : mysql"));
 
-        session->exec("DROP DATABASE siren_e2e;", this, {});
+        session->exec("DROP DATABASE mage_e2e;", this, {});
         QTRY_VERIFY_WITH_TIMEOUT(!session->isBusy(), 15000);
         window->close();
     }
@@ -510,8 +510,8 @@ private slots:
 
         QList<QueryResult> fixture;
         session->execBatch(
-            {"DROP DATABASE IF EXISTS siren_e2e_s;", "CREATE DATABASE siren_e2e_s;",
-             "CREATE TABLE siren_e2e_s.members ("
+            {"DROP DATABASE IF EXISTS mage_e2e_s;", "CREATE DATABASE mage_e2e_s;",
+             "CREATE TABLE mage_e2e_s.members ("
              " id INT UNSIGNED NOT NULL AUTO_INCREMENT,"
              " name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,"
              " email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,"
@@ -521,7 +521,7 @@ private slots:
              " created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
              " updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
              " PRIMARY KEY (id), KEY idx_status (status));",
-             "INSERT INTO siren_e2e_s.members (name, email) VALUES ('a', 'a@example.com'), ('b', 'b@example.com');"},
+             "INSERT INTO mage_e2e_s.members (name, email) VALUES ('a', 'a@example.com'), ('b', 'b@example.com');"},
             false, this, [&](const QList<QueryResult> &r) { fixture = r; });
         QTRY_VERIFY_WITH_TIMEOUT(!fixture.isEmpty(), 15000);
         QVERIFY2(fixture.last().ok(), qPrintable(fixture.last().error));
@@ -530,7 +530,7 @@ private slots:
         window->show();
         auto *ctx = window->findChild<WorkspaceContext *>();
         bool used = false;
-        session->useDatabase("siren_e2e_s", this, [&](const QueryResult &) { used = true; });
+        session->useDatabase("mage_e2e_s", this, [&](const QueryResult &) { used = true; });
         QTRY_VERIFY_WITH_TIMEOUT(used, 15000);
         window->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(window));
@@ -543,7 +543,7 @@ private slots:
             return r.rows.isEmpty() ? QString("<no rows>") : r.rows.first().first().toString();
         };
         const QString columnsSql = "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION) FROM "
-                                   "information_schema.COLUMNS WHERE TABLE_SCHEMA = 'siren_e2e_s' AND TABLE_NAME = 'members'";
+                                   "information_schema.COLUMNS WHERE TABLE_SCHEMA = 'mage_e2e_s' AND TABLE_NAME = 'members'";
         // Runs `act` on the next modal dialog, which opens inside someone else's event loop.
         auto onNextModal = [this](std::function<void(QWidget *)> act) {
             auto *poll = new QTimer(this);
@@ -710,7 +710,7 @@ private slots:
         shot(window, "structure-staged-light");
 
         QCOMPARE(tab->pendingStatements(),
-                 QStringList({"ALTER TABLE `siren_e2e_s`.`members`\n"
+                 QStringList({"ALTER TABLE `mage_e2e_s`.`members`\n"
                               "  DROP COLUMN `legacy_code`,\n"
                               "  RENAME COLUMN `name` TO `full_name`,\n"
                               "  ADD COLUMN `nickname` VARCHAR(255) NULL DEFAULT NULL,\n"
@@ -751,7 +751,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!tab->hasPendingChanges(), 15000);
         QCOMPARE(queryValue(columnsSql), QString("id,full_name,email,status,memo,created_at,updated_at,nickname"));
         QCOMPARE(queryValue("SELECT CONCAT(INDEX_NAME, ':', NON_UNIQUE, ':', COLUMN_NAME) FROM information_schema.STATISTICS "
-                            "WHERE TABLE_SCHEMA = 'siren_e2e_s' AND TABLE_NAME = 'members' AND INDEX_NAME = 'uq_email'"),
+                            "WHERE TABLE_SCHEMA = 'mage_e2e_s' AND TABLE_NAME = 'members' AND INDEX_NAME = 'uq_email'"),
                  QString("uq_email:0:email"));
         QCOMPARE(tablesChanged.count(), 1);
         QVERIFY(!commit->isEnabled());
@@ -804,11 +804,11 @@ private slots:
         closeButton(workTabs, 0)->click();
         QCOMPARE(closeQuestion, QString("未確定の変更があります。破棄して閉じますか？"));
         QCOMPARE(workTabs->count(), 0);
-        QCOMPARE(queryValue("SELECT COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'siren_e2e_s' "
+        QCOMPARE(queryValue("SELECT COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'mage_e2e_s' "
                             "AND TABLE_NAME = 'members' AND COLUMN_NAME = 'created_at'"),
                  QString());
 
-        session->exec("DROP DATABASE siren_e2e_s;", this, {});
+        session->exec("DROP DATABASE mage_e2e_s;", this, {});
         QTRY_VERIFY_WITH_TIMEOUT(!session->isBusy(), 15000);
         window->close();
     }
@@ -834,16 +834,16 @@ private slots:
         // The schema is fetched in the background on the first keystrokes; the list follows.
         QTest::keyClicks(editor, "SELECT * FROM it");
         // Prefix matches first, then names that merely contain "it".
-        QTRY_VERIFY_WITH_TIMEOUT(offered({"item_tags", "items", "v_items", "siren_e2e_editor"}), 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(offered({"item_tags", "items", "v_items", "mage_e2e_editor"}), 15000);
         shot(w.window, "editor-completion-dark");
         // Restyling the editor closes the list; Ctrl+Space brings it back.
         Theme::instance().apply(Theme::Mode::Light);
         QTest::keyClick(editor, Qt::Key_Space, Qt::ControlModifier);
-        QVERIFY(offered({"item_tags", "items", "v_items", "siren_e2e_editor"}));
+        QVERIFY(offered({"item_tags", "items", "v_items", "mage_e2e_editor"}));
         shot(w.window, "editor-completion-light");
         Theme::instance().apply(Theme::Mode::Dark);
         QTest::keyClick(editor, Qt::Key_Space, Qt::ControlModifier);
-        QVERIFY(offered({"item_tags", "items", "v_items", "siren_e2e_editor"}));
+        QVERIFY(offered({"item_tags", "items", "v_items", "mage_e2e_editor"}));
 
         QTest::keyClick(editor, Qt::Key_Down);
         QTest::keyClick(editor, Qt::Key_Return);
@@ -1079,14 +1079,14 @@ private slots:
     void queryTabSaysWhenItShowsOnlyTheFirstRows()
     {
         // The smallest limit the settings allow, and two rows more than that.
-        auto session = openSession("siren_e2e_a", {"CREATE TABLE n (id INT PRIMARY KEY);",
+        auto session = openSession("mage_e2e_a", {"CREATE TABLE n (id INT PRIMARY KEY);",
                                                    "SET SESSION cte_max_recursion_depth = 2000;",
                                                    "INSERT INTO n WITH RECURSIVE s (i) AS (SELECT 1 UNION ALL SELECT i + 1 "
                                                    "FROM s WHERE i < 1002) SELECT i FROM s;"});
         QTemporaryDir dir;
         QueryStore queries(dir.filePath("queries.json"));
         WorkspaceContext ctx(session.get(), &queries);
-        QCoreApplication::setOrganizationName("SirenTest");
+        QCoreApplication::setOrganizationName("MageTest");
         AppSettings::setResultRowLimit(1000);
         SqlEditorTab tab(&ctx);
         tab.resize(900, 600);
@@ -1129,7 +1129,7 @@ private slots:
 
     void leftPaneExportsTablesToFiles()
     {
-        auto owned = openSession("siren_e2e_a", {"CREATE TABLE t1 (id INT PRIMARY KEY, name VARCHAR(20));",
+        auto owned = openSession("mage_e2e_a", {"CREATE TABLE t1 (id INT PRIMARY KEY, name VARCHAR(20));",
                                                  "INSERT INTO t1 VALUES (1, 'a,b'), (2, NULL);",
                                                  "CREATE TABLE t2 (v INT);", "INSERT INTO t2 VALUES (7);"});
         MainWindow window(owned.release());
@@ -1145,7 +1145,7 @@ private slots:
 
     void leftPaneExportsAndImportsTheDatabaseAsSql()
     {
-        auto owned = openSession("siren_e2e_a", {"CREATE TABLE t1 (id INT PRIMARY KEY, name VARCHAR(20));",
+        auto owned = openSession("mage_e2e_a", {"CREATE TABLE t1 (id INT PRIMARY KEY, name VARCHAR(20));",
                                                  "INSERT INTO t1 VALUES (1, 'it''s'), (2, NULL);",
                                                  "CREATE VIEW v1 AS SELECT id FROM t1;"});
         DbSession *session = owned.get();
@@ -1210,7 +1210,7 @@ private slots:
         left->importSqlFile(bad.fileName());
         QTRY_VERIFY_WITH_TIMEOUT((result = window.findChild<QMessageBox *>("transferResultBox")), 15000);
         QVERIFY2(result->text().startsWith(QString("2 番目の文（2 行目）でエラーが発生しました。それより前の 1 文は実行済みです。\n\n"
-                                                   "ERROR 1146: Table 'siren_e2e_a.nowhere' doesn't exist")),
+                                                   "ERROR 1146: Table 'mage_e2e_a.nowhere' doesn't exist")),
                  qPrintable(result->text()));
         shot(result, "a-import-error");
         result->accept();
