@@ -565,7 +565,7 @@ QString indexes(DbType type, const QString &database, const QString &table)
                               "ORDER BY il.origin = 'pk' DESC, il.name, ii.seqno;")
             .arg(lit(type, table), lit(type, database));
     case DbType::SqlServer:
-        return QStringLiteral("SELECT i.name, i.is_unique, i.is_primary_key, c.name, ic.key_ordinal FROM sys.indexes i "
+        return QStringLiteral("SELECT i.name, i.is_unique, i.is_primary_key, c.name, ic.key_ordinal, ic.is_descending_key FROM sys.indexes i "
                               "JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id "
                               "JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id "
                               "WHERE i.object_id = %1 AND i.index_id > 0 AND ic.is_included_column = 0 "

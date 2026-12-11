@@ -101,7 +101,7 @@ private:
              "created datetime2(3) DEFAULT SYSDATETIME(), note nvarchar(max));",
              "EXEC sys.sp_addextendedproperty N'MS_Description', N'people', N'SCHEMA', N'mage_ms', N'TABLE', N'users';",
              "CREATE UNIQUE INDEX users_email ON mage_ms.users (email) WHERE email IS NOT NULL;",
-             "CREATE INDEX users_name ON mage_ms.users (name);",
+             "CREATE INDEX users_name ON mage_ms.users (name DESC);",
              "CREATE TABLE mage_ms.notes (body nvarchar(50));",
              "CREATE VIEW mage_ms.named AS SELECT id, name FROM mage_ms.users;",
              "CREATE FUNCTION mage_ms.twice(@x int) RETURNS int AS BEGIN RETURN @x * 2; END;",
@@ -266,6 +266,15 @@ private slots:
         QVERIFY2(indexes.ok(), qPrintable(indexes.error));
         QCOMPARE(column(indexes, 3), (QStringList{"id", "email", "name"}));
         QCOMPARE(indexes.rows.at(0).value(2).toString(), QString("1"));  // primary
+        QCOMPARE(column(indexes, 5), (QStringList{"0", "0", "1"}));  // only users_name is descending
+
+        // The open-database dialog lists the server's databases, and the schemas of the one picked.
+        const QueryResult databases = run(*session, SqlDialect::serverDatabases(kType));
+        QVERIFY2(databases.ok() && column(databases, 0).contains("master"), qPrintable(databases.error));
+        const QString current = run(*session, "SELECT DB_NAME()").rows.value(0).value(0).toString();
+        const QueryResult schemas = run(*session, SqlDialect::schemasIn(kType, current));
+        QVERIFY2(schemas.ok() && column(schemas, 0).contains("mage_ms"), qPrintable(schemas.error));
+        QVERIFY(!column(schemas, 0).contains("sys"));
 
         const QueryResult ddl = run(*session, SqlDialect::createTable(kType, "mage_ms", "users"));
         QVERIFY2(ddl.ok(), qPrintable(ddl.error));

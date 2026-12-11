@@ -156,6 +156,7 @@ void StructureEditor::loadReadOnlyColumns(quint64 request)
                     column.expression = tr("（式）");
                 else
                     column.name = row.value(3).toString();
+                column.descending = flag(row.value(5));  // only SQL Server reports it
                 structure.indexes.last().columns << column;
             }
         }

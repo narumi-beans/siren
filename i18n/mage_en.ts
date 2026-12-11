@@ -1569,6 +1569,10 @@ TLS: %2</translation>
 <context>
     <name>OpenDatabaseDialog</name>
     <message>
+        <source>データベース</source>
+        <translation>Database</translation>
+    </message>
+    <message>
         <source>データベースを開く</source>
         <translation>Open Database</translation>
     </message>
