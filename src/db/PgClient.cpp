@@ -268,7 +268,8 @@ bool PgClient::openSocket(const ConnectTarget &t, QString *error)
         m_tcp->setPeerVerifyName(host);  // verify-full checks the certificate against it
     } else {
         m_tcp->connectToHost(host, quint16(t.port));
-        if (!m_tcp->waitForConnected(kConnectTimeoutMs))
+        // waitForConnected can report success for a connection that was refused at once.
+        if (!m_tcp->waitForConnected(kConnectTimeoutMs) || m_tcp->state() != QAbstractSocket::ConnectedState)
             return fail(m_tcp->errorString());
     }
     m_tcp->setSocketOption(QAbstractSocket::LowDelayOption, 1);
@@ -293,16 +294,17 @@ bool PgClient::negotiateTls(const ConnectTarget &t, QString *error)
     QByteArray request;
     appendInt32(request, 8);
     appendInt32(request, kSslRequest);
-    if (!send(request)) {
-        *error = m_tcp->errorString();
+    // The socket's own message ("Connection refused") does not say where it tried.
+    const auto lost = [&] {
+        *error = Text::tr("%1 に接続できません（%2）").arg(hostAndPort(t.effectiveHost(), t.port), m_tcp->errorString());
         return false;
-    }
+    };
+    if (!send(request))
+        return lost();
     // One byte answers; nothing else follows until the handshake starts.
     while (m_tcp->bytesAvailable() < 1) {
-        if (!m_tcp->waitForReadyRead(kConnectTimeoutMs)) {
-            *error = m_tcp->errorString();
-            return false;
-        }
+        if (!m_tcp->waitForReadyRead(kConnectTimeoutMs))
+            return lost();
     }
     char answer = 0;
     m_tcp->read(&answer, 1);

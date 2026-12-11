@@ -54,12 +54,21 @@ QString columnText(const ColumnDef &c, int field)
     }
 }
 
-QString indexText(const IndexDef &index, int field)
+// `quoted` is false where the grid is read-only (not MySQL): the backticks are MySQL
+// syntax and would only be noise next to a SQL Server or PostgreSQL index.
+QString indexText(const IndexDef &index, int field, bool quoted = true)
 {
     switch (field) {
     case StructureEditModel::IndexName: return index.name;
     case StructureEditModel::IndexType: return IndexDef::kindName(index.kind);
-    case StructureEditModel::IndexColumns: return index.columnsText();
+    case StructureEditModel::IndexColumns: {
+        if (quoted)
+            return index.columnsText();
+        QStringList names;
+        for (const IndexColumn &c : index.columns)
+            names << (c.name.isEmpty() ? c.expression : c.name) + (c.descending ? QStringLiteral(" DESC") : QString());
+        return names.join(QStringLiteral(", "));
+    }
     case StructureEditModel::IndexOptions: return index.options;
     default: return {};
     }
@@ -292,13 +301,13 @@ public:
         const IndexDef &shown = state == EditState::Deleted ? staged.def : m->m_changes.effectiveIndexes.at(row);
         switch (role) {
         case Qt::DisplayRole:
-            return indexText(shown, index.column());
+            return indexText(shown, index.column(), m->m_editable);
         case TableEditModel::RowStateRole:
             return rowStateRoleValue(state);
         case TableEditModel::CellDirtyRole: {
             const IndexDef *before = originalIndex(m->m_original, staged);
             return before && state == EditState::Modified
-                   && indexText(shown, index.column()) != indexText(*before, index.column());
+                   && indexText(shown, index.column(), m->m_editable) != indexText(*before, index.column(), m->m_editable);
         }
         default:
             return {};
@@ -352,6 +361,17 @@ void StructureEditModel::setStructure(const TableRef &table, const TableStructur
     const bool before = hasChanges();
     m_staged = StagedStructure::from(structure);
     m_changes = TableStructureSql::changes(m_original, m_staged);
+    if (!editable) {
+        // Nothing can be edited here, so nothing is pending. Without this, columns read
+        // from a database whose definitions are not normalized (anything but MySQL) differ
+        // from their own normalized copy and show up as changes nobody made.
+        m_changes.columns.fill(EditState::Clean);
+        m_changes.columnMoved.fill(false);
+        m_changes.indexes.fill(EditState::Clean);
+        m_changes.clauses.clear();
+        m_changes.droppedColumns.clear();
+        m_changes.droppedIndexes.clear();
+    }
     m_columns->refresh(columnRows);
     m_indexes->refresh(indexRows);
     if (before != hasChanges())
