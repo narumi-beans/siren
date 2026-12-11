@@ -285,6 +285,7 @@ void DbSession::exec(const QString &sql, QObject *context, ResultCallback done, 
         QueryResult result;
         QDateTime at;
         std::optional<QString> database;
+        QString serverDatabase;  // where the connection is after a USE (SQL Server)
     };
     auto run = std::make_shared<Run>();
     QPointer<QObject> ctx(context);
@@ -293,8 +294,10 @@ void DbSession::exec(const QString &sql, QObject *context, ResultCallback done, 
         run->result = client.query(sql);
         run->at = QDateTime::currentDateTime();
         run->database = databaseAfter(client, run->result);
-        if (run->database)
+        if (run->database) {
             m_workerDatabase = *run->database;
+            run->serverDatabase = client.connectedDatabase();
+        }
         switch (run->result.delivery) {
         case Delivery::Answered: return Loss::None;
         case Delivery::NotSent: return Loss::BeforeFirstStatement;
@@ -309,7 +312,7 @@ void DbSession::exec(const QString &sql, QObject *context, ResultCallback done, 
         else if (r.delivery == Delivery::Unknown)
             describeLoss(r, tr("実行中にサーバーとの接続が切れました。この文が実行されたかどうかは分かりません。"), reconnectError);
         if (run->database)
-            setDatabase(*run->database);
+            followDatabase(*run->database, run->serverDatabase);
         if (log)
             emit statementExecuted(run->at, r.sql, r);
         if (ctx && done)
@@ -327,6 +330,7 @@ void DbSession::execBatch(const QStringList &statements, bool transaction, QObje
         QList<QueryResult> results;
         QList<QDateTime> times;
         std::optional<QString> database;
+        QString serverDatabase;
         Step last = Step::Body;
     };
     auto run = std::make_shared<Run>();
@@ -343,6 +347,7 @@ void DbSession::execBatch(const QStringList &statements, bool transaction, QObje
             if (auto db = databaseAfter(client, run->results.last())) {
                 run->database = db;
                 m_workerDatabase = *db;
+                run->serverDatabase = client.connectedDatabase();
             }
             return run->results.last().ok();
         };
@@ -376,7 +381,7 @@ void DbSession::execBatch(const QStringList &statements, bool transaction, QObje
             describeLoss(r, message, reconnectError);
         }
         if (run->database)
-            setDatabase(*run->database);
+            followDatabase(*run->database, run->serverDatabase);
         for (int i = 0; i < run->results.size(); ++i)
             emit statementExecuted(run->times[i], run->results[i].sql, run->results[i]);
         if (ctx && done)
@@ -429,6 +434,20 @@ void DbSession::useDatabase(const QString &database, QObject *context, ResultCal
         if (ctx && done)
             done(QueryResult{});
     }, Qt::QueuedConnection);
+}
+
+// A USE can move a SQL Server connection to another database while the schema stays "dbo": the
+// sidebar and the status bar have to be told even though the schema name did not change.
+void DbSession::followDatabase(const QString &database, const QString &serverDatabase)
+{
+    const bool moved = !serverDatabase.isEmpty() && serverDatabase != m_serverInfo.connectedDatabase;
+    if (moved)
+        m_serverInfo.connectedDatabase = serverDatabase;
+    if (moved && m_database == database) {
+        emit databaseChanged(database);
+        return;
+    }
+    setDatabase(database);
 }
 
 void DbSession::setDatabase(const QString &database)

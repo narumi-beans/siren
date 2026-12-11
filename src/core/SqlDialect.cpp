@@ -197,6 +197,9 @@ bool selectsDatabase(DbType type, const QString &sql)
     static const QRegularExpression use(QStringLiteral("^\\s*use\\s"), QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression path(QStringLiteral("^\\s*set\\s+(session\\s+|local\\s+)?(search_path|schema)\\b"),
                                          QRegularExpression::CaseInsensitiveOption);
+    // SQL Server has no default schema to select, but USE still moves the session to another database.
+    if (type == DbType::SqlServer)
+        return use.match(sql).hasMatch();
     if (!supports(type, Feature::SwitchDatabase))
         return false;
     return (type == DbType::MySql ? use : path).match(sql).hasMatch();

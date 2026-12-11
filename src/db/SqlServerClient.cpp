@@ -229,6 +229,7 @@ bool SqlServerClient::connect(const ConnectTarget &, QString *error, ErrorKind *
     return false;
 }
 void SqlServerClient::close() {}
+QString SqlServerClient::connectedDatabase() const { return {}; }
 bool SqlServerClient::isOpen() const { return false; }
 bool SqlServerClient::isAlive() const { return false; }
 bool SqlServerClient::probe() { return false; }
@@ -344,6 +345,16 @@ void SqlServerClient::close()
         m_handle->proc = nullptr;
     }
     m_spid = 0;
+}
+
+QString SqlServerClient::connectedDatabase() const
+{
+    // The library follows a USE the session ran, so this is the database it is in now.
+    if (m_handle->proc && !dbdead(m_handle->proc))
+        if (const char *name = dbname(m_handle->proc))
+            if (*name)
+                return QString::fromUtf8(name);
+    return m_database;
 }
 
 bool SqlServerClient::isOpen() const

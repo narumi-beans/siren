@@ -148,6 +148,7 @@ private:
     void jobRan(Loss loss);
     void finishFront(const QString &reconnectError);
     void setDatabase(const QString &database);
+    void followDatabase(const QString &database, const QString &serverDatabase);
     static void runCanceller(const Canceller &canceller);
     friend class DbTask;
     static void describeLoss(QueryResult &result, const QString &message, const QString &reconnectError);

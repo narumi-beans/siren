@@ -29,7 +29,7 @@ public:
     quint64 connectionId() const override { return m_spid; }
     QString serverVersion() const override { return m_version; }
     QString tlsVersion() const override { return m_encrypted ? QStringLiteral("TLS") : QString(); }
-    QString connectedDatabase() const override { return m_database; }
+    QString connectedDatabase() const override;
     Canceller canceller() const override;
 
     static QString clientLibrary();

@@ -165,6 +165,15 @@ private slots:
         }
     }
 
+    void useMovesASqlServerSessionToAnotherDatabase()
+    {
+        QVERIFY(SqlDialect::selectsDatabase(DbType::SqlServer, "USE master;"));
+        QVERIFY(SqlDialect::selectsDatabase(DbType::SqlServer, "  use [my db]"));
+        QVERIFY(!SqlDialect::selectsDatabase(DbType::SqlServer, "SELECT 1"));
+        QVERIFY(!SqlDialect::selectsDatabase(DbType::SqlServer, "SET search_path TO x"));
+        QVERIFY(SqlDialect::selectsDatabase(DbType::MySql, "USE x"));
+    }
+
     void quoteIdent()
     {
         QCOMPARE(SqlText::quoteIdent("a`b"), QString("`a``b`"));

@@ -2949,7 +2949,7 @@ private slots:
             fireball = fireball || walker.fireballCount() > 0;
             QVERIFY2(walker.x() >= 0 && walker.x() <= 400 - MageWalker::kFrameSize, qPrintable(QString::number(walker.x())));
         }
-        QCOMPARE(seen.size(), 16);
+        QCOMPARE(seen.size(), 17);
         for (auto act : {MageWalker::Act::Sleep, MageWalker::Act::Eat, MageWalker::Act::SqlSuccess, MageWalker::Act::SqlError,
                          MageWalker::Act::SqlBooks, MageWalker::Act::DrinkTea})
             QVERIFY(!seen.contains(int(act)));
@@ -3007,6 +3007,50 @@ private slots:
         QCOMPARE(caster->fireballCount(), before + 1);
     }
 
+    void footerMageFallsForward()
+    {
+        using Act = MageWalker::Act;
+        const auto start = [](Act wanted) {
+            auto *walker = new MageWalker(nullptr, 5);
+            walker->setClock([] { return QTime(10, 0); });
+            walker->resize(600, MageWalker::kFooterHeight);
+            for (int i = 0; i < 100000 && walker->act() != wanted; ++i)
+                walker->advance(33);
+            return std::unique_ptr<MageWalker>(walker);
+        };
+
+        // She stumbles a few pixels on, lies flat long enough to see, and sits up dazed at the end.
+        auto tripper = start(Act::Trip);
+        QCOMPARE(tripper->act(), Act::Trip);
+        const int from = tripper->x();
+        int flatMs = 0, lastFrame = -1;
+        while (tripper->act() == Act::Trip) {
+            if (tripper->frame() == 2)
+                flatMs += 33;
+            lastFrame = tripper->frame();
+            tripper->advance(33);
+        }
+        QVERIFY2(qAbs(tripper->x() - from) >= 8 && qAbs(tripper->x() - from) <= 20, qPrintable(QString::number(tripper->x() - from)));
+        QVERIFY2(flatMs >= 600, qPrintable(QString::number(flatMs)));
+        QCOMPARE(lastFrame, 3);
+
+        // A fall that ends flat on the ground is followed by sitting up, not by standing at once.
+        for (Act fall : {Act::DozeFall, Act::SqlBooks}) {
+            auto w = start(fall == Act::SqlBooks ? Act::DrinkTea : fall);
+            if (fall == Act::SqlBooks) {
+                w->sqlStarted();
+                w->advance(MageWalker::kSqlWaitMs + 100);
+                for (int i = 0; i < 20000 && w->act() != Act::SqlBooks; ++i)
+                    w->advance(33);
+            }
+            QCOMPARE(w->act(), fall);
+            while (w->act() == fall)
+                w->advance(33);
+            QCOMPARE(w->act(), Act::Recover);
+            QCOMPARE(w->frame(), 3);
+        }
+    }
+
     void footerMageReactsToTheDatabase()
     {
         using Act = MageWalker::Act;
@@ -3043,10 +3087,10 @@ private slots:
         QSet<int> waits;
         for (int i = 0; i < 60 * 30; ++i) {
             w->advance(33);
-            QVERIFY(w->act() == Act::SqlBooks || w->act() == Act::DrinkTea);
+            QVERIFY(w->act() == Act::SqlBooks || w->act() == Act::DrinkTea || w->act() == Act::Recover);
             waits.insert(int(w->act()));
         }
-        QCOMPARE(waits.size(), 2);
+        QVERIFY(waits.contains(int(Act::SqlBooks)) && waits.contains(int(Act::DrinkTea)));
         w->sqlFinished(false);
         QCOMPARE(w->act(), Act::SqlError);
         for (int i = 0; i < 400; ++i) {

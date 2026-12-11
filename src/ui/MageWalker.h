@@ -17,6 +17,8 @@ public:
     enum class Act {
         Idle, Walk, Cast, Miscast, Trip, Sleep, Eat, Read, Jump, TeleportOut, TeleportIn,
         DropStaff, SummonSlime, TransformFrog, MimicChest, Sweep, RoastPotato, DozeFall,
+        // Sitting up dazed after a fall that left her flat.
+        Recover,
         // What the database does to her day.
         SqlSuccess, SqlError, SqlBooks, DrinkTea
     };

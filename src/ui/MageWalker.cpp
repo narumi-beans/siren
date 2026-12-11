@@ -20,6 +20,8 @@ constexpr int kTickMs = 33;
 constexpr int kOneShotMs = 880;
 constexpr qreal kWalkSpeed = 44;
 constexpr qreal kBallSpeed = 150;
+constexpr int kStumbleMs = 360;
+constexpr qreal kStumbleSpeed = 40;
 constexpr qreal kTripPerSecond = 0.05;
 constexpr double kMiscastChance = 0.3;
 
@@ -52,7 +54,9 @@ Clip clipOf(Act act)
     case Act::Walk: return {"walk", true, true, QVector<int>{160, 160, 160, 160}};
     case Act::Cast: return {"cast_fireball", true, false, QVector<int>{220, 220, 220, 220}};
     case Act::Miscast: return {"miscast_smoke", true, false, QVector<int>{220, 220, 220, 220}};
-    case Act::Trip: return {"trip_fall", true, false, QVector<int>{220, 220, 220, 220}};
+    case Act::Trip: return {"trip_fall", true, false, QVector<int>{160, 200, 700, 600}};
+    // The last frame of the trip: sitting up with stars. The first three last no time.
+    case Act::Recover: return {"trip_fall", true, false, QVector<int>{0, 0, 0, 700}};
     case Act::Sleep: return {"sleep", false, true, QVector<int>{500, 500, 900, 900}, 2};
     case Act::Eat: return {"eat_onigiri", false, true, QVector<int>{220, 220, 220, 220}, 0, 3, true};
     case Act::Read: return {"read_book", false, true, QVector<int>{220, 220, 220, 220}, 1};
@@ -306,6 +310,11 @@ void MageWalker::step(int ms)
     if (m_act == Act::Sleep && slotAt(m_now()) != Slot::Sleep)
         done = true;
     switch (m_act) {
+    case Act::Trip:
+        // She stumbles on in the direction she was going before she hits the ground.
+        if (m_t < kStumbleMs)
+            m_x = qBound<qreal>(0, m_x + m_dir * kStumbleSpeed * ms / 1000.0, maxX());
+        break;
     case Act::Walk: {
         const qreal move = qMin<qreal>(m_walkLeft, kWalkSpeed * ms / 1000.0);
         m_x = qBound<qreal>(0, m_x + m_dir * move, maxX());
@@ -335,6 +344,8 @@ void MageWalker::step(int ms)
                 break;
         }
         begin(Act::TeleportIn);
+    } else if (m_act == Act::DozeFall || m_act == Act::SqlBooks) {
+        begin(Act::Recover);
     } else if (m_act == Act::Trip) {
         begin(Act::Idle);
     } else {
